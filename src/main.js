@@ -1,3 +1,4 @@
+import {neighbourhood} from './neighbourhood.js';
 import {warmGift,showGift,clearGift,drawGift,launchAt,openTime} from './gift.js';
 import {city} from './city.js';
 import {stage,render,query,resize,renderer} from './paper.js';
@@ -188,7 +189,7 @@ function frame(q){
 }
 async function init(){
  await document.fonts.load('126px Berkshire');
- pen=lettering(ink);engine=train();blocks=city();landscape();landmarks();works();cross=river();fire=finale();
+ pen=lettering(ink);engine=train();blocks=city();landscape();landmarks();works();cross=river();fire=finale();neighbourhood();
  stage.tabIndex=0;stage.setAttribute('aria-label','Happy New Year 2027!');controls();
  if(inspect){window.frame=frame;frame(0);window.captureFrame=(q,quality)=>{
   frame(q);const c=document.createElement('canvas'),src=renderer.domElement;

@@ -1,5 +1,5 @@
+import {inGarden,shores} from './neighbourhood.js';
 import {T,PI,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,P2,fold,zone,createPrng} from './paper.js';
-import {sections} from './streets.js';
 import {crossCard} from '../lib/paperkit-3d.js';
 import {bank,wreath,plume} from './express.js';
 import {passTimeForX,ease,bridge,brook,rail,mileage,onLine,ua,sq,gb,lastX} from './route.js';
@@ -76,6 +76,7 @@ export function pine(x,z,h,lit=false,base=-.19,fixed=false){
  const node=crossCard(pts,{paper,materials,thickness:.048,edgeWidth:.03}),trunk=group(),yaw=rand.range(-.55,-.15);
  trunk.add(node);node.scale.setScalar(h/4.54);trunk.userData.follow=node.userData.follow;
  let at=fixed||x<9?-1:x-(z<-9?21:16);
+ if(x>202&&x<710&&inGarden(x,z))trunk.visible=false;
  const start=fold(trunk,x,z,h,{y:base,yaw,at,kind:'fir',pace:1.34});
  if(lit){
   const l=new Garland(node),len=lit===2?104:55;
@@ -123,11 +124,8 @@ function valley(){
  // At each survey section retain the measured channel width. The train and
  // channel use different longitudinal and lateral scales between districts.
  function banks(x){
-  const j=Math.max(1,sections.findIndex(s=>s[0]>=x)),a=sections[j-1],b=sections[j],f=(x-a[0])/(b[0]-a[0]);
-  const width=(a[3]+(b[3]-a[3])*f)*.055;
-  const setBack=[12,13,11,11,10,11,14,13,15,19,20,17,14,12,9,10,11,14,12,11,10,12,20,24];
-  const near=rail(x).z-(setBack[j-1]+(setBack[j]-setBack[j-1])*f);
-  return [near,width]
+  const [near,far]=shores(x);
+  return [near,near-far]
  }
  const bend=x=>banks(x)[0];
  // Extend both banks around the page turn so the channel runs out of frame.

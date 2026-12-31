@@ -202,7 +202,7 @@ function greenhouse(){
  }
 }
 function cottages(){
- for(let [x,z,w,ink] of [[582,-8,4.4,'#9a3638'],[588,-7.43,3.51,'#397274'],[598,-8.71,4.6,'#995030'],[607,-8.33,4.936,'#786491'],[613,-8.51,3.82,'#b55b41'],[779,-7.1,4.62,'#763644'],[786,-7.083,3.666,'#965132']]){
+ for(let [x,z,w,ink] of [[779,-7.1,4.62,'#763644'],[786,-7.083,3.666,'#965132']]){
   const h=2.81+rand()*.44;
   const home=boxFold({w,d:2.85,wallH:h,roofH:1.64,paper,edgeWidth:.037,paints:{front:facade(w,h,ink,4,2,'home'),gable:P=>{P.fill(ink);P.layer(g=>g.fillRect(.661,.553,1.04,1.52),trim);P.glow(g=>g.fillRect(.8,.672,.781,1.268))},roof:P=>{P.gradient(blue,snow);for(let i=0;i<8;i++){P.g.fillStyle='#e2edff84';P.g.fillRect(-w*.6,i*.29,w*1.2,.038)}}}});
   let l=new Garland(home);l.row(-w/2,w/2,h-.176,.289,18,.194,3);

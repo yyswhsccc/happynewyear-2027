@@ -15,3 +15,11 @@ Keep route positions and camera keys in src/route.js. src/winter.js lays track b
 ## Shoreline checkpoint
 
 The second marker now targets x 442 at 81 seconds on the existing 164-second travel clock. Its previous 94-second position was at the far end of the tank tour. Calls are at 36, 81 and 147 seconds. The control bar derives these from the route. The train still traverses the tanks after opening the Gold Bar cards, then takes the original bridge. The two east gallery ends allow turning clearance. The small ornamental facade is gone. Only the long Gold Bar banner sits higher to avoid the train. The water bed now follows the approach and departure. Tested the shoreline in Chrome before adding houses. Next, build lighting and check the full sequence.
+
+## Residential lighting checkpoint
+
+The two Gold Bar approaches now use 28 front gardens and 39 hillside homes, including replacements for the five simple cottages near the bridge. These are miniature scenic additions inspired by the winter photos. They do not represent surveyed addresses. Existing mapped buildings, streets, stations, the bridge, prints and gifts stay in their own modules. The two terminal cottages stay in town.js.
+
+Maintain the lots, measured valley setbacks, template sharing, independent window lighting, garlands and 14 low fence sections in src/neighbourhood.js. The shared valley profile is also used by winter.js. Leave the outfall, the pyramids and the bridge clear. The only new binary is the transparent four-cell lemo-animi holiday light prop sheet src/yard-lights.webp. Its figures are fixed garden illuminations.
+
+Inspect the decorated lanes with frame() at passTimeForX(267), passTimeForX(352), passTimeForX(529) and passTimeForX(583). Import passTimeForX from src/route.js. Check frame(81) for the train above the railing. Use the normal interactive page to check the second marker, banner, gift, both river photos, swipe to resume and the downstream bridge. Retain the unnamed finale and replay.
