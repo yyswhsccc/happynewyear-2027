@@ -5,6 +5,8 @@
 // follows the fx-firework physics (a push, air drag, a slow sink), the water sums one set of
 // waves for its height, its normal and its glints. One draw call for each.
 import {T,PI,put,group,scene,createPrng,small} from '../paper.js';
+import {ride} from '../route.js';
+import {clearOf} from '../ride.js';
 const {sin,cos,sqrt,max,min,floor}=Math;
 export const flow={value:0},pxl={value:900};
 const add={transparent:true,depthWrite:false};
@@ -58,7 +60,7 @@ export function water(parent,y,rim,rings=[],{deep='#0d2a6e',lit='#3fe0ff',warm='
 /** Paper lanterns going up, swaying as they climb. No writing on them. */
 export function lanterns(n,[x0,x1],[z0,z1],top,seed=11){
  const r=createPrng(seed),p=[[.02,-.62],[.36,-.6],[.55,-.3],[.6,.1],[.5,.5],[.3,.66],[.02,.68]].map(([a,b])=>new T.Vector2(a,b)),g=new T.LatheGeometry(p,12),q=g.attributes.position,col=new Float32Array(q.count*3);for(let i=0;i<q.count;i++){const y=q.getY(i),k=.55+.6*Math.exp(-((y+.35)**2)*3.2),c=new T.Color().setRGB(1.6*k,.92*k,.42*k);if(Math.abs(y)>.58)c.setRGB(.32,.12,.1);col.set([c.r,c.g,c.b],i*3)}g.setAttribute('color',new T.BufferAttribute(col,3));
- const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({vertexColors:true}),n),L=[],o=new T.Object3D(),tints=['#fff0d0','#ffd0d8','#ffe0a0','#e6d6ff','#ffc9a0'].map(c=>new T.Color(c));for(let i=0;i<n;i++){L.push({x:x0+(x1-x0)*r(),z:z0+(z1-z0)*r(),u:r(),v:.011+.012*r(),s:.8+.7*r(),a:r()*6.28});m.setColorAt(i,tints[floor(r()*5)])}m.frustumCulled=false;scene.add(m);
+ const m=new T.InstancedMesh(g,new T.MeshBasicMaterial({vertexColors:true}),n),L=[],o=new T.Object3D(),tints=['#fff0d0','#ffd0d8','#ffe0a0','#e6d6ff','#ffc9a0'].map(c=>new T.Color(c));for(let i=0;i<n;i++){let x,z,g=0;do{x=x0+(x1-x0)*r();z=z0+(z1-z0)*r()}while(!clearOf(ride,x,z,1.6,70)&&g++<20);L.push({x,z,u:r(),v:.011+.012*r(),s:.8+.7*r(),a:r()*6.28});m.setColorAt(i,tints[floor(r()*5)])}m.frustumCulled=false;scene.add(m);
  return (clock,on)=>{m.visible=on>.01;if(!m.visible)return;L.forEach((l,i)=>{const u=(l.u+clock*l.v)%1,k=min(1,u*9)*min(1,(1-u)*7)*on;o.position.set(l.x+1.6*sin(clock*.23+l.a)+2*u,1+top*u,l.z+1.2*cos(clock*.19+l.a));o.rotation.set(.1*sin(clock*.8+l.a),l.a,.13*sin(clock*.66+l.a*2));o.scale.setScalar(max(.001,l.s*k));o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.instanceMatrix.needsUpdate=true}
 }
 /** Fireflies: one cloud of points, wandering, blinking out of step. */

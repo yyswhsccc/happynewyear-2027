@@ -5,7 +5,7 @@
 // Times come from the actual rail and the actual camera, never from an x offset:
 // the line doubles back, so world x says little about what the train is passing.
 import {FlapSpring} from '../lib/paper-motion.js';
-import {WIDEST,CARD,view,onLine,railZ,legs,total,end,lastX,ease} from './route.js';
+import {WIDEST,CARD,view,onLine,railZ,legs,total,end,lastX,ease,ride,street,streetLength} from './route.js';
 const {hypot,sin,cos,min,max,abs,PI}=Math;
 const FAR=24,HZ=20,N=Math.ceil(end*HZ)+1,NOSE=5.7,TAIL=5.3;
 // Screen places are measured on the 4:3 picture the journey was composed in: its edges are at 1. EDGE is where the
@@ -40,12 +40,15 @@ function timeAt(s){
  let a=0,b=N-1;while(b-a>1){const m=(a+b)>>1;if(trip[m].travel<s)a=m;else b=m}
  const p=trip[a].travel,q=trip[b].travel;return (a+(q>p?(s-p)/(q-p):0))/HZ
 }
-const line=[];for(let s=-34;s<total+30;s++)line.push([s,onLine(s)]);
-const LX=Float64Array.from(line,l=>l[1].x),LZ=Float64Array.from(line,l=>l[1].z);
+// One place every unit of the way; behind the ride at the very same places as if there were none.
+const line=[],HIGH=2.6,more=ride.length-ride.skipped;
+for(let s=-34;s<total-more+30;s++){const e=s<=ride.from?s:s>=ride.from+ride.skipped?s+more:NaN;if(e===e)line.push([e,onLine(e)])}
+for(let s=ride.from+.5;s<ride.from+ride.length;s++)line.push([s,onLine(s)]);
+const LX=Float64Array.from(line,l=>l[1].x),LZ=Float64Array.from(line,l=>l[1].z),ways=Array.from({length:Math.ceil(streetLength()+64)},(_,i)=>street(i-34));
 function nearest(x,z){
  let best=Infinity,at=0;
  for(let i=0;i<LX.length;i++){const a=LX[i]-x,b=LZ[i]-z,d=a*a+b*b;if(d<best){best=d;at=i}}
- return [hypot(LX[at]-x,LZ[at]-z),line[at][0]]
+ return [hypot(LX[at]-x,LZ[at]-z),line[at][0],line[at][1].y]
 }
 // Distance from a point to the rail, only as far as it matters for a lying card.
 function gap(x,z){
@@ -58,7 +61,7 @@ function gap(x,z){
  * Returns {up, down} in travel seconds. Infinity: never.
  */
 export function passing(x,z,e=1.5,{pts=null,h=0,stage=false}={}){
- const [D,S]=nearest(x,z);
+ const [D,S,above]=nearest(x,z);
  const at=i=>{const [sx,,d]=screen(trip[i],x,.5,z);return [sx,d,e/(max(6,d)*HALF)]};
  // The moment the piece is nearest to the middle of the stage.
  let ref=-1,least=Infinity,wide=1;
@@ -74,7 +77,11 @@ export function passing(x,z,e=1.5,{pts=null,h=0,stage=false}={}){
  // Not limited to shown(): a tower beside the lens has its centre behind the camera.
  let reach=0;if(pts)for(const [a,b] of pts)reach=max(reach,hypot(a-x,b-z));
  const hides=i=>pts&&blocks(i,pts,h,x,z,reach);
- if(D>=FAR){
+ // Under the ride nothing rises either: the train is up in the air, the town below it simply stands.
+ // The low sheds beside the outfall, on the reader's side of the street, stay the snowy plans they always were: the trees
+ // there are planted round them, and the picture at the Gold Bar stop is not to change.
+ if(pts&&above>HIGH&&x>456&&x<480&&z>railZ(x)-1.5)return {up:Infinity,down:Infinity,near:D,seen:true};
+ if(D>=FAR||above>HIGH){
   for(let i=0;i<N;i+=2)if(hides(i))return {up:Infinity,down:Infinity,near:D,seen:true};
   return {up:-9,down:Infinity,near:D,seen:true}
  }
@@ -106,6 +113,8 @@ export function passing(x,z,e=1.5,{pts=null,h=0,stage=false}={}){
   if(last[1]<6||abs(last[0])-last[2]>EDGE+.08)return {up:Infinity,down:Infinity,near:D,seen:true};
   return {up:end-2.5+1.55*max(0,min(1,(last[0]-trip[N-1].nose)/(1-trip[N-1].nose))),down:Infinity,near:D,seen:true}
  }
+ // Round the New Year gate everything is seen from above before the train is there: it stands from the beginning.
+ const open=x>572&&x<607&&up>100&&up<end;if(open&&!pts)return {up:-9,down:Infinity,near:D,seen:true};
  // The first stretch in the picture ends when it has been out of it for a while.
  let out=N;
  for(let j=clampIndex(max(0,up)),run=0;j<N;j++){
@@ -122,6 +131,7 @@ export function passing(x,z,e=1.5,{pts=null,h=0,stage=false}={}){
   if((out-cover)/HZ<1.3)return {up:Infinity,down:Infinity,near:D,seen:true};
   up=cover/HZ+.1
  }
+ if(open&&cover<0)up=-9;
  // Nothing lies about in the picture while the train stands at a station: what cannot be up by then is left out.
  for(const {end:stop} of legs.slice(0,3)){const j=clampIndex(stop-.06),[sx,sy,d]=screen(trip[j],x,.5,z);if(up>stop-.2&&up<stop+14&&d>6&&abs(sx)<EDGE+.05&&abs(sy)<1.08)return {up:Infinity,down:Infinity,near:D,seen:true}}
  let down=Infinity;for(let j=out;j<N;j++)if(hides(j)){down=(out+4)/HZ;break}
@@ -160,7 +170,7 @@ export function liesToward(x,z,h,e,options){
  return best
 }
 export const awayFromRail=(x,z)=>{
- const [d,s]=nearest(x,z),p=onLine(s),a=(x-p.x)/(d||1),b=(z-p.z)/(d||1),q=Math.SQRT1_2;
+ let d=1/0,p;for(const q of ways){const e=hypot(q.x-x,q.z-z);if(e<d){d=e;p=q}}const a=(x-p.x)/(d||1),b=(z-p.z)/(d||1),q=Math.SQRT1_2;
  return [[a,b],[(a-b)*q,(a+b)*q],[(a+b)*q,(b-a)*q],[-b,a],[b,-a]]
 };
 // Papercraft's own flap: springs up, latches, quivers. Falls softer, with one slap.

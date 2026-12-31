@@ -1,5 +1,5 @@
 import {glideSchedule,smootherstep as ease} from '../lib/paper-motion.js';
-import {streetRide,poseAt} from './ride.js';
+import {skyRide,poseAt,paceOf} from './ride.js';
 import {ruler,stiffness,between} from './steady.js';
 export {ease};
 // City open data, EPSG:3776 with 31000 E and 5932000 N removed.
@@ -63,9 +63,9 @@ const plainX=s=>{
  while(b-a>1){const m=(a+b)>>1;if(plain[m]<s)a=m;else b=m}
  return (a+(s-plain[a])/(plain[b]-plain[a]))/steps
 };
-// The ride through the magic valley, see ride.js.
-export const ride=streetRide(rail,plainMile);
-const rideEnd=ride.from+ride.length,ridePace=()=>5.2;
+// The line over the floating islands, see ride.js.
+export const ride=skyRide(rail,plainMile);
+const rideEnd=ride.from+ride.length,ridePace=paceOf(ride);
 const onRide=s=>poseAt(ride,s-ride.from);
 export const riding=s=>s>ride.from&&s<rideEnd;
 export function mileage(x){
@@ -74,6 +74,8 @@ export function mileage(x){
 }
 /** World x along the plain track. On the ride it only says how far along we are. */
 export const abscissa=s=>s<=ride.from?plainX(s):s>=rideEnd?plainX(s-ride.length+ride.skipped):ride.x0+(ride.x1-ride.x0)*(s-ride.from)/ride.length;
+/** The street line as if there were no ride: the town below is laid out along it. */
+export const street=s=>rail(plainX(s)),streetLength=()=>total-ride.length+ride.skipped;
 export const onLine=s=>riding(s)?onRide(s):{y:0,pitch:0,roll:0,...rail(abscissa(s))};
 export const visits=[
  {name:'University of Alberta',x:ua(709,752)[0],photos:['campus','wanted']},
@@ -96,8 +98,8 @@ export const legs=visits.map(({x},i)=>{
   curve=u=>u<bridge.arrive?half*on(u):u<back?half:half+(1-half)*off(u-back)
  }
  if(i===2){
-  // Unhurried under the islands, nine and a half on the street, and no step between the two.
-  const n=2400,q=[0],pace=e=>1.12-(1.12-ridePace()/9.4)*ease(ride.from-22,ride.from+16,e)*(1-ease(rideEnd-16,rideEnd+22,e));
+  // The pace of the ride from end to end, nine and a half on the street behind it, and no step between the two.
+  const n=2400,q=[0],pace=e=>{const v=ridePace(e-ride.from);return (v+(9.4-v)*ease(rideEnd,rideEnd+20,e))/9.4};
   for(let j=1;j<=n;j++)q.push(q[j-1]+1/pace(s+run*(j-.5)/n));
   const from=s,glideBy=glide(duration);
   curve=u=>{const w=glideBy(u)*q[n];let a=0,b=n;while(b-a>1){const m=(a+b)>>1;if(q[m]<w)a=m;else b=m}return (a+(w-q[a])/(q[b]-q[a]))/n}
@@ -147,11 +149,13 @@ function freewheel(t){
  const u=Math.max(0,t-off),r=Math.max(0,t-down);
  return speed(off)*.58*(1-Math.exp(-u/.58))+speed(down)*.2*(1-Math.exp(-r/.2))
 }
-// Seen from: [distance along the ride, round, down, away, above the train].
-const rideViews=(L=>[[-24,-4,15,50,4],[0,8,12,60,7],[24,30,9,68,12],[42,10,5,112,23.5],[58,-9,4.5,128,29],[74,10,7,96,19],[90,33,9,62,9],[L+8,14,13,54,6],[L+24,0,18,48,4]])(ride.length);
+// Seen from: [distance along the ride, round, down, away, above the train, to the right of it]. The camera leans with
+// nothing: the horizon stays level. From the first climb to the square it turns one way only, slowly; the rest of the ride
+// is coming closer, stepping back, rising, and looking ahead to what comes next.
+const rideViews=(m=>[[-10,15,10,43,3,0],[12,17.6,8,50,5,4],[38,20.4,4,62,8,7],[66,19.6,5,68,8,6],[m.street+8,17,9,62,5,5],[m.second+10,13.5,8,62,8,3],[m.turn-8,10,6,74,10,4],[m.castle+12,5.5,5,78,10,5],[m.cloud,2,5,75,7,4],[m.drop+16,-2,8,68,1,-2],[m.bay+12,-5,13,60,2,-3],[m.dive+6,-8,11,60,1,0],[m.dive+34,-11,8,58,1,2],[m.exit+6,-14,12,54,3,3],[ride.length+16,-17,17,48,3,1]])(ride.marks);
 function rideShot(d){let i=1;while(i<rideViews.length-1&&rideViews[i][0]<d)i++;const at=k=>rideViews[Math.max(0,Math.min(rideViews.length-1,k))],[p,a,b,q]=[at(i-2),at(i-1),at(i),at(i+1)],w=b[0]-a[0],u=clamp((d-a[0])/w,0,1);
  // Hermite between the views, so the camera never stops at one.
- return [1,2,3,4].map(k=>{const m0=(b[k]-p[k])/(b[0]-p[0]||1)*w,m1=(q[k]-a[k])/(q[0]-a[0]||1)*w;return (2*u**3-3*u*u+1)*a[k]+(u**3-2*u*u+u)*m0+(3*u*u-2*u**3)*b[k]+(u**3-u*u)*m1})}
+ return [1,2,3,4,5].map(k=>{const m0=(b[k]-p[k])/(b[0]-p[0]||1)*w,m1=(q[k]-a[k])/(q[0]-a[0]||1)*w;return (2*u**3-3*u*u+1)*a[k]+(u**3-2*u*u+u)*m0+(3*u*u-2*u**3)*b[k]+(u**3-u*u)*m1})}
 function follow(t){
  const travel=distance(t),place=onLine(travel),{x,z,yaw:heading}=place,far=abscissa(travel);
  let j=1;while(j<shots.length-1&&shots[j][0]<far)j++;
@@ -164,15 +168,15 @@ function follow(t){
  const sky=ease(off-.9,off+3.4,t)-ease(down+.05,down+2.45,t),air=airborne(t);
  // Step back on the bridge until the river, the city and the whole sky are in the picture.
  const watch=ease(rest-9.5,rest-1.5,t)-ease(off-.6,off+3.6,t);
- const thrill=ease(ride.from-9,ride.from+5,travel)-ease(rideEnd-16,rideEnd+1,travel);
+ const thrill=ease(ride.from-6,ride.from+18,travel)-ease(rideEnd-12,rideEnd+16,travel);
  const up=ease(off,off+4.6,t)-ease(down-4.39,down,t);
  const fly=up*(14.3+.68*Math.sin((t-off+3.6)*1.57)+1.03*Math.cos((t-off+3.6)*.68));
  const wheel=travel-distance(Math.min(down,Math.max(off,t)))+distance(off)+freewheel(t);
- const fore=onLine(travel+20),aft=onLine(travel-20);
+ const far1=travel+20,fore=riding(far1)?rail(plainX(far1)):onLine(far1),aft=onLine(travel-20); // the dragon flies along the street, not up the lift
  const flightYaw=Math.atan2(aft.z-fore.z,fore.x-aft.x);
  const near=ease(rest-2,rest+7,t);pitchDeg+=(6.4-1*near-pitchDeg)*watch;dist+=(94-22*near-dist)*watch;y+=(3+3.8*near-y)*watch;depth*=1-watch;lead+=(1-lead)*watch;
- const [rideYaw,ridePitch,rideDist,rideUp]=rideShot(travel-ride.from);
- pitchDeg+=(ridePitch-pitchDeg)*thrill;dist+=(rideDist-dist)*thrill;y+=(rideUp-y)*thrill;depth*=1-thrill;lead*=1-thrill;
+ const [rideYaw,ridePitch,rideDist,rideUp,rideSide]=rideShot(travel-ride.from);
+ pitchDeg+=(ridePitch-pitchDeg)*thrill;dist+=(rideDist-dist)*thrill;y+=(rideUp-y)*thrill;depth*=1-thrill;lead+=(rideSide-lead)*thrill;
  // Over the arena the camera looks ahead of the dragon, over the old school it looks down.
  const ahead1=ease(334,356,far)-ease(376,394,far),below=ease(392,404,far)-ease(420,434,far);const dip=5.6*below;
  const boom=dist+(42.3+15*up-dist)*sky;

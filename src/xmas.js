@@ -3,6 +3,8 @@
 // stockings, glass balls and stars, presents at the foot. From a sapling to taller than the houses.
 import {T,PI,group,Cut,Garland,fold,createPrng,small} from './paper.js';
 import {field} from './winter.js';
+import {ride} from './route.js';
+import {clearOf} from './ride.js';
 const {sin,cos,max,min,round,floor,abs}=Math,TIERS=6,BULBS=['#ff4f45','#ffd257','#52e08a','#55b6ff','#ff86d2','#fff0b8','#ff9a3c'];
 const greens=[['#17693f','#228050','#0f4a2d','#d5e4fa'],['#0f5a55','#187269','#0a403e','#cfe6f5'],['#25783a','#36924a','#195628','#dfe6f6'],['#1d6e58','#2a8a6c','#12503f','#d5e4fa'],['#9fbcdc','#bdd5ec','#7f9fc6','#eef5ff']];
 /** Loose triangles of one colour, as a sheet the cutter can take. */
@@ -44,8 +46,8 @@ function pattern(v){
  for(let i=0;i<6;i++){const a=i/6*2*PI+.4+v,d=2.5+.5*r(),w=.75+.5*r(),h=.6+.6*r(),x=d*sin(a),z=d*cos(a),[k,b]=[['#e23a4e','#ffe08a'],['#3d8fe0','#ffffff'],['#35a56a','#ff5a68'],['#f3b53a','#c22b44'],['#a06be0','#ffe08a'],['#ff8fb8','#ffffff']][(i+v)%6];c.block(k,x,h/2+.05,z,w,h,w,0,a);c.block(b,x,h/2+.06,z,w*.2,h+.03,w*1.03,0,a);c.block(b,x,h/2+.06,z,w*1.03,h+.03,w*.2,0,a);c.block(b,x,h+.14,z,w*.42,.18,.16,0,a+.7);c.block(b,x,h+.14,z,w*.42,.18,.16,0,a-.7)}
  const mesh=c.seal();return stand[v]={mesh,bulbs,top:top+.55}
 }
-function plant(x,z,h,v){
- const {mesh,bulbs,top}=pattern(v),k=h/(top+1),node=group(),body=mesh.clone();node.add(body);node.scale.setScalar(k);const out=group();out.add(node);
+function plant(x,z,h,v,room=true){
+ const {mesh,bulbs,top}=pattern(v),k=h/(top+1),node=group(),body=mesh.clone();node.add(body);node.scale.setScalar(k);node.visible=room;const out=group();out.add(node);
  const l=new Garland(node),step=h<6?2:1,q=k*.066+.014;bulbs.forEach(([a,b,c,colour,late],i)=>{if(i%step===0)l.dot(a,b,c,q,colour,late*.9)});l.dot(0,top,.2,q*2.4,'#ffcf5a',.95);
  l.seal(fold(out,x,z,h,{y:-.19,yaw:-.3+.5*sin(x),kind:'fir',pace:1.55,delay:.08*(abs(round(x))%4)})+.55)
 }
@@ -60,7 +62,7 @@ export function grove(from,to,landmarks,sets=CAMPUS,seed=2412){
  for(const [count,lo,hi,near,far] of sets){
   for(let i=0,c=0;i<3600&&c<count;i++){const x=from+(to-from)*r(),h=lo+(hi-lo)*r(),w=h*.36,z=rail(x).z-(near+(far-near)*r());
    if(off(x,z)<w+(near<0?6.2:4.4)||!room(x,z,w*.82)||h>5&&hides(x,z,h,w)||done.some(o=>Math.hypot(o.x-x,o.z-z)<(o.w+w)*.86))continue;
-   plant(x,z,h,[0,2,1,3,0,2,3,1,0,2,4][n%11]);done.push({x,z,w});n++;c++}
+   plant(x,z,h,[0,2,1,3,0,2,3,1,0,2,4][n%11],clearOf(ride,x,z,w,h));done.push({x,z,w});n++;c++}
  }
  return n
 }

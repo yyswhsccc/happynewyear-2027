@@ -1,12 +1,13 @@
 import {hill,palette} from './lanterns.js';
 import {inGarden,shores} from './neighbourhood.js';
-import {T,PI,pieces,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,P2,fold,zone,createPrng} from './paper.js';
+import {T,PI,pieces,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,P2,fold,zone,createPrng,dice} from './paper.js';
 import {crossCard} from '../lib/paperkit-3d.js';
 import {standard} from './lamps.js';
 import {den,course} from './coyote.js';
 import {bank,wreath,plume} from './express.js';
 import {taken} from './landmarks/landmarks.js';
-import {clearOf} from './ride.js';
+import {clearOf,poseAt} from './ride.js';
+import {rideIn,chosen,tieColour,railColour,BLEND} from './coaster.js';
 import {bridge,ride,passTimeForX,ease,rail,railZ,mileage,onLine,ua,sq,gb,lastX,cut} from './route.js';
 const {sin,cos}=Math;
 function track(c,w,bridge){
@@ -27,22 +28,26 @@ function track(c,w,bridge){
 const brass='#986135';
 // Independent rail strips through the bends, with constant gauge and tie spacing.
 function ground(){
- for(const [from,to] of [[-30,218],...(ride.flat?[[314.2,lastX+6.34]]:[[314.2,ride.x0],[ride.x1,lastX+6.34]])]){
+ for(const [from,to] of [[-30,218],[314.2,ride.x0],[ride.x1,lastX+6.34]]){
   for(let x=from;x<to;x+=13){
    const g=zone(group(scene),x+6,41),c=new Cut(g),a=mileage(x),b=mileage(Math.min(to,x+13)),n=Math.ceil((b-a)/.42);
    for(let j=0;j<n;j++){
     const s=a+(b-a)*(j+.5)/n,{x,z,yaw}=onLine(s),w=(b-a)/n;
-    c.block('#5a3941',x,-.201,z,.21,.12,2.44,0,yaw);
+    // Behind the ride its colours linger: every other tie at first, then fewer, and the rails darken slowly.
+    const e=s-ride.from-ride.length,q=e>0&&e<BLEND?rideIn(e):0,own=q>0&&!chosen(j+41,1-q),wide=own?2.44-.5*q:2.44;
+    c.block(q?tieColour(ride.length,1-q,own):'#5a3941',x,-.201,z,.21,.12,wide,0,yaw);
     for(const side of [-1,1]){
      const dx=sin(yaw)*side,dz=cos(yaw)*side;
      const a=x+.754*dx,b=z+.754*dz;
-     c.block('#382935',a,-.083,b,w+.086,.136,.139,0,yaw);
-     c.block('#d4b794',a,-.013,b,w+.087,.025,.123,0,yaw);
-     c.block(snow,x+1.094*dx,-.147,z+1.094*dz,.205,.048,.274,0,yaw);
+     c.block(q?railColour(1-q,false):'#382935',a,-.083,b,w+.086,.136,.139,0,yaw);
+     c.block(q?railColour(1-q,true):'#d4b794',a,-.013,b,w+.087,.025,.123,0,yaw);
+     if(!own)c.block(snow,x+1.094*dx,-.147,z+1.094*dz,.205,.048,.274,0,yaw);
     }
    }c.seal(false)
   }
  }
+ // The last of its lamps, further and further apart. They throw dice of their own, see quarter.js.
+ {const g=zone(group(scene),ride.x1+6,41),l=new Garland(g),was=dice.roll;dice.roll=createPrng(58);[.7,2.1,3.7,5.6,7.8,10.4,13.4].forEach((e,i)=>{const {x,z,yaw}=onLine(ride.from+ride.length+e),o=i%2?1.06:-1.06;l.dot(x+sin(yaw)*o,-.06,z+cos(yaw)*o,.1-.006*i,['#b7a2ff','#8ef4e3','#ff8fc6','#ffe08a'][i%4])});l.seal(60);dice.roll=was}
  const base=new Cut(scene);
  for(const [a,b,front] of [[-105,219.6,101],[312.4,519-cut,101],[519-cut,589-cut,-8.1],[589-cut,lastX+90,101]]){
   base.block('#90aade',(a+b)*.5,-1.214,(front-145)*.5,b-a,2.03,145+front)
@@ -76,13 +81,17 @@ function pineVariant(k){
  };
  return {pts,art,materials:print(null,pts,art,0,0,0,{pxPerUnit:65}).material}
 }
+// The feet of the New Year gate (gate.js) and what lies round them.
+const end=poseAt(ride,ride.gate),atGate=(x,z)=>Math.hypot(x-end.x,z-end.z)<7.4;
+// Where the street line runs below the ride: the trees keep to the places they had beside it.
+const beside=(x,z,r)=>{if(x<471||x>615||z<-90||z>20)return true;for(let a=501;a<=595;a++)if(Math.hypot(a-x,railZ(a)-z)<r+3)return false;return true};
 export function pine(x,z,h,lit=false,base=-.19){
- if(base>-1&&(!clearOf(ride,x,z,h*.25,h)||taken(x,z,h*.2)||x>388&&x<409&&z<-18.5&&z>-44))return;
+ if(base>-1&&(!beside(x,z,h*.25)||taken(x,z,h*.2)||x>388&&x<409&&z<-18.5&&z>-44))return;
  if(Math.hypot(x-173,z+1)<3.4)return;                 // it would stand before the North Campus sign
  const k=rand.int(0,4);const {pts,materials}=samples[k]??=pineVariant(k);
  const node=crossCard(pts,{paper,materials,thickness:.048,edgeWidth:.03}),trunk=group(),yaw=rand.range(-.55,-.15);
  trunk.add(node);node.scale.setScalar(h/4.54);trunk.userData.follow=node.userData.follow;
- if(inGarden(x,z)||course(x,z))trunk.visible=false;
+ if(inGarden(x,z)||!clearOf(ride,x,z,h*.25,h)||atGate(x,z)||course(x,z))trunk.visible=false;
  const start=fold(trunk,x,z,h,{y:base,yaw,kind:'fir',pace:1.34});
  if(lit){
   const l=new Garland(node),len=lit===2?104:55;
@@ -167,7 +176,7 @@ export function landscape(){
    if(taken(x,z+15,3)||taken(x,z-20,5))continue;
    const p=zone(group(scene,x,-.196,z),x,43);
    if(x>317&&x<518-cut)drift(p,0,0,rand.range(13,17),rand.range(8,11),rand.range(1.7,4.3),true);
-   else if(x>686-cut&&clearOf(ride,x,z-20,9,3))drift(p,0,0,-18-rand()*7,rand.range(11,20),rand.range(1.7,5.4))
+   else if(x>686-cut&&beside(x,z-20,9))drift(p,0,0,-18-rand()*7,rand.range(11,20),rand.range(1.7,5.4))
   }
  }
  for(const [a,b,z,h] of [[46,190,-2,3],[522-cut,632-cut,-59,5],[776-cut,817-cut,-26,6]]){
@@ -190,8 +199,8 @@ export function landscape(){
  }
  for(let x=-11;x<lastX+6;x+=rand.range(1.57,3.44)){
   if(x>664.5&&x<715.5)continue;                       // the station has a platform
-  if(x>217&&x<315||!ride.flat&&x>ride.x0-.5&&x<ride.x1+.5)continue;
-  const {z,yaw}=rail(x),a=zone(group(scene,x,-.19,z),x,33);a.rotation.y=yaw;
+  if(x>217&&x<315)continue;
+  const {z,yaw}=rail(x),a=zone(group(scene,x,-.19,z),x,33);a.rotation.y=yaw;if(!clearOf(ride,x,z,3.4,.8))scene.remove(a);
   // Keep the sightline above the outfall railing clear at the stop.
   const verge=[rand.range(1.96,2.98),rand.range(1.82,3.6),rand.range(.16,.47)];
   if(x<526-cut||x>564-cut)drift(a,0,0,...verge);
