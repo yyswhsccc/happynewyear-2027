@@ -181,7 +181,7 @@ const cues=[];
  for(let s=.11;s<total;s+=.62*Math.PI/2)if(!on(s,m.lift,m.street-6)&&!on(s,m.second,m.turn+3)&&!on(s,m.cloud,m.exit+8))cues.push([timeAt(s),'chuff']);
  for(let s=.44;s<total;s+=on(s,m.drop,ride.length)?4.832:2.416)cues.push([timeAt(s),'joint']);
  for(const [a,b] of [[m.lift,m.street-6],[m.second,m.turn+1]])for(let d=a;d<b;d+=1.4)cues.push([at(d),'chain']);
- cues.push([at(m.drop)-.3,'swoop'],[at(m.dive)-.1,'plunge'])
+ cues.push([at(m.drop)-.3,'swoop'],[at(m.dive)-.1,'plunge'],[at(ride.gate-3.5),'portal'])
 }
 for(const pair of [[9.55,'stir'],[10.89,'yawn'],[12.03,'fire'],[12.81,'embers'],[13.46,'flutter'],[15.3,'perch']])cues.push(pair);
 for(let t=flight.off-3.43;t<flight.down+.4;t+=1.24)cues.push([t,'wing']);
@@ -193,6 +193,8 @@ function magical(t,kind){
  if(kind==='toot'){whistle(t,.8);event('whistle');return}
  if(kind==='chain'){partial(t,196+random()*14,.05,.017,-.1,null,.6);air(t,.045,.055,1500,620,1.2,.002,-.1);return}
  if(kind==='plunge'||kind==='swoop'){const k=kind==='plunge'?.62:.42;air(t,1.5*k,.3*k,300,1900,.6,.5*k,-.2);air(t+.7*k,1.3,.2*k,1700,260,.6,.12,.3);event('effect',{effect:kind,atAudio:t});return}
+ // Through the New Year gate: a few small bells, going up.
+ if(kind==='portal'){chime(t,[784,988,1175,1568,1976],.085,.011);event('effect',{effect:kind,atAudio:t});return}
  if(kind==='wing'){
   air(t,.52,.17,510,133,.56,.12,-.24);air(t+.11,.49,.09,1320,313,.48,.1,.31)
  }else if(kind==='grip'||kind==='touch'){

@@ -8,19 +8,19 @@ export const soft=u=>u<=0?0:u>=1?1:u*u*u*(u*(6*u-15)+10);
 const START=456,END=592.5;
 const points=[
  // Up from the outfall: the lights of the plant sink away below, the lake begins to shine ahead.
- [463.5,0,-11],[469,2,-14.4],[475.5,6.3,-20.8],[482,11,-28.4],[488.5,15.7,-36.2],[494.5,20.2,-44.2],[500.5,24.5,-52],[507,27.7,-58.8],
+ [463.5,0,-11],[469,2,-14.4],[475.5,6.3,-20.8],[482,11,-28.4],[488.5,15.7,-36.2],[494.5,20.2,-44.2],[500.5,24.5,-52],[507,27.9,-58.8],
  // The long street, laid between its houses.
- [514,28.95,-62.6],[520.5,28.95,-63.4],[527,28.95,-63.6],
+ [514,29.3,-62.6],[520.5,29.3,-63.4],[527,29.3,-63.6],
  // Second lift, beside the great fall, with the castle over it.
- [533.6,29.5,-65.8],[537.6,32.3,-71.6],[539.6,37.4,-79],[541,43,-87],[542,48.4,-95],
+ [533.6,29.8,-65.8],[537.6,32.3,-71.6],[539.6,37.4,-79],[541,43,-87],[542,48.4,-95],
  // Over the edge of the castle island, behind the lip of the fall, past the foot of the castle.
- [543.6,52.4,-103],[548.6,53.3,-110],[556,53.3,-112.4],[564,53.3,-112.4],[572,53.2,-112],
+ [543.6,52.4,-103],[548.6,53.45,-110],[556,53.45,-112.4],[564,53.45,-112.4],[572,53.4,-112],
  // Under the town on the clouds and its roundabout.
- [580,52.5,-110.3],[587,50.8,-105.3],[591.2,47.4,-98],
+ [580,52.8,-110.3],[587,50.8,-105.3],[591.2,47.4,-98],
  // Down along the fall in the east.
  [594.2,42.4,-91.6],[596.4,37.6,-85.8],
  // Round the crescent bay, houses on every side.
- [596,34.7,-80.2],[592,34.05,-76.4],[586,34,-75.4],[580.8,34,-72.9],[578.2,33.95,-67.6],[578,33.1,-61],
+ [596,34.9,-80.2],[592,34.35,-76.4],[586,34.3,-75.4],[580.8,34.3,-72.9],[578.2,34.25,-67.6],[578,33.4,-61],
  // The dive to the shining lake, and out over the roofs to the street.
  [579.4,29.6,-53.8],[580.9,23.8,-46.6],[582.4,17,-39.6],[584,10.2,-32.8],[585.6,4.7,-26.2],[587.2,1.2,-19.8]];
 /** Clamped uniform cubic B-spline through no more than its ends, sampled finely. */
@@ -56,7 +56,9 @@ export function skyRide(rail,plainMile){
  const from=plainMile(x0),nearest=(x,z,y)=>{let best=0,d=1e9;q.forEach((o,i)=>{const e=hypot(o.p[0]-x,o.p[2]-z,(o.p[1]-y)*.5);if(e<d){d=e;best=i}});return S[best]};
  // Where the sounds and the views belong, measured along the line.
  const marks={lift:nearest(466,-12.5,1),street:nearest(514,-62.6,29),second:nearest(535,-68,30.5),turn:nearest(545,-105.5,52.6),castle:nearest(553,-112,53),cloud:nearest(585,-107,51),drop:nearest(588.5,-103,50),bay:nearest(594.5,-80,35),dive:nearest(578.3,-63.5,33.3),exit:nearest(586,-26,3.5)};
- return {x0,x1,from,length,skipped:plainMile(x1)-from,q,S,marks,top:max(...q.map(o=>o.p[1]))}
+ // The New Year gate stands where the two kinds of track are half and half, clear of the houses of the street.
+ const gate=length-6.2;
+ return {gate,x0,x1,from,length,skipped:plainMile(x1)-from,q,S,marks,top:max(...q.map(o=>o.p[1]))}
 }
 /** The pose at distance d along the ride. */
 export function poseAt(ride,d){

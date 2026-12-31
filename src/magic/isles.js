@@ -78,12 +78,14 @@ function storey(k,{rim,S},y,L,{tile=1.5,seed=1,skirt=0}={}){
 const foot={labyrinth:6.4,kitchen:6.8,saucers:4.4,treehouse:6,cactus:6.6,snail:7.8,ribbon:8,pavilions:7.6,climb:7.8,minaret:7.8,crests:8.8,egg:7,castle:15,campanile:7.4,shells:8.6,terraces:8.6,keep:8.4,slides:8.4,belfry:7.2,moon:9,citadel:9.2,mesa:10,cottage:4.1};
 /** Finds room for every house: the big ones first and to the back, the little ones in front and between. */
 export function settle({decks,seed=1,lane=[]}){
- let q=seed*7919%2147483647||1;const r=()=>(q=q*48271%2147483647)/2147483647;const taken=[];
+ let q=seed*7919%2147483647||1;const r=()=>(q=q*48271%2147483647)/2147483647;const taken=[];let front=0;
  return {homes:decks.flatMap((deck,level)=>{const {S}=shore(deck.line,seed+level);return deck.homes.map(([name,k],i)=>{const f=(foot[name.startsWith('cottage')?'cottage':name]||6)*k,big=f>2.3;let best=null;
-  for(let t=0;t<220;t++){const s=S[floor(r()*S.length)],off=(r()*2-1)*max(0,s.r-f*.86),along=(r()*2-1)*max(0,s.r-f)*(S.length<4?1:0),x=s.x+s.nx*off+s.nz*along,z=s.z+s.nz*off-s.nx*along;let gap=9;for(const o of taken)if(o.level===level||o.level===level+1&&false)gap=min(gap,Math.hypot(o.x-x,(o.z-z)*1.1)-(o.f+f)*.84);
+  for(let t=0;t<220;t++){let before=false;const s=S[floor(r()*S.length)],off=(r()*2-1)*max(0,s.r-f*.86),along=(r()*2-1)*max(0,s.r-f)*(S.length<4?1:0),x=s.x+s.nx*off+s.nz*along,z=s.z+s.nz*off-s.nx*along;let gap=9;for(const o of taken)if(o.level===level||o.level===level+1&&false)gap=min(gap,Math.hypot(o.x-x,(o.z-z)*1.1)-(o.f+f)*.84);
    const over=decks[level+1];if(over){for(const u of shore(over.line,seed+level+1).S)gap=min(gap,Math.hypot(u.x-x,u.z-z)-u.r-f*.8)}
-   if(!level)for(const [a,b] of lane)gap=min(gap,Math.hypot(a-x,b-z)-f-1.75);     // the train wants its street
-   const score=(gap<0?gap*30:min(gap,2.2)*.7)+(big?-z*.24:z*.2)+r()*.8;if(!best||score>best.score)best={x,z,f,level,score,gap}}
+   if(!level)for(const [a,b] of lane)gap=min(gap,Math.hypot(a-x,b-z)-f*1.14-1.9);     // the train wants its street
+   if(!level&&lane.length){let e=1e9,q=0;for(const [a,b] of lane){const d=abs(a-x);if(d<e){e=d;q=b}}if(e<6&&z>q){if(!name.startsWith('cottage')||front>0)gap=min(gap,-6);else before=true}}     // the tall ones stand behind the train; before it no more than one cottage
+   const score=(gap<0?gap*30:min(gap,2.2)*.7)+(big?-z*.24:z*.2)+r()*.8;if(!best||score>best.score)best={x,z,f,level,score,gap,before}}
+  if(best.before&&best.gap>-.5)front++;
   taken.push(best);return {name,k,x:best.x,z:best.z,y:(deck.y||0)+.45,f,level,yaw:.42*sin(i*2.7+seed),wait:.1+i*.09,ok:best.gap>-.5}}).filter(o=>o.ok)}),seed}
 }
 /** The whole island: its storeys, a promenade, trees in the gaps, lamps along the front, a stair between storeys. */
@@ -99,8 +101,8 @@ export const island=({decks,look=0,seed=1,tile=1.5,gate=false,gems=true,lane=[],
  const {S,rim}=shore(decks[0].line,seed),y0=decks[0].y||0;
  S.forEach((s,i)=>{const a=S[max(0,i-3)],b=S[min(S.length-1,i+3)];if(gems&&(S.length<4?i===0:s.d>=a.d&&s.d>=b.d&&s.d>5&&(i===0||S[i-1].d<s.d))){crystal(k,s.x,y0-s.d-1.6,s.z,.32+s.d*.035,1.4+s.d*.13,['#8ef4ff','#c9fbff','#6fd8f5','#e8ffff']);k.dot(s.x,y0-s.d-.6,s.z,.7,'#5fd0ff')}});
  rim.forEach((p,i)=>{if(i%3===0){const f=.35+.45*abs(sin(i*3.1)),x=p.s.x+(p.x-p.s.x)*f,z=p.s.z+(p.z-p.s.z)*f,l=p.s.d*(.1+.14*abs(sin(i*1.9)));k.drum(L.stone[i%5],x,y0-p.s.d*(1-f)*1.05-l-.6,z,.04,l+.6,.28,5,false)}});
- // Gates the whole train passes through: 4.6 wide, and higher than the lamps on its crown.
- for(const [x,z,a] of arches)portal(k,x,z,2.35,4.7,a,['#ff9db6','#8ad8c4','#c79bff','#ffd65c','#8fbdf5'][(look+3)%5]);
+ // Gates the whole train passes through: 5.8 wide, 7 high, set to the middle of the leaning train.
+ for(const [x,z,a,up] of arches)portal(k,x,z,2.95,4.7+up,a,['#ff9db6','#8ad8c4','#c79bff','#ffd65c','#8fbdf5'][(look+3)%5]);
  if(gate){const [x,z,a]=gate;portal(k,x,z,1.2,1.9,a||0,['#ff9db6','#8ad8c4','#c79bff','#ffd65c','#8fbdf5'][look])}
 };
 /** An arched bridge of card, len long and climbing by dy, with lamps on its rails. */

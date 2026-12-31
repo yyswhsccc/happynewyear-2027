@@ -12,6 +12,7 @@ import {train} from './express.js';
 import {landscape,meadows,field} from './winter.js';
 import {parade,lampLife} from './lamps.js';
 import {hamlet} from './cottages.js';
+import {gate} from './gate.js';
 import {landmarks as stations,works} from './town.js';
 import {landmarks} from './landmarks/landmarks.js';
 import {crossing} from './crossing.js';
@@ -29,7 +30,7 @@ import {$,present,prepare,pose,hide,magnified,closeZoom} from './postcards.js';
 const ink=$('#ink'),nav=$('nav'),time=$('#time'),again=$('#again'),banner=$('#banner'),stationName=$('#banner strong');
 const inspect=query.has('export'),reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let t=0,clock=0,state='opening',paused=false,leg=0,age=0,last=0,played=-1,done=false,drag=false,started=false;
-let magic,friends,flight,match,onRoof,pen,engine,cross,span,sky,fire,hideTimer=0,braking=false,armed=false;
+let portal,magic,friends,flight,match,onRoof,pen,engine,cross,span,sky,fire,hideTimer=0,braking=false,armed=false;
 const shapes={pause:'M8 5v14M16 5v14',play:'M7 4L20 12L7 20Z',mute:'M3 9v6h4l5 4V5L7 9H3 M16 9q3 3 0 6 M19 5q6 7 0 14',silent:'M3 9v6h4l5 4V5L7 9H3 M16 9l6 6m-6 0l6-6',replay:'M4 11A8 8 0 1 1 6 18M4 4v7h7',close:'M5 5l14 14M19 5L5 19',reset:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5M9 12h6'};
 function icon(id,which,label){
  const el=$(id);el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+shapes[which]+'"/></svg>';
@@ -148,7 +149,7 @@ function update(dt){
 }
 function scenery(dt,sound){
  breath.value=clock;
- render(t,clock,dt,v=>{engine(v,clock,t,state==='running');onRoof(t,clock,engine,v);flight(t,v);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v,t);lampLife(clock,v);const px=renderer.domElement.height;magic(t,clock,v,px);shine(Math.max(sky(t,px),fire(state==='end'?age+.06:-9,px)))},sound)
+ render(t,clock,dt,v=>{engine(v,clock,t,state==='running');onRoof(t,clock,engine,v);flight(t,v);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v,t);lampLife(clock,v);portal(t,clock);const px=renderer.domElement.height;magic(t,clock,v,px);shine(Math.max(sky(t,px),fire(state==='end'?age+.06:-9,px)))},sound)
 }
 function draw(dt,foley=true){
  let sound=foley&&state==='running'?audio.rustle:null;
@@ -235,6 +236,7 @@ match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;if(!unseen)audi
   [503,600,[[4,7,9.5,30,48],[10,4.4,6.4,10,34],[14,3,4.4,7.5,22],[10,2.6,3.6,-9,-20]],93],
   [600,664,[[4,9,13,18,44],[9,5,8,9,36],[14,3.2,4.8,7,26],[9,2.6,3.6,-9,-19]],94]])grove(a,b,lots,sets,seed);
  meadows(322,404,34,77);
+ portal=gate();
  stage.tabIndex=0;stage.setAttribute('aria-label','Happy New Year 2027!');controls();
  if(inspect){window.frame=frame;frame(0);window.captureFrame=(q,quality)=>{
   frame(q);const c=document.createElement('canvas'),src=renderer.domElement;

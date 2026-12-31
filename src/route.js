@@ -74,6 +74,8 @@ export function mileage(x){
 }
 /** World x along the plain track. On the ride it only says how far along we are. */
 export const abscissa=s=>s<=ride.from?plainX(s):s>=rideEnd?plainX(s-ride.length+ride.skipped):ride.x0+(ride.x1-ride.x0)*(s-ride.from)/ride.length;
+/** The street line as if there were no ride: the town below is laid out along it. */
+export const street=s=>rail(plainX(s)),streetLength=()=>total-ride.length+ride.skipped;
 export const onLine=s=>riding(s)?onRide(s):{y:0,pitch:0,roll:0,...rail(abscissa(s))};
 export const visits=[
  {name:'University of Alberta',x:ua(709,752)[0],photos:['campus','wanted']},
@@ -148,9 +150,9 @@ function freewheel(t){
  return speed(off)*.58*(1-Math.exp(-u/.58))+speed(down)*.2*(1-Math.exp(-r/.2))
 }
 // Seen from: [distance along the ride, round, down, away, above the train, to the right of it]. The camera leans with
-// nothing: the horizon stays level. It turns one way only, slowly, from the outfall to the square; the rest of the ride
+// nothing: the horizon stays level. From the first climb to the square it turns one way only, slowly; the rest of the ride
 // is coming closer, stepping back, rising, and looking ahead to what comes next.
-const rideViews=(m=>[[-10,15,10,43,3,0],[12,14.6,8,50,5,4],[38,13.6,4,62,8,7],[66,12,5,68,8,6],[m.street+8,10.5,9,62,5,5],[m.second+10,9,8,62,8,3],[m.turn-8,7,6,74,10,4],[m.castle+12,4,5,84,10,5],[m.cloud,1,5,80,7,4],[m.drop+16,-2,8,68,1,-2],[m.bay+12,-5,13,60,2,-3],[m.dive+6,-8,11,60,1,0],[m.dive+34,-11,8,58,1,2],[m.exit+6,-14,12,54,3,3],[ride.length+16,-17,17,48,3,1]])(ride.marks);
+const rideViews=(m=>[[-10,15,10,43,3,0],[12,17.6,8,50,5,4],[38,20.4,4,62,8,7],[66,19.6,5,68,8,6],[m.street+8,17,9,62,5,5],[m.second+10,13.5,8,62,8,3],[m.turn-8,10,6,74,10,4],[m.castle+12,5.5,5,78,10,5],[m.cloud,2,5,75,7,4],[m.drop+16,-2,8,68,1,-2],[m.bay+12,-5,13,60,2,-3],[m.dive+6,-8,11,60,1,0],[m.dive+34,-11,8,58,1,2],[m.exit+6,-14,12,54,3,3],[ride.length+16,-17,17,48,3,1]])(ride.marks);
 function rideShot(d){let i=1;while(i<rideViews.length-1&&rideViews[i][0]<d)i++;const at=k=>rideViews[Math.max(0,Math.min(rideViews.length-1,k))],[p,a,b,q]=[at(i-2),at(i-1),at(i),at(i+1)],w=b[0]-a[0],u=clamp((d-a[0])/w,0,1);
  // Hermite between the views, so the camera never stops at one.
  return [1,2,3,4,5].map(k=>{const m0=(b[k]-p[k])/(b[0]-p[0]||1)*w,m1=(q[k]-a[k])/(q[0]-a[0]||1)*w;return (2*u**3-3*u*u+1)*a[k]+(u**3-2*u*u+u)*m0+(3*u*u-2*u**3)*b[k]+(u**3-u*u)*m1})}
@@ -170,7 +172,7 @@ function follow(t){
  const up=ease(off,off+4.6,t)-ease(down-4.39,down,t);
  const fly=up*(14.3+.68*Math.sin((t-off+3.6)*1.57)+1.03*Math.cos((t-off+3.6)*.68));
  const wheel=travel-distance(Math.min(down,Math.max(off,t)))+distance(off)+freewheel(t);
- const fore=onLine(travel+20),aft=onLine(travel-20);
+ const far1=travel+20,fore=riding(far1)?rail(plainX(far1)):onLine(far1),aft=onLine(travel-20); // the dragon flies along the street, not up the lift
  const flightYaw=Math.atan2(aft.z-fore.z,fore.x-aft.x);
  const near=ease(rest-2,rest+7,t);pitchDeg+=(6.4-1*near-pitchDeg)*watch;dist+=(94-22*near-dist)*watch;y+=(3+3.8*near-y)*watch;depth*=1-watch;lead+=(1-lead)*watch;
  const [rideYaw,ridePitch,rideDist,rideUp,rideSide]=rideShot(travel-ride.from);

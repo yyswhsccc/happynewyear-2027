@@ -34,7 +34,7 @@ function laid(o){
  if(o.own||!o.decks)return o;
  const lane=[],{S,rim}=I.shore(o.decks[0].line,o.seed);for(let d=0;d<ride.length;d+=.5){const [x,y,z]=place(d),a=x-o.x,b=z-o.z;if(y-o.y>-1&&y-o.y<7&&abs(a)<40&&S.some(s=>hypot(s.x-a,s.z-b)<s.r+3))lane.push([a,b,d,y-o.y])}
  if(!lane.length)return o;
- const arches=(o.arches||[]).map(m=>{const d=m[1]+ride.marks[m[0]],[x,,z]=place(d),[X,,Z]=place(d+.5);return [x-o.x,z-o.z,Math.atan2(X-x,Z-z)]});
+ const arches=(o.arches||[]).map(m=>{const d=m[1]+ride.marks[m[0]],[x,,z]=place(d,0,2.7),[u,,v]=place(d-.5),[X,,Z]=place(d+.5);return [x-o.x,z-o.z,Math.atan2(X-u,Z-v),max(0,place(d+.8)[1]-o.y-1.2)]});
  return {...o,lane,arches,turf:(x,z)=>{const a=x-o.x,b=z-o.z;let f=9,inside=false;for(const s of S)f=min(f,hypot(s.x-a,s.z-b)/s.r);
   for(let i=0,j=rim.length-1;i<rim.length;j=i++){const p=rim[i],q=rim[j];if((p.z>b)!==(q.z>b)&&a<(q.x-p.x)*(b-p.z)/(q.z-p.z)+p.x)inside=!inside}
   return inside?o.y+.62*(1-min(1,f)**2):null}}

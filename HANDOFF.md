@@ -97,3 +97,27 @@ This section overrides anything above it. The animated ticket for link previews 
 - `lamps.js`: eight small street lamps, six big ones (snowmen, presents, snow globe, candle, bells, ornament), twelve poses a second.
 - Ending: "Welcome to 2027!" appears exactly once. The sparks of five shells become the letters (`newyear.js`).
 - `cottages.js`: low cottages and half-size lamps on the reader's side of Queen Mary Park in place of the long sheds; the nearer the rails, the lower. The brick of the North Campus sign carries the navy arms with the motto (`armsOnBrick`), the glass keeps its own shield; no lamp may stand before the sign.
+
+## The line over the islands (31 December, evening)
+This section overrides every "steel looping coaster" above. No loops, no rolls: a sightseeing line, and every bend, climb and dive is there for something to look at. What has nothing to show is not built.
+
+| Seconds | The train | What it is for | Light |
+|---|---|---|---|
+| 83.4 to 90.9 | first lift, out of Gold Bar | the plant and the outfall sink away below; the little island at (492, 27, -58) and the fall of the two-storey island come level | amber plant, cyan lake, gold dust under the fall |
+| 90.9 to 93.0 | flat, laid on the long street | tree house, small portal, cottages close by; through the first gate | shop windows, lamps along the shore |
+| 93.0 to 97.1 | second lift, slowing before the top | beside the great fall, the castle over it; up through the gate on the castle's edge | white water, blue crystals under the needle and the islands |
+| 97.1 to 101.5 | quietest pace, behind the lip of the fall and past the foot of the castle | castle, glass house on the left, cloud town ahead | castle windows, ice light of the glass house |
+| 101.5 to 104.3 | long right bend, going down | under the cloud town and its roundabout, then along the fall in the east (610, 50, -82) | roundabout lamps, paper lanterns |
+| 104.3 to 106.1 | S-bend on the crescent | houses on every side of the bay, out through the third gate | pink trees, violet rock |
+| 106.1 to 109.3 | the dive | the shining lake, the round house, the small islands left and right | cyan lake, all the lit town |
+| 110.2 | through the New Year gate | where the ride turns into the street | the lights run up to the star just ahead of the train |
+
+- After three rides of Six Flags Magic Mountain: Tatsu and Ninja lie on the hillside that is there and climb by two lifts (Ninja), Goliath slows on the chain before the top. Speed and lean follow the idea of three.js' `webxr_vr_rollercoaster.html`, tamed: 9 to 17 units a second.
+- `src/ride.js`: control points, a cubic B-spline, lean, speed (`paceOf`), `marks` (used by `route.js`, `sound.js`, `magic/plan.js`). The line leaves the street at x 456 and joins it at x 592.5.
+- `src/coaster.js`: `three/RollerCoaster.js` (r187, unchanged) draws a straight track, which is then bent along the line; its trestles stand on the turf, in the open a paper cloud lies under the line. Lengths on an island rise with it (`lay` in `quarter.js`); islands that carry the line do not sway.
+- The two tracks change into each other over 34 units: `streetIn`, `rideIn`, `chosen` in `coaster.js`, used by `ground()` in `winter.js`. The owner found a hard joint ugly.
+- `src/gate.js`: the New Year gate. Clear opening 6 wide, 7.4 over the rails; the train needs 2.9 and 5.7. No letters, no clock.
+- `magic/plan.js`: `arches` are gates across the line ([mark, distance]). `settle()` and `island()` in `isles.js` keep a `lane` free: tall houses behind the train, one cottage at most before it. The garden and the meadow island went lower, so that the lens never looks through them.
+- Camera: `rideViews` in `route.js`. The horizon is level, it turns one way only from the first climb on, 42 degrees in all on this leg, under 2.5 a second. The dragon still flies along the street line (`fore` in `follow()`), so nothing before Gold Bar has changed.
+- Under the ride and round the gate nothing folds up: the town stands (`HIGH`, `open` in `pageturn.js`). The town is still laid out along the old street line (`street()`); if that is touched, every tree at Gold Bar moves. For the same reason `quarters()` has dice of its own and then moves the common ones on by `THROWS`.
+
