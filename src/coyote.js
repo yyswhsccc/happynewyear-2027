@@ -8,6 +8,7 @@ import {T,PI,scene,group,Cut,spill,createPrng,lampLit} from './paper.js';
 import {onLine,mileage,railZ,view,ease,legs,end,total,distance,speed,gaze} from './route.js';
 const {sin,cos,max,min,abs,floor,hypot,atan2}=Math,D=PI/180,K=1.62;                                      // sitting, it is about half as high as the carriage
 const BACK=['#8b765f','#7c6853','#9a836a','#6a5847'],SIDE=['#c69c66','#b98d58','#d0a972','#ad8453'],RUST=['#c07f45','#b0713a','#cb8d53'],PALE=['#f6e8cd','#eedcbb','#fbf1dc'],DARK=['#2a2422','#352c28'],GREEN='#1c8a4d',GOLD='#ffcb2e';
+const THIGH=.29,SHANK=.365,FOOT=.335;                                      // the three lengths of a hind leg
 const lift=(m,k=1.12,q=.17)=>{const a=m.geometry.attributes.color;for(let i=0;i<a.array.length;i++)a.array[i]*=k;m.material=lampLit(q);return m};
 /** Facets of one colour each, collected and cut in one go. */
 class Folds{
@@ -58,24 +59,26 @@ function model(){
  const flat=(p,seed,rings,ink)=>{const f=new Folds(p,seed),n=8,P=([y,rx,rz,x=0],k)=>{const a=k/n*2*PI;return [x+rx*sin(a),y,rz*cos(a)]};for(let i=0;i+1<rings.length;i++)for(let k=0;k<n;k++){const A=P(rings[i],k),B=P(rings[i],k+1),E=P(rings[i+1],k),F=P(rings[i+1],k+1),q=()=>f.r.pick(ink((i+.5)/(rings.length-1),sin((k+.5)/n*2*PI)));f.tri(q(),A,F,B);f.tri(q(),A,E,F)}return f};
  const paw=(p,y,ink)=>{const c=new Cut(p);c.add(new T.SphereGeometry(.052,9,6).scale(1.35,.62,1),ink,.03,y,0);for(const z of [-.024,0,.024])c.add(new T.SphereGeometry(.02,6,5),ink,.092,y-.004,z);for(const z of [-.024,0,.024])c.block('#2a2422',.112,y-.004,z,.014,.012,.008);lift(c.seal())};
  const front=[-1,1].map(e=>{const a=group(fore,.39,-.07,e*.115),b=group(a,0,-.36,0);flat(a,50+e,[[.13,.1,.06],[.02,.105,.066],[-.16,.074,.052],[-.38,.046,.04]],(u,v)=>u<.4?SIDE:RUST).seal();flat(b,60+e,[[.03,.045,.04],[-.18,.036,.034],[-.33,.034,.034],[-.36,.04,.036]],(u,v)=>v>.5?PALE:v>.1?SIDE:RUST).seal();paw(b,-.365,RUST[2]);return [a,b]});
- const back=[-1,1].map(e=>{const a=group(rear,-.44,-.02,e*.115),b=group(a,0,-.36,0),c=group(b,0,-.34,0);flat(a,70+e,[[.15,.13,.06],[.02,.155,.078],[-.17,.11,.066],[-.38,.056,.045]],(u,v)=>u<.45?SIDE:RUST).seal();flat(b,80+e,[[.03,.056,.045],[-.12,.056,.044],[-.36,.03,.03]],()=>RUST).seal();flat(c,90+e,[[.03,.034,.032],[-.12,.03,.03],[-.22,.032,.032]],(u,v)=>v>.5?PALE:v>0?SIDE:RUST).seal();paw(c,-.225,RUST[2]);return [a,b,c]});
+ // Behind, a dog walks on its toes: the short thigh is a broad haunch that keeps the knee against the belly, the shank
+ // runs back from it, and the joint one sees is the heel, high up and pointing backwards, over a long upright foot.
+ const back=[-1,1].map(e=>{const a=group(rear,-.46,-.01,e*.115),b=group(a,0,-THIGH,0),c=group(b,0,-SHANK,0);flat(a,70+e,[[.17,.13,.06,-.02],[.05,.18,.082,-.02],[-.09,.158,.08,-.015],[-.2,.108,.066,-.005],[-.31,.062,.05]],(u,v)=>u<.62?SIDE:RUST).seal();flat(b,80+e,[[.04,.066,.05],[-.08,.064,.047],[-.2,.044,.038,-.004],[-.31,.031,.031,-.01],[-.375,.034,.03,-.018]],()=>RUST).seal();flat(c,90+e,[[.05,.03,.026,-.022],[0,.04,.033,-.014],[-.07,.03,.029],[-.22,.026,.028],[-.335,.032,.033]],(u,v)=>v>.5?PALE:v>0?SIDE:RUST).seal();paw(c,-FOOT+.005,RUST[2]);return [a,b,c]});
  return {root,body,fore,rear,neck,head,ears,jaw,tail,front,back,wrap,ends}
 }
 // A pose: angles in degrees against the ground, so that the back can tilt without the legs going with it.
 // p tilt of the back, bend of the spine, n neck, m muzzle, j jaw, e ears (0 up, 1 laid back), t tail (0 level, 90 hanging),
 // u its curl, w its swing, f and h: upper and lower fore legs, thigh, shank and foot behind, s: how much it sits.
-const SIT={p:46,b:0,n:66,m:-7,j:0,e:0,t:4,u:3,w:52,f:[0,-1,0,-1],h:[101,-66,86,101,-66,86],s:1};
-const STAND={p:0,b:0,n:50,m:-6,j:0,e:0,t:62,u:-6,w:0,f:[5,-2,1,-4],h:[33,-46,10,27,-42,12],s:0};
-const CROUCH={p:-3,b:9,n:16,m:-3,j:0,e:.75,t:38,u:-8,w:0,f:[36,-34,28,-38],h:[62,-64,34,58,-62,34],s:0};
-const BOW={p:-25,b:-7,n:38,m:4,j:13,e:.1,t:-38,u:-14,w:0,f:[58,66,54,64],h:[22,-34,7,17,-30,9],s:0};
-const BRAKE={p:15,b:8,n:44,m:-9,j:6,e:.55,t:26,u:-10,w:0,f:[42,30,34,24],h:[76,-34,44,70,-36,44],s:.15};
+const SIT={p:46,b:0,n:66,m:-7,j:0,e:0,t:4,u:3,w:52,f:[0,-1,0,-1],h:[99,-61,87,99,-61,87],s:1};
+const STAND={p:0,b:0,n:50,m:-6,j:0,e:0,t:62,u:-6,w:0,f:[5,-2,1,-4],h:[38,-54,3,29,-60,-5],s:0};
+const CROUCH={p:-3,b:9,n:16,m:-3,j:0,e:.75,t:38,u:-8,w:0,f:[36,-34,28,-38],h:[70,-62,16,64,-66,10],s:0};
+const BOW={p:-25,b:-7,n:38,m:4,j:13,e:.1,t:-38,u:-14,w:0,f:[58,66,54,64],h:[30,-50,3,23,-53,-2],s:0};
+const BRAKE={p:15,b:8,n:44,m:-9,j:6,e:.55,t:26,u:-10,w:0,f:[42,30,34,24],h:[84,-50,34,78,-54,30],s:.15};
 const HOWL={...SIT,p:48,n:84,m:60,j:23,e:.85,t:8,w:38};
-const LEAP={p:9,b:-13,n:26,m:0,j:9,e:.5,t:2,u:-6,w:0,f:[66,52,58,40],h:[-44,-62,-34,-52,-70,-40],s:0};
+const LEAP={p:9,b:-13,n:26,m:0,j:9,e:.5,t:2,u:-6,w:0,f:[66,52,58,40],h:[-16,-66,-44,-25,-74,-54],s:0};
 const mix=(a,b,w)=>{if(w<=0)return a;if(w>=1)return b;const o={};for(const k in a)o[k]=Array.isArray(a[k])?a[k].map((v,i)=>v+(b[k][i]-v)*w):a[k]+(b[k]-a[k])*w;return o};
 /** The gallop: gathered under itself at q = 0, stretched out over the snow at one half. */
 function gallop(q){
- const C=u=>cos(2*PI*u),S=u=>sin(2*PI*u),F=u=>{const a=9-49*C(u);return [a,a-8-82*max(0,S(u))**1.15]},H=u=>{const a=14+50*C(u),x=max(0,-S(u))**1.1;return [a,a-46-50*x,a+2-22*x]};
- return {p:5.5*S(q+.08),b:15*C(q),n:27+6*S(q+.2),m:-3,j:15+3*S(q*2),e:.72,t:13+15*S(q-.22),u:15*S(q-.42),w:7*S(q-.3),f:[...F(q),...F(q-.11)],h:[...H(q),...H(q-.1)],s:0,air:.05+.13*max(0,-C(q+.04))}
+ const C=u=>cos(2*PI*u),S=u=>sin(2*PI*u),F=u=>{const a=9-49*C(u);return [a,a-8-82*max(0,S(u))**1.15]},H=u=>{const x=max(0,-S(u))**1.1;return [26+34*C(u)+6*x,-36+15*C(u)-40*x,-1+33*C(u)+10*x]};                    // reaching under the belly, pushing off behind, folded on the way forward
+ return {p:5.5*S(q+.08),b:2+10*C(q),n:27+6*S(q+.2),m:-3,j:15+3*S(q*2),e:.72,t:13+15*S(q-.22),u:15*S(q-.42),w:7*S(q-.3),f:[...F(q),...F(q-.11)],h:[...H(q),...H(q-.1)],s:0,air:.05+.13*max(0,-C(q+.04))}
 }
 /** Sets every joint and puts the lowest paw, or the rump, on the ground. more: turn of the head, wind in the scarf. */
 function pose(o,P,{turn=0,roll=0,wind=0,clock=0,shake=0,breath=0}={}){
@@ -85,7 +88,7 @@ function pose(o,P,{turn=0,roll=0,wind=0,clock=0,shake=0,breath=0}={}){
  o.tail[0].rotation.set(0,P.w*D,P.t*D-R,'YZX');o.tail[1].rotation.set(0,P.w*D*.6,P.u*D);o.tail[2].rotation.set(0,P.w*D*.5,P.u*D*.8);
  o.front.forEach(([a,c],i)=>{a.rotation.z=P.f[2*i]*D-F;c.rotation.z=(P.f[2*i+1]-P.f[2*i])*D});
  o.back.forEach(([a,c,d],i)=>{const [x,y,z]=P.h.slice(3*i,3*i+3);a.rotation.z=x*D-R;c.rotation.z=(y-x)*D;d.rotation.z=(z-y)*D});
- let low=9;for(let i=0;i<2;i++){const f=.39*sin(F)-.07*cos(F)-.36*cos(P.f[2*i]*D)-.395*cos(P.f[2*i+1]*D),h=-.44*sin(R)-.02*cos(R)-.36*cos(P.h[3*i]*D)-.34*cos(P.h[3*i+1]*D)-.25*cos(P.h[3*i+2]*D);low=min(low,f,h)}
+ let low=9;for(let i=0;i<2;i++){const f=.39*sin(F)-.07*cos(F)-.36*cos(P.f[2*i]*D)-.395*cos(P.f[2*i+1]*D),h=-.46*sin(R)-.01*cos(R)-THIGH*cos(P.h[3*i]*D)-SHANK*cos(P.h[3*i+1]*D)-(FOOT+.03)*cos(P.h[3*i+2]*D);low=min(low,f,h)}
  const rump=-.55*sin(R)-.13*cos(R),stand=-low+(P.air||0),sit=-rump;o.body.position.y=stand+(sit-stand)*P.s+.006*breath;
  o.fore.scale.setScalar(1+.012*breath);
  o.ends.forEach(([a,c],i)=>{const w=wind,k=clock*(9+2*i)+i*1.7;a.rotation.set(.1*i,.35*w*sin(k)*.5-.2*w,(1-w)*(1.45+.12*i)-P.n*D*(1-w)*.9+w*(-.95+.25*sin(k)),'ZYX');c.rotation.set(0,.3*w*sin(k-1),.45*w*sin(k-1.2)-.08*(1-w))})
