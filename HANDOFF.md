@@ -23,3 +23,9 @@ The two Gold Bar approaches now use 28 front gardens and 39 hillside homes, incl
 Maintain the lots, measured valley setbacks, template sharing, independent window lighting, garlands and 14 low fence sections in src/neighbourhood.js. The shared valley profile is also used by winter.js. Leave the outfall, the pyramids and the bridge clear. The only new binary is the transparent four-cell lemo-animi holiday light prop sheet src/yard-lights.webp. Its figures are fixed garden illuminations.
 
 Inspect the decorated lanes with frame() at passTimeForX(267), passTimeForX(352), passTimeForX(529) and passTimeForX(583). Import passTimeForX from src/route.js. Check frame(81) for the train above the railing. Use the normal interactive page to check the second marker, banner, gift, both river photos, swipe to resume and the downstream bridge. Retain the unnamed finale and replay.
+
+## All-route winter landscape
+
+Checkpoint before the dragon journey is 1e20d95. The Git tag is checkpoint/before-dragon-1e20d95. The previous Gold Bar parking, seven prints, gifts, engine, ticket and timing are the baseline. The earlier figure deferral now covers only material outside the new request.
+
+The new lanterns.js builds instanced residential districts, scalloped eaves, dormers, taller chimneys and coloured paper hills. The houses are festive scenery. src/city.js still reads the same footprints. Check the route near the opening lettering, the dome, the pyramids, both river crossings, the treatment plant and the terminus. The next pass places a sleeping pink plush on the dome, the blue plush in flight, and the eight supplied miniature species. Do not commit phone screenshots or the zip.

@@ -40,13 +40,19 @@ function cutBlock(k,metres,ring){
   if(len<.53)continue;
   const dx=(u-a)/len,dz=(b-v)/len,yaw=Math.atan2(-dz,dx);
   if(local)c.block(trim,(a+u)/2,height-.14,-(b+v)/2,len,.069,.076,0,yaw);
+  // Follow the surveyed wall and light the edge, including the return.
+  if(len>1.8&&height>1.6){
+   const tone=['#ffd668','#ff5648','#60eada','#ff9960','#ffcd7a'][Math.floor(x+z+2000)%5];
+   const count=Math.ceil(len/.39);
+   for(let m=0;m<count;m++)lights.dot(a+dx*len*m/count,height+.183,-b+dz*len*m/count,.057,m%3?tone:'#ffe8ad',.17*m/count)
+  }
   const cols=Math.max(1,Math.floor(len/(downtown?.39:.71))),dw=len/cols;
   for(let r=0;r<rows;r++){
    const y=(r+.52)*step;
    if(local&&height>2.5&&r%2===1)c.block(trim,(a+u)/2,r*step,-(b+v)/2,len,.055,.056,0,yaw);
    for(let i=0;i<cols;i++){
     const s=(i+.5)*dw,xx=a+dx*s,zz=-b+dz*s,ww=dw*(downtown?.35:.29),hh=Math.min(.34,step*.255);
-    const glow=rng()<.36,buffer=glow?lit:panes;
+    const glow=rng()<.57,buffer=glow?lit:panes;
     for(const side of [-1,1]){
      const X=xx-dz*.017*side,Z=zz+dx*.017*side;
      for(const [m,n] of [[-1,1],[-1,-1],[1,1],[1,1],[-1,-1],[1,-1]])buffer.push(X+dx*m*ww,y+n*hh,Z+dz*m*ww)

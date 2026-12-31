@@ -15,7 +15,7 @@ camera.near=1;camera.far=180;camera.aspect=4/3;camera.fov=27;camera.updateProjec
 const lights=paperLights(scene,{key:'#fff1da',keyDir:[-.8,1,.55],keyIntensity:2.02,fill:'#a3bcff',fillIntensity:.71,sky:'#9fbbff',ground:'#927cba',skyIntensity:.65,shadowExtent:18,mapSize:small?1024:2048});
 enableSoftShadows(lights.key,{blockerSamples:5,filterSamples:9,softness:.19,maxPenumbra:.75});
 PAPER_LIGHT.leak.value.set('#38488e');PAPER_LIGHT.trans.value=.08;PAPER_LIGHT.transTint.value.set('#baceff');
-export const lens=new PaperPost(renderer,scene,camera,{exposure:.87,focusBand:.33,ramp:.52,maxBlur:11,depthWeight:.83,nearGain:1.35,farGain:.9,taps:small?10:18,sharpen:.23,edgeLine:.14,contrast:1.075,saturation:1.07,greenDesat:.04,shadowTint:'#151f50',shadowLift:.04,ao:.96,aoRadius:.54,aoBias:.027,aoTint:'#2b3571',haze:'#203572',hazeAmount:.60,hazeStart:12,hazeEnd:42,vignette:.19,vignetteColor:'#070e2a',grain:.008});
+export const lens=new PaperPost(renderer,scene,camera,{exposure:.87,focusBand:.33,ramp:.52,maxBlur:11,depthWeight:.83,nearGain:1.35,farGain:.9,taps:small?10:18,sharpen:.23,edgeLine:.14,contrast:1.075,saturation:1.07,greenDesat:.04,shadowTint:'#151f50',shadowLift:.04,ao:.96,aoRadius:.54,aoBias:.027,aoTint:'#2b3571',haze:'#203572',hazeAmount:.39,hazeStart:12,hazeEnd:42,vignette:.19,vignetteColor:'#070e2a',grain:.008});
 lens.rtScene.samples=small?0:4;
 if(!renderer.extensions.has('EXT_color_buffer_float')&&!renderer.extensions.has('EXT_color_buffer_half_float')){for(const r of [lens.rtScene,lens.rtDof])r.texture.type=T.UnsignedByteType}
 // Thresholded glow from HDR highlights, before the paper grade.

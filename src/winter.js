@@ -1,3 +1,4 @@
+import {hill,palette} from './lanterns.js';
 import {inGarden,shores} from './neighbourhood.js';
 import {T,PI,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,P2,fold,zone,createPrng} from './paper.js';
 import {crossCard} from '../lib/paperkit-3d.js';
@@ -76,7 +77,7 @@ export function pine(x,z,h,lit=false,base=-.19,fixed=false){
  const node=crossCard(pts,{paper,materials,thickness:.048,edgeWidth:.03}),trunk=group(),yaw=rand.range(-.55,-.15);
  trunk.add(node);node.scale.setScalar(h/4.54);trunk.userData.follow=node.userData.follow;
  let at=fixed||x<9?-1:x-(z<-9?21:16);
- if(x>202&&x<710&&inGarden(x,z))trunk.visible=false;
+ if(inGarden(x,z))trunk.visible=false;
  const start=fold(trunk,x,z,h,{y:base,yaw,at,kind:'fir',pace:1.34});
  if(lit){
   const l=new Garland(node),len=lit===2?104:55;
@@ -115,6 +116,10 @@ function grass(p,x,y,z,golden){
 }
 function drift(p,x,y,z,w,h,fg=false){
  const c=new Cut(p);
+ if(h>=1.1&&w>6){
+  const seed=Math.floor((p.position.x+x)*.434+z*.352+h*10);
+  hill(c,x,y,z,w,h,seed,fg);c.seal(false);return
+ }
  for(let i=0;i<3;i++)c.die((fg?['#385486','#7698c7','#bacdea']:['#50699f','#879fc9','#b3cbef'])[i],x+i*w*.085,y,z+i*.19,P2.shape.mound(rand,{w:w*(1-.13*i),h:h*(1-i*.216),lobes:rand.int(3,5),depth:.073,n:24}),.066);
  c.seal(false)
 }
@@ -181,15 +186,16 @@ function treeLine(){
   for(let x=left;x<right;x+=29){
    const g=zone(group(scene,x,-.24,z0),x,119),c=new Cut(g);
    for(let j=0;j<3;j++){
-    const z=-j*6.4,points=[[-.08,0]],shade=['#354e77','#506d97','#819fc0'][j];
-    const H=t=>2.2+2.25*j+1.14*sin(.17*t+j)+1.42*cos(.085*t-2.2*j);
+    const z=-j*6.4,points=[[-.08,0]],shade=['#244d69','#605397','#bb82b1'][j];
+    const H=t=>4.55+3.31*j+1.82*sin(.17*t+j)+2.03*cos(.096*t-2.2*j)+1.61*Math.abs(sin(.29*t));
     for(let k=0;k<=27;k++)points.push([k*29/27,H(x+k*29/27)]);
     points.push([29.02,0]);
     c.die(shade,0,0,z,points,.1);
     if(j===2)continue;
+    hill(c,15,.08,z+.139,38,7+j*3+2*cos(x*.75),Math.floor(x*.223)+3*j,true);
     for(let i=0;i<16;i++){
      const u=(i+rnd())*29/16,h=rnd.range(1.45,4.4),bottom=H(x+u)-.5,w=h*rnd.range(.21,.34);
-     const ink=rnd.pick(['#1b3d59','#234864','#225163','#305066','#31466b']);
+     const ink=rnd.pick(['#373272','#346176','#157979','#872653','#264568','#3e916f']);
      c.die(ink,u,bottom,z+.32,(i%3===0?
       [[-1,0],[-.52,.42],[-.73,.42],[-.35,.7],[-.47,.7],[0,1],[.47,.7],[.35,.7],[.73,.42],[.52,.42],[1,0]]:
       [[-1,0],[-.36,.57],[-.59,.57],[0,1],[.59,.57],[.36,.57],[1,0]]).map(([a,b])=>[a*w,b*h]),.066)

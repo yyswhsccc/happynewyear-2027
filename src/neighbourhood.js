@@ -1,12 +1,12 @@
 // Fold-up winter bungalows. Model units are local to each front stoop.
 // The track and river use different scales, so reserve the dry bank first.
 import {T,Cut,Garland,group,put,print,rect,scene,snow,blue,fold,zone,spill,createPrng} from './paper.js';
+import {housePaint,finery,hillside} from './lanterns.js';
 import {rail} from './route.js';
 import {wreath,bank} from './express.js';
 import {sections} from './streets.js';
 const {sin,cos,PI}=Math;
 const ivory='#ffe2af',pine='#185539',ink='#262239',brass='#f8bc42';
-const paints=['#f0d7b1','#467579','#b34938','#d9b789','#a8c8ce','#8a5251','#d49760','#8eac90','#834055','#728aa5','#d4b498','#399193'];
 const palettes=[
  ['#ff1b23','#39ff8a','#3098ff','#ffcd45','#ff3c72','#61d9ff'],
  ['#ffe391','#ffbe59','#ffedc8','#ffbf45'],
@@ -46,6 +46,8 @@ for(const x of [414,425,438,449,460,474,485,497,508,522,531,579,590,601,613,624,
  const z=(x<540?-56-Math.max(0,x-460)*.15:Math.min(-54,rail(x).z-18))+2.65*sin(x*1.12);
  lot(x,rail(x).z-z,rand.int(0,11),true,rand.range(-.36,.36),(x<480?1.36:.7)+.66*cos(x*.32))
 }
+for(const [x,z,k,yaw] of [[-9,-10,8,.16],[8.6,-11,4,-.15],[16.5,-9.5,6,.22],[24,-6,11,-.3],[33,-6,7,.28],[192,-18,1,.2],[201,-22,8,-.32],[706,-30,7,.3],[715,-15,0,-.38],[724,-9,9,.1],[768,-7,3,-.1],[775,-10,8,.2],[789,-9,0,.28],[798,-8,11,-.17],[824,-9,9,.36],[834,-12,10,-.23]])lot(x,rail(x).z-z,k,false,yaw);
+export let townCount=0;
 export const houseCount=homes.length;
 export function inGarden(x,z){
  return homes.some(p=>!p.far&&Math.abs(x-p.x)<6.4&&
@@ -109,7 +111,7 @@ function eaves(c,l,x,y,X,Y,z,choice,r=.068){
 function cottage(k){
  const type=k%4,tall=type===3||k===5,w=[7.4,6.72,7.65,6.95][type],a=w/2;
  const h=tall?5.25:3.49,d=3.33,rise=[1.9,2.6,1.36,1.82][type],front=group(),c=new Cut(front);
- const pal=palettes[[0,1,2,0,3,1,0,2,1,3,0,1][k]],l=new Garland(front),colour=paints[k];
+ const pal=palettes[[0,1,2,0,3,1,0,2,1,3,0,1][k]],l=new Garland(front),colour=housePaint(k);
  const right=k%3!==1,door=type===1?0:(right?1:-1)*1.82,ax=type===1?0:-door*.77;
  const windows=type===1?[[-2.04,1,1.27,1.63,false,true],[2.04,1,1.27,1.63,false,true]]:
   [[ax,.99,2.98,1.76,true,true]];
@@ -207,7 +209,8 @@ function cottage(k){
   c.block('#593942',door,y-.078,z,1.95,.158,.298);
   c.block(snow,door,y,z,2,.039,.294)
  }
- c.seal();return {front,l,h:h+rise}
+ const pot=finery(c,l,k,a,h,rise,chimney);
+ c.seal();return {front,l,h:h+rise,pot}
 }
 
 // lemo-animi prop cells. All four share a 584 x 786 frame and a foot
@@ -341,6 +344,7 @@ function winterWalk(x,i){
 export function neighbourhood(){
  // Reuse each cut and print. Give each house its own hinge and bulb timing.
  const templates=new Map(),yards=new Map();
+ townCount=hillside();
  for(const {x,z,ground,type:k,far,yaw} of homes){
   if(!templates.has(k))templates.set(k,cottage(k));
   const source=templates.get(k),p=source.front.clone();
