@@ -40,12 +40,12 @@ function timeAt(s){
  let a=0,b=N-1;while(b-a>1){const m=(a+b)>>1;if(trip[m].travel<s)a=m;else b=m}
  const p=trip[a].travel,q=trip[b].travel;return (a+(q>p?(s-p)/(q-p):0))/HZ
 }
-const line=[];for(let s=-34;s<total+30;s++)line.push([s,onLine(s)]);
+const line=[];for(let s=-34;s<total+30;s++)line.push([s,onLine(s)]);const HIGH=2.6;
 const LX=Float64Array.from(line,l=>l[1].x),LZ=Float64Array.from(line,l=>l[1].z);
 function nearest(x,z){
  let best=Infinity,at=0;
  for(let i=0;i<LX.length;i++){const a=LX[i]-x,b=LZ[i]-z,d=a*a+b*b;if(d<best){best=d;at=i}}
- return [hypot(LX[at]-x,LZ[at]-z),line[at][0]]
+ return [hypot(LX[at]-x,LZ[at]-z),line[at][0],line[at][1].y]
 }
 // Distance from a point to the rail, only as far as it matters for a lying card.
 function gap(x,z){
@@ -58,7 +58,7 @@ function gap(x,z){
  * Returns {up, down} in travel seconds. Infinity: never.
  */
 export function passing(x,z,e=1.5,{pts=null,h=0,stage=false}={}){
- const [D,S]=nearest(x,z);
+ const [D,S,above]=nearest(x,z);
  const at=i=>{const [sx,,d]=screen(trip[i],x,.5,z);return [sx,d,e/(max(6,d)*HALF)]};
  // The moment the piece is nearest to the middle of the stage.
  let ref=-1,least=Infinity,wide=1;
@@ -74,7 +74,8 @@ export function passing(x,z,e=1.5,{pts=null,h=0,stage=false}={}){
  // Not limited to shown(): a tower beside the lens has its centre behind the camera.
  let reach=0;if(pts)for(const [a,b] of pts)reach=max(reach,hypot(a-x,b-z));
  const hides=i=>pts&&blocks(i,pts,h,x,z,reach);
- if(D>=FAR){
+ // Under the ride nothing rises either: the train is up in the air, the town below it simply stands.
+ if(D>=FAR||above>HIGH){
   for(let i=0;i<N;i+=2)if(hides(i))return {up:Infinity,down:Infinity,near:D,seen:true};
   return {up:-9,down:Infinity,near:D,seen:true}
  }

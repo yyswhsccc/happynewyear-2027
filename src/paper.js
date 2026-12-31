@@ -117,6 +117,8 @@ export class Cut{
 const garlands=[];
 const lightTime={value:0},lightTravel={value:0},px={value:1};
 export const jewels=['#ffbf51','#ff6153','#8ef4e3','#ffe88a','#ffa630','#a7cfff'];
+/** What the lamps throw for their twinkling. The islands bring dice of their own, see quarter.js. */
+export const dice={roll:rand};
 export class Garland{
  constructor(p){this.p=p;this.b=[]}
  dot(x,y,z,r=.04,c='#ffbc4a',delay=0){this.b.push({x,y,z,r,c,delay})}
@@ -127,7 +129,7 @@ export class Garland{
   if(!this.b.length)return;
   let pos=[],params=[],tint=[];
   const bye=[];
-  this.b.forEach(({x,y,z,r,c,delay,until=0},i)=>{pos.push(x,y,z);bye.push(until);params.push(r,delay,rand()*PI*2,i);co.set(c).toArray(tint,tint.length)});
+  this.b.forEach(({x,y,z,r,c,delay,until=0},i)=>{pos.push(x,y,z);bye.push(until);params.push(r,delay,dice.roll()*PI*2,i);co.set(c).toArray(tint,tint.length)});
   const geo=new T.BufferGeometry();for(let [key,v,n] of [['position',pos,3],['meta',params,4],['tint',tint,3],['bye',bye,1]])geo.setAttribute(key,new T.Float32BufferAttribute(v,n));
   const mat=new T.ShaderMaterial({uniforms:{t:lightTime,trip:lightTravel,pt:{value:Math.min(9000,passT)},off:{value:9999},px},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
    vertexShader:`attribute vec4 meta;attribute vec3 tint;attribute float bye;uniform float t,trip,pt,off,px;varying vec3 hue;varying float state;

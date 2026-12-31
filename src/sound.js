@@ -154,7 +154,7 @@ function roll(v){
 }
 /** Air rushing past, only when the train falls faster than steam could ever pull it. */
 function wind(t,v){
- const u=Math.max(0,Math.min(1,(v-11)/19)),on=riding(distance(t))?u:0;level(bed[3].v.gain,.2*on,.12);bed[3].f.frequency.setTargetAtTime(420+1500*on,ctx.currentTime,.1)
+ const u=Math.max(0,Math.min(1,(v-11.6)/11)),on=riding(distance(t))?u:0;level(bed[3].v.gain,.2*on,.12);bed[3].f.frequency.setTargetAtTime(420+1500*on,ctx.currentTime,.1)
 }
 function chuff(t,v,j){
  v=Math.min(v,10);const k=(.27+Math.min(.76,v/5))*random.range(.81,1.11),p=.134+random()*.12;
@@ -174,17 +174,14 @@ function clack(t,v){
 }
 // Events are indexed by rail distance. Only schedule future contacts in the current 100 ms horizon.
 const cues=[];
-// On the big ride the engine works only as far as the top of the lift: a chain takes over there,
-// and after that nothing but gravity.
-if(ride.flat){
- for(let s=.11;s<total;s+=.62*Math.PI/2)cues.push([timeAt(s),'chuff']);
- for(let s=.44;s<total;s+=2.416)cues.push([timeAt(s),'joint'])
-}else{
- const drop=ride.from+ride.marks.drop,lift=ride.from+ride.marks.lift,crest=ride.from+ride.marks.turn;
- for(let s=.11;s<total;s+=.62*Math.PI/2)if(s<lift||s>ride.from+ride.length)cues.push([timeAt(s),'chuff']);
- for(let s=.44;s<total;s+=s>drop&&s<ride.from+ride.length?4.832:2.416)cues.push([timeAt(s),'joint']);
- for(let s=lift;s<crest;s+=1.05)cues.push([timeAt(s),'chain']);
- cues.push([timeAt(drop)-.35,'plunge'],[timeAt(ride.from+ride.marks.loop)+.1,'swoop'],[timeAt(ride.from+ride.marks.roll)+.25,'swoop'],[timeAt(ride.from+ride.marks.helix)+.2,'swoop'])
+// On the ride the engine works on the street, on the islands and after it. On the two lifts a chain takes over,
+// softly; downhill there is only the air, and the rail joints come half as often.
+{
+ const m=ride.marks,at=d=>timeAt(ride.from+d),on=(s,a,b)=>s>ride.from+a&&s<ride.from+b;
+ for(let s=.11;s<total;s+=.62*Math.PI/2)if(!on(s,m.lift,m.street-6)&&!on(s,m.second,m.turn+3)&&!on(s,m.cloud,m.exit+8))cues.push([timeAt(s),'chuff']);
+ for(let s=.44;s<total;s+=on(s,m.drop,ride.length)?4.832:2.416)cues.push([timeAt(s),'joint']);
+ for(const [a,b] of [[m.lift,m.street-6],[m.second,m.turn+1]])for(let d=a;d<b;d+=1.4)cues.push([at(d),'chain']);
+ cues.push([at(m.drop)-.3,'swoop'],[at(m.dive)-.1,'plunge'])
 }
 for(const pair of [[9.55,'stir'],[10.89,'yawn'],[12.03,'fire'],[12.81,'embers'],[13.46,'flutter'],[15.3,'perch']])cues.push(pair);
 for(let t=flight.off-3.43;t<flight.down+.4;t+=1.24)cues.push([t,'wing']);
@@ -194,8 +191,8 @@ cues.push([flight.off-.62,'grip'],[flight.off+.06,'embers'],[flight.down,'touch'
 const chime=(t,notes,step,amp,p=0)=>notes.forEach((n,i)=>partial(t+i*step,n,1.3,amp,p+.12*(i%3-1),null,1));
 function magical(t,kind){
  if(kind==='toot'){whistle(t,.8);event('whistle');return}
- if(kind==='chain'){partial(t,196+random()*14,.05,.03,-.1,null,.6);air(t,.045,.1,1500,620,1.2,.002,-.1);return}
- if(kind==='plunge'||kind==='swoop'){const k=kind==='plunge'?1:.6;air(t,1.5*k,.3*k,300,1900,.6,.5*k,-.2);air(t+.7*k,1.3,.2*k,1700,260,.6,.12,.3);if(k===1)partial(t,240,1.2,.03,0,null,.3);event('effect',{effect:kind,atAudio:t});return}
+ if(kind==='chain'){partial(t,196+random()*14,.05,.017,-.1,null,.6);air(t,.045,.055,1500,620,1.2,.002,-.1);return}
+ if(kind==='plunge'||kind==='swoop'){const k=kind==='plunge'?.62:.42;air(t,1.5*k,.3*k,300,1900,.6,.5*k,-.2);air(t+.7*k,1.3,.2*k,1700,260,.6,.12,.3);event('effect',{effect:kind,atAudio:t});return}
  if(kind==='wing'){
   air(t,.52,.17,510,133,.56,.12,-.24);air(t+.11,.49,.09,1320,313,.48,.1,.31)
  }else if(kind==='grip'||kind==='touch'){

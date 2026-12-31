@@ -26,7 +26,7 @@ function track(c,w,bridge){
 const brass='#986135';
 // Independent rail strips through the bends, with constant gauge and tie spacing.
 function ground(){
- for(const [from,to] of [[-30,218],...(ride.flat?[[314.2,lastX+6.34]]:[[314.2,ride.x0],[ride.x1,lastX+6.34]])]){
+ for(const [from,to] of [[-30,218],[314.2,ride.x0],[ride.x1,lastX+6.34]]){
   for(let x=from;x<to;x+=13){
    const g=zone(group(scene),x+6,41),c=new Cut(g),a=mileage(x),b=mileage(Math.min(to,x+13)),n=Math.ceil((b-a)/.42);
    for(let j=0;j<n;j++){
@@ -75,13 +75,15 @@ function pineVariant(k){
  };
  return {pts,art,materials:print(null,pts,art,0,0,0,{pxPerUnit:65}).material}
 }
+// Where the street line runs below the ride: the trees keep to the places they had beside it.
+const beside=(x,z,r)=>{if(x<471||x>615||z<-90||z>20)return true;for(let a=501;a<=595;a++)if(Math.hypot(a-x,railZ(a)-z)<r+3)return false;return true};
 export function pine(x,z,h,lit=false,base=-.19){
- if(base>-1&&(!clearOf(ride,x,z,h*.25,h)||taken(x,z,h*.2)||x>388&&x<409&&z<-18.5&&z>-44))return;
+ if(base>-1&&(!beside(x,z,h*.25)||taken(x,z,h*.2)||x>388&&x<409&&z<-18.5&&z>-44))return;
  if(Math.hypot(x-173,z+1)<3.4)return;                 // it would stand before the North Campus sign
  const k=rand.int(0,4);const {pts,materials}=samples[k]??=pineVariant(k);
  const node=crossCard(pts,{paper,materials,thickness:.048,edgeWidth:.03}),trunk=group(),yaw=rand.range(-.55,-.15);
  trunk.add(node);node.scale.setScalar(h/4.54);trunk.userData.follow=node.userData.follow;
- if(inGarden(x,z))trunk.visible=false;
+ if(inGarden(x,z)||!clearOf(ride,x,z,h*.25,h))trunk.visible=false;
  const start=fold(trunk,x,z,h,{y:base,yaw,kind:'fir',pace:1.34});
  if(lit){
   const l=new Garland(node),len=lit===2?104:55;
@@ -166,7 +168,7 @@ export function landscape(){
    if(taken(x,z+15,3)||taken(x,z-20,5))continue;
    const p=zone(group(scene,x,-.196,z),x,43);
    if(x>317&&x<518-cut)drift(p,0,0,rand.range(13,17),rand.range(8,11),rand.range(1.7,4.3),true);
-   else if(x>686-cut&&clearOf(ride,x,z-20,9,3))drift(p,0,0,-18-rand()*7,rand.range(11,20),rand.range(1.7,5.4))
+   else if(x>686-cut&&beside(x,z-20,9))drift(p,0,0,-18-rand()*7,rand.range(11,20),rand.range(1.7,5.4))
   }
  }
  for(const [a,b,z,h] of [[46,190,-2,3],[522-cut,632-cut,-59,5],[776-cut,817-cut,-26,6]]){
@@ -189,8 +191,8 @@ export function landscape(){
  }
  for(let x=-11;x<lastX+6;x+=rand.range(1.57,3.44)){
   if(x>664.5&&x<715.5)continue;                       // the station has a platform
-  if(x>217&&x<315||!ride.flat&&x>ride.x0-.5&&x<ride.x1+.5)continue;
-  const {z,yaw}=rail(x),a=zone(group(scene,x,-.19,z),x,33);a.rotation.y=yaw;
+  if(x>217&&x<315)continue;
+  const {z,yaw}=rail(x),a=zone(group(scene,x,-.19,z),x,33);a.rotation.y=yaw;if(!clearOf(ride,x,z,3.4,.8))scene.remove(a);
   // Keep the sightline above the outfall railing clear at the stop.
   const verge=[rand.range(1.96,2.98),rand.range(1.82,3.6),rand.range(.16,.47)];
   if(x<526-cut||x>564-cut)drift(a,0,0,...verge);

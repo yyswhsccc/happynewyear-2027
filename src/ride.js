@@ -1,81 +1,86 @@
-// The big ride through the magic valley, laid out like a steel looping coaster: a chain
-// lift, a breath at the top, a near-vertical drop, a vertical loop, a climbing banked
-// turn, a full roll over a hill, a dive and a helix round the crystal castle.
-// Worked out by walking the line: heading, climb and bank are eased along its length, so
-// the train keeps a true "up" even when it is upside down.
-const {sin,cos,PI,hypot,max,min,abs,sqrt}=Math,D=PI/180;
-const ramp=(u,r=.24)=>{const a=1/(1-r);return u<r?a*u*u/(2*r):u>1-r?1-a*(1-u)**2/(2*r):a*(u-r/2)}; // eased in and out, steady between
-const soft=u=>u<=0?0:u>=1?1:u*u*u*(u*(6*u-15)+10);
-export function makeRide(rail,plainMile){
- const x0=626,x1=694,step=.25,q=[],marks={};
- const start=rail(x0);let p=[x0,0,start.z],psi=start.yaw,th=0,dist=0;
- const fwd=()=>[cos(psi)*cos(th),sin(th),-sin(psi)*cos(th)],over=()=>[-cos(psi)*sin(th),cos(th),sin(psi)*sin(th)],side=()=>[sin(psi),0,cos(psi)];
- const push=b=>{const u=over(),s=side();q.push({p:[...p],u:u.map((v,i)=>v*cos(b)+s[i]*sin(b))})};
- function seg(name,len,{yaw=0,pitch=0,bank=0,roll=0,slide=0,loop=0,r=.24}={}){
-  if(name)marks[name]=dist;const n=Math.round(len/step),h=len/n,a0=psi,t0=th,f=u=>loop?u-loop*sin(2*PI*u)/(2*PI):ramp(u,r);
-  for(let i=0;i<n;i++){
-   const u=(i+.5)/n;psi=a0+yaw*D*f(u);th=t0+pitch*D*f(u);const v=fwd(),s=side(),w=slide*30*u*u*(1-u)**2/n;
-   p=p.map((c,k)=>c+v[k]*h+s[k]*w);dist+=h;psi=a0+yaw*D*f((i+1)/n);th=t0+pitch*D*f((i+1)/n);
-   const e=(i+1)/n;push(bank*D*soft(min(1,e/.3))*soft(min(1,(1-e)/.3))+roll*D*soft(e))
-  }
+// The sightseeing line over the floating islands, from the end of the Gold Bar platform to the first
+// corner of Queen Mary Park. It is laid the way a park lays a coaster on a hillside: along the ground
+// that is there, two lifts, a breath at the top, one long run downhill. Every bend, climb and dive is there
+// for something to look at; the table is in HANDOFF.md, "The line over the islands".
+const {sin,cos,PI,hypot,max,min,abs,sqrt,atan,atan2,asin,floor,round}=Math;
+export const soft=u=>u<=0?0:u>=1?1:u*u*u*(u*(6*u-15)+10);
+// [x, y, z]: the paper strip is pulled along these (a cubic B-spline: it bends evenly and never overshoots).
+const START=456,END=592.5;
+const points=[
+ // Up from the outfall: the lights of the plant sink away below, the lake begins to shine ahead.
+ [463.5,0,-11],[469,2,-14.4],[475.5,6.3,-20.8],[482,11,-28.4],[488.5,15.7,-36.2],[494.5,20.2,-44.2],[500.5,24.5,-52],[507,27.7,-58.8],
+ // The long street, laid between its houses.
+ [514,28.95,-62.6],[520.5,28.95,-63.4],[527,28.95,-63.6],
+ // Second lift, beside the great fall, with the castle over it.
+ [533.6,29.5,-65.8],[537.6,32.3,-71.6],[539.6,37.4,-79],[541,43,-87],[542,48.4,-95],
+ // Over the edge of the castle island, behind the lip of the fall, past the foot of the castle.
+ [543.6,52.4,-103],[548.6,53.3,-110],[556,53.3,-112.4],[564,53.3,-112.4],[572,53.2,-112],
+ // Under the town on the clouds and its roundabout.
+ [580,52.5,-110.3],[587,50.8,-105.3],[591.2,47.4,-98],
+ // Down along the fall in the east.
+ [594.2,42.4,-91.6],[596.4,37.6,-85.8],
+ // Round the crescent bay, houses on every side.
+ [596,34.7,-80.2],[592,34.05,-76.4],[586,34,-75.4],[580.8,34,-72.9],[578.2,33.95,-67.6],[578,33.1,-61],
+ // The dive to the shining lake, and out over the roofs to the street.
+ [579.4,29.6,-53.8],[580.9,23.8,-46.6],[582.4,17,-39.6],[584,10.2,-32.8],[585.6,4.7,-26.2],[587.2,1.2,-19.8]];
+/** Clamped uniform cubic B-spline through no more than its ends, sampled finely. */
+function strip(P,n){
+ const m=P.length,K=Array.from({length:m+4},(_,i)=>max(0,min(m-3,i-3))),o=[];
+ for(let j=0;j<=n;j++){
+  const t=min(m-3-1e-9,j/n*(m-3)),k=floor(t)+3,d=[0,1,2,3].map(i=>[...P[k-3+i]]);
+  for(let r=1;r<4;r++)for(let i=3;i>=r;i--){const a=K[k-3+i],b=K[k+1+i-r],w=(t-a)/(b-a||1);for(let c=0;c<3;c++)d[i][c]=d[i-1][c]*(1-w)+d[i][c]*w}
+  o.push(d[3])
  }
- push(0);
- seg('start',7);
- seg('lift',11,{pitch:45});seg('',33);seg('crest',11,{pitch:-45});
- seg('turn',27,{yaw:-180,pitch:0,bank:34});
- seg('drop',9,{pitch:-76});seg('',15);seg('',16,{pitch:78});
- seg('run',9,{pitch:-2});
- seg('loop',68,{pitch:360,loop:.44,slide:5});
- seg('climb',5);
- seg('sweep',54,{yaw:-180,bank:58,pitch:0,r:.2});
- seg('roll',11,{pitch:26});seg('',26,{pitch:-54,roll:360});seg('dive',14,{pitch:28});
- seg('helix',84,{yaw:372,bank:-56,r:.12});
- // Down to the street and flush with the plain track again.
- {const A=[...p],a=fwd(),b1=rail(x1),B=[x1,0,b1.z],b=[cos(b1.yaw),0,-sin(b1.yaw)],L=hypot(...A.map((v,i)=>v-B[i]))*1.25,n=Math.round(L*1.15/step),u0=q[q.length-1].u;marks.exit=dist;
-  for(let i=1;i<=n;i++){const t=i/n,h1=2*t**3-3*t*t+1,h2=t**3-2*t*t+t,h3=-2*t**3+3*t*t,h4=t**3-t*t,o=A.map((v,k)=>h1*v+h2*a[k]*L+h3*B[k]+h4*b[k]*L),l=hypot(...o.map((v,k)=>v-p[k]));p=o;dist+=l;
-   const m=.32*sin(PI*t)**2;q.push({p:[...p],lean:m,u:null})}
- }
- // Heights of the turning parts: lifted and lowered along the way.
- const lift=(from,to,dy)=>{let S=0;const L=marks[to]-marks[from];for(let i=1;i<q.length;i++){S+=hypot(...q[i].p0.map((v,k)=>v-q[i-1].p0[k]));q[i].p[1]+=dy*soft((S-marks[from])/L)}};
- for(const o of q)o.p0=[...o.p];
- lift('turn','drop',-1.6);lift('sweep','roll',15.5);lift('helix','exit',-11);
- // Whatever height is left over goes on the way out.
- const end=q[q.length-1].p[1];{const i0=q.findIndex(o=>o.u===null),y0=q[i0-1].p[1]-0;for(let i=i0;i<q.length;i++){const t=(i-i0+1)/(q.length-i0),raw=q[i].p0[1],from=q[i0-1].p0[1];const w=1-soft(t);q[i].p[1]=y0*w+0*raw*from}}
- const S=[0];for(let i=1;i<q.length;i++)S.push(S[i-1]+hypot(...q[i].p.map((v,k)=>v-q[i-1].p[k])));
- for(let i=0;i<q.length;i++){ // square the frame to the line
-  const a=q[max(0,i-1)].p,b=q[min(q.length-1,i+1)].p,l=hypot(...b.map((v,k)=>v-a[k])),f=b.map((v,k)=>(v-a[k])/l);let u=q[i].u;
-  if(!u){const s=[-f[2],0,f[0]],m=q[i].lean,up=[0,1,0].map((v,k)=>v-f[k]*f[1]),z=hypot(...up);u=up.map((v,k)=>v/z*cos(m)+s[k]*sin(m))}
-  const d=u.reduce((c,v,k)=>c+v*f[k],0);u=u.map((v,k)=>v-d*f[k]);const z=hypot(...u);q[i].u=u.map(v=>v/z)
- }
- // Marks were counted before the heights were added: find them again by index.
- const M={};for(const [k,d] of Object.entries(marks)){let c=0,i=1;for(;i<q.length&&c<d-1e-6;i++)c+=hypot(...q[i].p0.map((v,j)=>v-q[i-1].p0[j]));M[k]=S[min(S.length-1,i-1)]}
- const from=plainMile(x0),length=S[S.length-1],top=max(...q.map(o=>o.p[1]));
- return {x0,x1,from,length,skipped:plainMile(x1)-from,q,S,marks:M,top}
+ return o
+}
+const STEP=.25;
+/** rail, plainMile: the street line, which the ride leaves and joins again without a corner. */
+export function skyRide(rail,plainMile){
+ const x0=START,x1=END,a=rail(x0),b=rail(x1),ends=(r,s)=>[1,2].map(k=>[r.x+s*k*3.4*cos(r.yaw),0,r.z-s*k*3.4*sin(r.yaw)]);
+ const [a1]=ends(a,1),[b1,b2]=ends(b,-1),fine=strip([[x0,0,a.z],a1,...points,b2,b1,[x1,0,b.z]],6000);
+ // Even steps of length.
+ const len=[0];for(let i=1;i<fine.length;i++)len.push(len[i-1]+hypot(...fine[i].map((v,k)=>v-fine[i-1][k])));
+ const length=len.at(-1),n=round(length/STEP),S=Array.from({length:n+1},(_,i)=>length*i/n),h=length/n;
+ let j=0;const q=S.map(s=>{while(j<len.length-2&&len[j+1]<s)j++;const u=(s-len[j])/(len[j+1]-len[j]||1);return {p:fine[j].map((v,k)=>v+(fine[j+1][k]-v)*u)}});
+ const at=i=>q[max(0,min(n,i))],heading=i=>{const A=at(i-1).p,B=at(i+1).p;return atan2(A[2]-B[2],B[0]-A[0])};
+ // Leaning into the bend after RollerCoaster.js (half the arc tangent of the change of heading), but gentler, and with
+ // the straight street beyond both ends instead of a closed ring. Evened out, so that the cars never flick over.
+ const W=round(3.4/STEP),turn=q.map((_,i)=>{let d=heading(min(n-1,i+W))-heading(max(1,i-W));d-=2*PI*round(d/(2*PI));return d});
+ let lean=turn.map((d,i)=>.5*atan(2.1*d)*soft(i*h/9)*soft((length-i*h)/9));
+ for(let k=0;k<3;k++){const sum=[0];for(const v of lean)sum.push(sum.at(-1)+v);const w=round(3/STEP);lean=lean.map((_,i)=>{const lo=max(0,i-w),hi=min(n,i+w);return (sum[hi+1]-sum[lo])/(hi+1-lo)*(lo===0||hi===n?soft(min(i,n-i)*h/6):1)})}
+ q.forEach((o,i)=>{
+  const A=at(i-1).p,B=at(i+1).p,l=hypot(...B.map((v,k)=>v-A[k])),f=B.map((v,k)=>(v-A[k])/l),flat=hypot(f[0],f[2]),s=[-f[2]/flat,0,f[0]/flat],up=[-f[0]*f[1]/flat,flat,-f[2]*f[1]/flat],m=lean[i];
+  // s points to the right hand; a bend to the left (heading grows) leans left.
+  o.f=f;o.u=up.map((v,k)=>v*cos(m)-s[k]*sin(m));o.lean=m
+ });
+ const from=plainMile(x0),nearest=(x,z,y)=>{let best=0,d=1e9;q.forEach((o,i)=>{const e=hypot(o.p[0]-x,o.p[2]-z,(o.p[1]-y)*.5);if(e<d){d=e;best=i}});return S[best]};
+ // Where the sounds and the views belong, measured along the line.
+ const marks={lift:nearest(466,-12.5,1),street:nearest(514,-62.6,29),second:nearest(535,-68,30.5),turn:nearest(545,-105.5,52.6),castle:nearest(553,-112,53),cloud:nearest(585,-107,51),drop:nearest(588.5,-103,50),bay:nearest(594.5,-80,35),dive:nearest(578.3,-63.5,33.3),exit:nearest(586,-26,3.5)};
+ return {x0,x1,from,length,skipped:plainMile(x1)-from,q,S,marks,top:max(...q.map(o=>o.p[1]))}
 }
 /** The pose at distance d along the ride. */
 export function poseAt(ride,d){
- const {S,q}=ride,find=e=>{e=max(0,min(S[S.length-1],e));let i=0,j=S.length-1;while(j-i>1){const m=(i+j)>>1;if(S[m]<e)i=m;else j=m}return [i,j,(e-S[i])/(S[j]-S[i]||1)]};
- const at=e=>{const [i,j,u]=find(e);return q[i].p.map((v,k)=>v+(q[j].p[k]-v)*u)},[i,j,u]=find(d),p=at(d),a=at(d-.4),b=at(d+.4),l=hypot(...b.map((v,k)=>v-a[k]))||1,f=b.map((v,k)=>(v-a[k])/l);
- let up=q[i].u.map((v,k)=>v+(q[j].u[k]-v)*u);const c=up.reduce((s,v,k)=>s+v*f[k],0);up=up.map((v,k)=>v-c*f[k]);const z=hypot(...up);up=up.map(v=>v/z);
- return {x:p[0],y:p[1],z:p[2],f,up,yaw:Math.atan2(-f[2],f[0]),pitch:Math.asin(max(-1,min(1,f[1]))),roll:0}
+ const {q,length}=ride,n=q.length-1,find=e=>{const v=max(0,min(1,e/length))*n,i=min(n-1,floor(v));return [q[i],q[i+1],v-i]},mix=(e,k)=>{const [a,b,u]=find(e);return a[k].map((v,c)=>v+(b[k][c]-v)*u)};
+ const p=mix(d,'p'),v=mix(d,'f'),l=hypot(...v),f=v.map(c=>c/l);let up=mix(d,'u');const c=up.reduce((s,w,k)=>s+w*f[k],0);up=up.map((w,k)=>w-c*f[k]);const z=hypot(...up);
+ return {x:p[0],y:p[1],z:p[2],f,up:up.map(w=>w/z),yaw:atan2(-f[2],f[0]),pitch:asin(max(-1,min(1,f[1]))),roll:0}
 }
-/** Speed on the ride: the chain, a breath at the top, then nothing but gravity, brakes at the end. */
+/** Speed along the ride, in units a second. The chain holds the train on the two lifts and lets it slow down before the
+ *  top; downhill it is the slope that changes the speed (after the example of RollerCoaster.js: a little of the climb is
+ *  taken off, a little of the fall is added), between a slowest and a quickest that is still good for looking. */
 export function paceOf(ride){
- const {marks:m,top,length}=ride,chain=8.6;
- return d=>{
-  const y=poseAt(ride,d).y,fall=sqrt(max(20,38+25*(top-y)))*(1-.00052*max(0,d-m.drop)),k=soft((d-m.drop+5)/9),brake=soft((d-m.exit-4)/(length-m.exit-8));
-  const crest=chain-2.9*soft((d-m.crest)/8)*(1-soft((d-m.drop+7)/7));return (crest*(1-k)+fall*k)*(1-brake)+9.4*brake
+ const {q,marks:m,length}=ride,n=q.length-1,h=length/n,v=[9.4],near=(d,c,w)=>Math.exp(-(((d-c)/w)**2));
+ for(let i=1;i<=n;i++){
+  const d=i*h,slope=q[i].f[1],chain=11.2-3*near(d,m.turn+2,8)-1.6*near(d,m.street+9,9)-2*near(d,m.castle+16,17);
+  const free=sqrt(max(1,v[i-1]**2-2*4.1*slope*h-.0085*v[i-1]**2*h)),hold=max(chain,free);
+  v.push(min(18.5,hold>v[i-1]?hold:max(hold,v[i-1]-.5*h)))
  }
+ // Never a step in the speed: evened out twice, and the brakes begin before the street.
+ let s=v.map((c,i)=>{const e=soft((length-i*h)/30);return min(c,12.5)+(c-min(c,12.5))*e});
+ for(let k=0;k<3;k++){const w=round(4/h);s=s.map((_,i)=>{let a=0,c=0;for(let j=max(0,i-w);j<=min(n,i+w);j+=2){a+=s[j];c++}return a/c})}
+ return d=>{const e=max(0,min(1,d/length))*n,i=min(n-1,floor(e));return s[i]+(s[i+1]-s[i])*(e-i)}
 }
-
-/** Is there room beside and under the ride for something round, r wide and h high? */
+/** Is there room beside and under the ride for something round, r wide and h high, standing on the ground? */
 export function clearOf(ride,x,z,r,h){
- if(x<ride.x0-30||x>ride.x1+20||z<-90||z>20)return true;
- const q=ride.q;for(let i=0;i<q.length;i+=4){const [a,b,c]=q[i].p;if(b-2.2<h&&hypot(a-x,c-z)<r+3)return false}return true
-}
-/** While the valley is being built the train stays on the street: the plain track, dressed as a ride. */
-export function streetRide(rail,plainMile){
- const x0=501,x1=595,q=[],S=[0];for(let x=x0;x<=x1+1e-6;x+=.25){const r=rail(x);q.push({p:[x,0,r.z],u:[0,1,0]})}
- for(let i=1;i<q.length;i++)S.push(S[i-1]+hypot(...q[i].p.map((v,k)=>v-q[i-1].p[k])));
- const from=plainMile(x0),length=S[S.length-1];return {x0,x1,from,length,skipped:plainMile(x1)-from,q,S,marks:{},top:0,flat:true}
+ if(x<ride.x0-20||x>602||z<-118||z>2)return true;
+ const q=ride.q;for(let i=0;i<q.length;i+=4){const [a,b,c]=q[i].p;if(b-2<h&&hypot(a-x,c-z)<r+2.4)return false}return true
 }
