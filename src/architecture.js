@@ -391,5 +391,5 @@ export function campus(){
   wreath(c,0,3.609,1.202,.318);
   l.row(-2.956,2.956,6.548,1.17,33,.194,4)
  });
- bannerPost(99.101,-5.614);bannerPost(111.6,-7.48)
+ bannerPost(99.101,-5.614)
 }

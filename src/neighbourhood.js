@@ -2,9 +2,11 @@
 // The track and river use different scales, so reserve the dry bank first.
 import {T,Cut,Garland,group,put,print,rect,scene,snow,blue,fold,lastPiece,zone,spill,createPrng} from './paper.js';
 import {housePaint,finery,hillside} from './lanterns.js';
-import {rail} from './route.js';
+import {rail,cut} from './route.js';
 import {wreath,bank} from './express.js';
 import {sections} from './streets.js';
+import {taken} from './landmarks/landmarks.js';
+import {goldbarHas} from './goldbar.js';
 const {sin,cos,PI}=Math;
 const ivory='#ffe2af',pine='#185539',ink='#262239',brass='#f8bc42';
 const palettes=[
@@ -23,30 +25,28 @@ export function shores(x){
 }
 function lot(x,setback,type,far=false,yaw=rail(x).yaw*.8,ground=-.19){
  const z=rail(x).z-setback;
+ if((far||![16.5,192,330,356,392].includes(x))&&(taken(x,z,far?3:4)||goldbarHas(x,z)||x>200&&x<404))return;
  homes.push({x,z,type,far,yaw,ground})
 }
 // Leave the Muttart pyramids, bridge approaches, and the working plant clear.
-for(const [x,k] of [[209,3],[218,6],[229,1],[258,0],[267,7],[275,2],[283,5],
- [308,4],[317,8],[325,10],[335,1],[345,6],[355,11],[364,0],[375,7],[386,2],[397,9]]){
+for(const [x,k] of [[330,6],[356,7],[392,0]]){
  const az=rail(x).yaw,space=rail(x).z-shores(x)[0];
  // Extra clearance for the projecting porch on the tight eastbound bend.
- const margin=2.3*sin(az)**2+(x===375?.96:0);
+ const margin=2.3*sin(az)**2;
  lot(x,Math.min(space-3.65,rand.range(6.6,9.4))+margin,k,false,az)
 }
 // The far terraces overlook the river, with breaks for the bridges and dome.
-for(const x of [208,218,229,255,266,277,288,302,314,325,337,347,358,370,381,392,402]){
+for(const x of [320,330,341,352,363,374,385]){
  const far=shores(x)[1];
  lot(x,rail(x).z-far+rand.range(6.6,10.7),rand.int(0,11),true,rail(x).yaw*.54,rand.range(1.6,3.7))
 }
-for(const [x,k,depth] of [[523,3,9.5],[532,6,7.3],[577,0,9.6],[586,5,7.7],[596,2,9.1],
- [606,7,7.4],[616,9,8.4],[626,4,7.9],[636,8,9.2],[686,10,9.1],[697,6,10.5]]){
- lot(x,depth,k)
+// Beside the line below the floating islands, as they always stood.
+for(const [X,k,depth] of [[616,0,9.6],[627,5,8.2],[638,2,9.1],[649,7,7.8],[660,9,8.4],[671,4,8],[682,8,9.2]])lot(X-cut,depth,k);
+for(const X of [550,561,572,586,597,609,620,631,642,653,664,675,689,700,711]){
+ const x=X-cut,z=(X<686?-56-Math.max(0,X-526)*.15:Math.min(-54,rail(x).z-18))+2.65*sin(X*1.12);
+ lot(x,rail(x).z-z,rand.int(0,11),true,rand.range(-.36,.36),(X<592?1.36:.7)+.66*cos(X*.32))
 }
-for(const x of [414,425,438,449,460,474,485,497,508,522,531,579,590,601,613,624,636,648,661,675,687,700]){
- const z=(x<540?-56-Math.max(0,x-460)*.15:Math.min(-54,rail(x).z-18))+2.65*sin(x*1.12);
- lot(x,rail(x).z-z,rand.int(0,11),true,rand.range(-.36,.36),(x<480?1.36:.7)+.66*cos(x*.32))
-}
-for(const [x,z,k,yaw] of [[-9,-10,8,.16],[8.6,-11,4,-.15],[16.5,-9.5,6,.22],[24,-6,11,-.3],[33,-6,7,.28],[192,-18,1,.2],[201,-22,8,-.32],[706,-30,7,.3],[715,-15,0,-.38],[724,-9,9,.1],[768,-7,3,-.1],[775,-10,8,.2],[789,-9,0,.28],[798,-8,11,-.17],[824,-9,9,.36],[834,-12,10,-.23]])lot(x,rail(x).z-z,k,false,yaw);
+for(const [x,z,k,yaw] of [[-9,-10,8,.16],[8.6,-11,4,-.15],[16.5,-9.5,6,.22],[24,-6,11,-.3],[33,-6,7,.28],[192,-18,1,.2],[706-cut,-9,9,.1],[750-cut,-7,3,-.1],...[[758,-10,8,.2],[767.5,-9,0,.28],[822.5,-9,11,-.17],[833.5,-10,9,.2],[844.5,-12,10,-.23]].map(([x,...k])=>[x-cut,...k])])lot(x,rail(x).z-z,k,false,yaw);
 export const rooftops=homes.filter(h=>!h.far);
 export let townCount=0;
 export const houseCount=homes.length;
@@ -307,7 +307,8 @@ function terrace(x,z,h,yaw){
 // A second layer, below the train. Short lengths follow the local tangent
 // and break at crossings. No fence reaches across a bridge or a plant basin.
 function winterWalk(x,i){
- const {yaw,z}=rail(x),d=5.68+.4*sin(x),root=group(),c=new Cut(root),l=new Garland(root);
+ const {yaw,z}=rail(x),d=5.68+.4*sin(x);if(taken(x+sin(yaw)*d,z+cos(yaw)*d,3.2))return;
+ const root=group(),c=new Cut(root),l=new Garland(root);
  const pal=palettes[[1,0,1,2,3][i%5]];
  const lamppost=pos=>{
   c.block('#722f35',pos,.54,0,.16,1.18,.18);
@@ -373,5 +374,5 @@ export function neighbourhood(){
   lamps.seal(fold(plot,x+sin(yaw)*edge,z+cos(yaw)*edge,2.5,
    {delay:.16,y:-.173,yaw,kind:'yard',pace:1.4})+.14)
  }
- [213,228,262,282,310,328,349,366,384,528,583,596,612,630].forEach(winterWalk)
+ [325,340,362,384].forEach(winterWalk)
 }

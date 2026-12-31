@@ -1,5 +1,5 @@
 import {PaperSound,hashSeed,createFlapCollector,noiseGen} from '../lib/paper-sound.js';
-import {airborne,position,speed,passTimeForX,ease,bridge,rail,total,abscissa} from './route.js';
+import {airborne,flight,position,speed,passTimeForX,ease,rail,total,abscissa,distance,riding,ride,timeAt,legs} from './route.js';
 import {createPrng} from '../lib/lights.js';
 export const event=(kind,data={})=>dispatchEvent(new CustomEvent('journey',{detail:{kind,at:performance.now(),...data}}));
 const random=createPrng(2027);
@@ -34,18 +34,40 @@ function partial(t,hz,dur,amp,p=0,tail,fall=1){
 }
 function mixer(){
  bus=ctx.createGain();bus.connect(paper.chain.bus);
- bed=[air(ctx.currentTime,1,0,73,87,.92,.01,0,true),air(ctx.currentTime,1,0,296,320,.72,.01,0,true),air(ctx.currentTime,1,0,1330,880,.61,.01,0,true)]
+ bed=[air(ctx.currentTime,1,0,73,87,.92,.01,0,true),air(ctx.currentTime,1,0,296,320,.72,.01,0,true),air(ctx.currentTime,1,0,1330,880,.61,.01,0,true),air(ctx.currentTime,1,0,700,900,.5,.01,0,true)]
+}
+function build(){
+ ctx=paper.unlock();noise=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
+ const mine=ctx,n=noise.getChannelData(0),rnd=createPrng(72955);
+ for(let i=0;i<n.length;i++)n[i]=rnd()*2-1;
+ mixer();thread();ctx.addEventListener('statechange',()=>{if(ctx!==mine)return;blocked=!held&&ctx.state!=='running';event('audio',{state:ctx.state})})
+}
+// A closed context, or one whose clock stands still although it says it runs (headphones
+// unplugged, the computer woken up), cannot be resumed. Begin again with a new one.
+function rebuild(){
+ const old=ctx;sources=new Set();bed=[];paper.voices=[];paper.ctx=null;paper.next=0;paper.lastSt=null;ctx=null;beat=null;
+ try{if(old&&old.state!=='closed')old.close().catch(()=>{})}catch{}
+ build()
+}
+let clockAt=0,clockSeen=0,tried=0;
+/** Is sound really coming out? The system can take the device away at any time: ask for it back. */
+export function keepAlive(gesture=false){
+ if(!ctx||held||document.hidden)return;
+ const now=performance.now();if(ctx.currentTime!==clockAt){clockAt=ctx.currentTime;clockSeen=now}
+ const stuck=ctx.state==='running'&&now-clockSeen>1500;
+ if(ctx.state==='running'&&!stuck)return;
+ if(!gesture&&now-tried<700)return;tried=now;
+ if(ctx.state==='closed'||stuck){rebuild();clockSeen=now}
+ unlock()
 }
 export function unlock(){
  try{
-  if(!ctx){
-   ctx=paper.unlock();noise=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
-   const n=noise.getChannelData(0),rnd=createPrng(72955);
-   for(let i=0;i<n.length;i++)n[i]=rnd()*2-1;
-   mixer();ctx.addEventListener('statechange',()=>{blocked=!held&&ctx.state!=='running';event('audio',{state:ctx.state})});
-  }
-  const actual=ctx.resume();actual.then(()=>{blocked=!held&&ctx.state!=='running';event('audio',{state:ctx.state})}).catch(()=>{blocked=true;event('audio',{state:'blocked'})});
-  paper.setMuted(muted);
+  if(!ctx)build();else if(ctx.state==='closed')rebuild();
+  const mine=ctx,actual=ctx.resume();
+  // A resume that crosses a pending suspend can be lost: look again a moment later.
+  actual.then(()=>{if(ctx!==mine)return;blocked=!held&&ctx.state!=='running';event('audio',{state:ctx.state})}).catch(()=>{blocked=true;event('audio',{state:'blocked'})});
+  setTimeout(()=>{if(ctx===mine&&!held&&ctx.state==='suspended')ctx.resume().catch(()=>{})},120);
+  paper.chain.master.gain.cancelScheduledValues(ctx.currentTime);paper.setMuted(muted)
  }catch{blocked=true;event('audio',{state:'unavailable'})}
 }
 export function silent(){return muted||blocked||!ctx}
@@ -59,7 +81,7 @@ export function suspend(yes){
  else{unlock()}
 }
 export function clearAudio(){
- generation++;bellDone=null;collector.reset();seq=0;paper.keys.clear();paper.next=0;paper.lastSt=null;
+ generation++;bellDone=null;beat=null;collector.reset();seq=0;paper.keys.clear();paper.next=0;paper.lastSt=null;
  if(!ctx)return;
  const old=bus,prior=sources;sources=new Set();level(old.gain,0,.005);
  for(let s of prior){try{s.stop(ctx.currentTime+.035)}catch{}}
@@ -76,33 +98,57 @@ export function steam(stop=false){
  for(let i=0;i<5;i++)air(t+i*.075,.477*k,.043*k,2354-i*162,630,.52,.034,.18);
  partial(t,123,.241,.042,.22,null,.531)
 }
-let whistled=false;
-export function cover(){
- if(document.hidden)return;
- unlock();
- if(ctx?.state==='running')greeting();
- else ctx?.addEventListener('statechange',()=>{if(ctx.state==='running'&&!held&&!document.hidden)greeting()})
+/** The owner's own whistle, "toot-tooot", a recording. Kept as data, decoded anew for every context. */
+const tape=fetch(new URL('../sounds/whistle.mp3',import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+let toot=null,tootFor=null;
+function thread(){const mine=ctx;tootFor=mine;toot=null;tape.then(b=>b&&mine.decodeAudioData(b.slice(0))).then(b=>{if(b&&tootFor===mine)toot=b}).catch(()=>{})}
+function whistle(t,k=1){
+ if(!ctx)return;if(tootFor!==ctx)thread();
+ const mine=ctx,play=()=>{if(ctx!==mine||!toot)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=toot;g.gain.value=.42*k;s.connect(g);g.connect(bus);clean(s,()=>g.disconnect());s.start(Math.max(ctx.currentTime,t))};
+ if(toot)play();else{const id=generation;tape.then(()=>setTimeout(()=>{if(id===generation)play()},60))}
 }
+// Waiting at the platform while the invitation is being written: the boiler breathes, the
+// pistons let go of a little steam, the whistle calls. Scheduled a little
+// ahead on the audio clock, so a slow frame cannot make it stumble.
+let beat=null,step=0;const BEAT=.56,BAR=24;
+function platform(t,i){
+ const bar=Math.floor(i/BAR),n=i%BAR;
+ if(n===0){air(t,1.7,.15,2500,520,.6,.16,.28);air(t+.05,1.6,.2,540,170,.64,.2,-.1)}
+ if(n===3&&bar%2===0)whistle(t);
+ if([8,10,12,14,16,18,20,22].includes(n)){const k=n<16?.62:.8;air(t,.4,.17*k,640,190,.86,.016,.16);air(t+.015,.17,.05*k,1700,680,.54,.027,.16);partial(t+.002,112,.13,.03*k,.14,null,.52)}
+ if(n===9||n===17)air(t,.95,.075,3400,1500,.7,.12,.34);
+ if(n===13||n===21){partial(t,430+30*(bar%2),.09,.012,-.2);air(t,.05,.05,2600,1200,1,.002,-.2)}
+ if(n===23&&bar%2)partial(t,1480,.8,.012,.2,null,1)
+}
+/** Call every frame while the train is waiting. */
+export function waiting(){
+ if(!ctx||ctx.state!=='running'||held||document.hidden){beat=null;return}
+ const now=ctx.currentTime;if(beat===null||beat<now-.3){beat=now+.06;if(step%BAR>5)step+=BAR-step%BAR}
+ while(beat<now+.14){platform(beat,step++);beat+=BEAT}
+}
+export function cover(){step=0;beat=null;unlock()}
+/** Leaving: steam and one long whistle, every time the journey begins. */
 export function greeting(){
- if(!ctx||whistled)return;
- whistled=true;steam();
- const t=ctx.currentTime+.084;
- // Steam whistle. Slightly detuned chambers breathe together as pressure drops.
- for(const [hz,level] of [[374,.063],[381,.036],[556,.046],[752,.022],[1118,.008]]){
-  const tone=ctx.createOscillator(),amp=ctx.createGain(),bend=tone.frequency;
-  bend.setValueAtTime(hz*.83,t);bend.exponentialRampToValueAtTime(hz,t+.108);
-  bend.linearRampToValueAtTime(hz*1.008,t+.47);bend.exponentialRampToValueAtTime(hz*.82,t+.93);
-  amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(level,t+.13);
-  amp.gain.linearRampToValueAtTime(level*.77,t+.53);amp.gain.exponentialRampToValueAtTime(.0001,t+.98);
-  tone.connect(amp);amp.connect(bus);clean(tone);tone.start(t);tone.stop(t+1)
- }
- air(t,.96,.154,1790,800,3,.11,.2);event('whistle')
-}
-export function spark(i){
  if(!ctx)return;
- const t=ctx.currentTime+.006,p=i%2?.47:-.47;
- air(t,.96,.22,430,80,.7,.009,p);air(t,.44,.15,2700,800,.73,.01,p);
+ steam();whistle(ctx.currentTime+.06);event('whistle')
+}
+let shot=0;
+export function spark({size=6,kind='peony'}={}){
+ if(!ctx||ctx.state!=='running')return;
+ const t=ctx.currentTime+.006,p=shot++%2?.47:-.47,k=Math.min(1.25,.72+size*.05);
+ // The far-off thump first, then the crack, then the crackle that falls with the sparks.
+ partial(t,54,.62,.13*k,p*.5,null,.6);air(t,.96,.2*k,430,80,.7,.009,p);air(t,.4,.12*k,2700,800,.73,.01,p);
+ if(kind==='willow'||kind==='waterfall')for(let j=0;j<16;j++)air(t+.4+random()*1.7,.09,.03,5200,1500,1,.003,p+random()*.3);
  for(let j=0;j<13;j++)air(t+.1+random()*.79,.117,.051,4400,890,1,.003,p+random()*.27)
+}
+/** The far crowd at the arena: OI-LERS, OI-LERS, two vowels of breath and low voices, and a clap on each. */
+export function chant(k=1){
+ if(!ctx||ctx.state!=='running'||muted||k<.03)return;
+ const t=ctx.currentTime+.01;for(const b of [0,.44]){
+  air(t+b,.24,.055*k,460,1250,2.6,.05);air(t+b+.2,.26,.05*k,1300,520,2.4,.03);
+  for(let j=0;j<5;j++){const hz=118+random()*92;partial(t+b+random()*.03,hz,.23,.011*k,random()-.5,null,1.12);partial(t+b+.2+random()*.03,hz*1.06,.25,.011*k,random()-.5,null,.86)}
+  for(let j=0;j<4;j++)air(t+b+random()*.03,.05,.03*k,1900,1200,1.1,.002,random()-.5)
+ }
 }
 function roll(v){
  if(!ctx)return;
@@ -112,31 +158,50 @@ function roll(v){
   bed[i].f.frequency.setTargetAtTime([49+51*u,133+u*267,420+u*654][i],ctx.currentTime,.079)
  }
 }
+/** Air rushing past, only when the train falls faster than steam could ever pull it. */
+function wind(t,v){
+ const u=Math.max(0,Math.min(1,(v-11)/19)),on=riding(distance(t))?u:0;level(bed[3].v.gain,.2*on,.12);bed[3].f.frequency.setTargetAtTime(420+1500*on,ctx.currentTime,.1)
+}
 function chuff(t,v,j){
- const k=(.27+Math.min(.76,v/5))*random.range(.81,1.11),p=.134+random()*.12;
+ v=Math.min(v,10);const k=(.27+Math.min(.76,v/5))*random.range(.81,1.11),p=.134+random()*.12;
  air(t,.448-.034*v,.37*k,625+v*76,181,.86,.009,p);
  air(t+.015,.174,.099*k,1600+random()*174,663,.54,.027,p);
  partial(t+.002,117+random()*11,.139,.049*k,p,null,.51);
  air(t+.08,.101,.111*k,1234,940,1.56,.003,-p);
  partial(t+.084,416+random()*18,.076,.012*k,-p)
 }
-function clack(t,v,bridge){
+function clack(t,v){
  for(let k=0;k<2;k++){
   let when=t+k*.089,vol=(.51+v*.13)*(k?.6:1)*random.range(.86,1.13);
   air(when,.088,.31*vol,446,243,.86,.002,-.2);
   air(when+.004,.063,.083*vol,2804,938,.8,.002,.2);
   partial(when,142+random()*16,.104,.077*vol,.07,null,.68);
-  if(bridge){partial(when,257,.64,.033*vol,-.32);partial(when,657,.483,.011*vol,.4);air(when+.037,.33,.114*vol,312,240,2.2)}
  }
 }
 // Events are indexed by rail distance. Only schedule future contacts in the current 100 ms horizon.
 const cues=[];
-for(let s=.11;s<total;s+=.62*Math.PI/2)cues.push([passTimeForX(abscissa(s)),'chuff']);
-for(let s=.44;s<total;s+=2.416)cues.push([passTimeForX(abscissa(s)),'joint']);
+// On the big ride the engine works only as far as the top of the lift: a chain takes over there,
+// and after that nothing but gravity.
+if(ride.flat){
+ for(let s=.11;s<total;s+=.62*Math.PI/2)cues.push([timeAt(s),'chuff']);
+ for(let s=.44;s<total;s+=2.416)cues.push([timeAt(s),'joint'])
+}else{
+ const drop=ride.from+ride.marks.drop,lift=ride.from+ride.marks.lift,crest=ride.from+ride.marks.turn;
+ for(let s=.11;s<total;s+=.62*Math.PI/2)if(s<lift||s>ride.from+ride.length)cues.push([timeAt(s),'chuff']);
+ for(let s=.44;s<total;s+=s>drop&&s<ride.from+ride.length?4.832:2.416)cues.push([timeAt(s),'joint']);
+ for(let s=lift;s<crest;s+=1.05)cues.push([timeAt(s),'chain']);
+ cues.push([timeAt(drop)-.35,'plunge'],[timeAt(ride.from+ride.marks.loop)+.1,'swoop'],[timeAt(ride.from+ride.marks.roll)+.25,'swoop'],[timeAt(ride.from+ride.marks.helix)+.2,'swoop'])
+}
 for(const pair of [[9.55,'stir'],[10.89,'yawn'],[12.03,'fire'],[12.81,'embers'],[13.46,'flutter'],[15.3,'perch']])cues.push(pair);
-for(let j=0;j<18;j++)cues.push([58.17+1.24*j,'wing']);
-cues.push([60.98,'grip'],[61.66,'embers'],[78.54,'touch'],[79.36,'perch']);
+for(let t=flight.off-3.43;t<flight.down+.4;t+=1.24)cues.push([t,'wing']);
+// Twice on the way: before the bridge, and on the road to the valley.
+cues.push([45,'toot'],[legs[2].start+4.7,'toot']);
+cues.push([flight.off-.62,'grip'],[flight.off+.06,'embers'],[flight.down,'touch'],[flight.down+.82,'perch']);
+const chime=(t,notes,step,amp,p=0)=>notes.forEach((n,i)=>partial(t+i*step,n,1.3,amp,p+.12*(i%3-1),null,1));
 function magical(t,kind){
+ if(kind==='toot'){whistle(t,.8);event('whistle');return}
+ if(kind==='chain'){partial(t,196+random()*14,.05,.03,-.1,null,.6);air(t,.045,.1,1500,620,1.2,.002,-.1);return}
+ if(kind==='plunge'||kind==='swoop'){const k=kind==='plunge'?1:.6;air(t,1.5*k,.3*k,300,1900,.6,.5*k,-.2);air(t+.7*k,1.3,.2*k,1700,260,.6,.12,.3);if(k===1)partial(t,240,1.2,.03,0,null,.3);event('effect',{effect:kind,atAudio:t});return}
  if(kind==='wing'){
   air(t,.52,.17,510,133,.56,.12,-.24);air(t+.11,.49,.09,1320,313,.48,.1,.31)
  }else if(kind==='grip'||kind==='touch'){
@@ -160,14 +225,15 @@ function magical(t,kind){
 cues.sort((a,b)=>a[0]-b[0]);
 export function service(t,leg){
  if(!ctx)return;
- const v=speed(t);roll(v*(1-airborne(t)));
+ keepAlive();if(ctx.state!=='running')return;
+ const v=speed(t);roll(v*(1-airborne(t)));wind(t,v);
  const ts=ctx.getOutputTimestamp?.(),now=ctx.currentTime;
  const mapped=ts?.performanceTime?ts.contextTime+(performance.now()-ts.performanceTime)/1000:now;
  while(seq<cues.length&&cues[seq][0]<=Math.min(t+.105,leg.end)){
   const [s,type]=cues[seq++];if(s<t-.022||s<leg.start)continue;
   const at=Math.max(now+.002,Math.min(now+.115,mapped+s-t)),x=position(s);
   if((type==='chuff'||type==='joint')&&airborne(s)>.06)continue;
-  if(type!=='chuff'&&type!=='joint')magical(at,type);else if(type==='chuff')chuff(at,speed(s),seq);else clack(at,speed(s),x>bridge-1&&x<bridge+33)
+  if(type!=='chuff'&&type!=='joint')magical(at,type);else if(type==='chuff')chuff(at,speed(s),seq);else clack(at,speed(s))
  }
 }
 export function brake(){
@@ -211,9 +277,20 @@ export function bell(){
 }
 export function bellFinished(){return bellDone!==null&&ctx.currentTime-bellDone>=.064}
 export function monitoring(){return ctx&&{ctx,master:paper.chain.master}}
+// The owner's recording of a flock of mallards. Its quiet beginning is gone and its tail runs over
+// into the next pass, so the loop has no seam; a third of a second more at either end.
+const pond=fetch(new URL('../sounds/mallards.mp3',import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+let quacks=null,pondFor=null;
+function flock(){
+ const mine=ctx,to=bus;pondFor=to;quacks=null;
+ pond.then(b=>b&&mine.decodeAudioData(b.slice(0))).then(b=>{if(!b||ctx!==mine||pondFor!==to)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=.2;s.loopEnd=.2+6.490884;g.gain.value=0;s.connect(g);g.connect(to);clean(s,()=>g.disconnect());s.start(ctx.currentTime,.2);quacks={g,owner:to}}).catch(()=>{})
+}
 let flow;
+/** The outfall, and with it the ducks: both grow as the train comes near and fade as it leaves. */
 export function stream(strength){
  if(!ctx)return;
+ if(pondFor!==bus&&strength>.001)flock();
+ if(quacks&&quacks.owner===bus)level(quacks.g.gain,.34*Math.pow(strength,1.25),.22);
  if(!flow||flow.owner!==bus)flow={...air(ctx.currentTime,1,0,1120,1400,.477,.04,0,true),owner:bus};
  level(flow.v.gain,.091*strength,.16)
 }
@@ -223,6 +300,16 @@ export function land(){
  const t=ctx.currentTime+.005;
  air(t,.19,.28,350,87,.73,.006);air(t+.012,.116,.053,2180,498,.95,.005);
  partial(t,143,.186,.048,0,null,.48);event('parcel-land')
+}
+// The lid bumps against the bow; the bow lets go and satin runs through the air.
+export function tug(){
+ if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime+.004;
+ partial(t,176,.12,.06,0,null,.7);air(t,.1,.13,520,210,1.2,.005);partial(t+.13,142,.1,.05,0,null,.6)
+}
+export function untie(leg){
+ if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime+.004;
+ if(leg===1){partial(t,392,.16,.05,0,null,1.6);air(t,.09,.2,900,2300,1,.004)}
+ air(t+.02,.62,.13,2600,900,.8,.09,leg===1?-.2:.25);chime(t+.05,leg===2?[659,784,988,1319]:[784,988,1175],.07,.02);event('untie')
 }
 export function unbox(leg){
  if(!ctx||ctx.state!=='running')return;

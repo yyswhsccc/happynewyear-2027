@@ -1,14 +1,14 @@
 import {T,PI,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,fold,zone,createPrng,inDistrict} from './paper.js';
 import {bank,wreath,plume} from './express.js';
 import {pine,grass,drift,track} from './winter.js';
-import {passTimeForX,ease,bridge,brook,fallX,fallZ,position} from './route.js';
+import {ease,fallX,fallZ,position} from './route.js';
 const {sin,cos}=Math;
-const waterClock={value:0},spans=[],ducks=[],ripples=[];
+const waterClock={value:0},ducks=[],ripples=[];
 function water(x,y,z,w,d){
- const mat=new T.ShaderMaterial({uniforms:{clock:waterClock,fiber:{value:paper.map},modelX:{value:x},origin:{value:new T.Vector2(...(x<100?[bridge-58,brook]:[fallX-162,fallZ]))}},
+ const mat=new T.ShaderMaterial({uniforms:{clock:waterClock,fiber:{value:paper.map},origin:{value:new T.Vector2(fallX-162,fallZ)}},
  vertexShader:`varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
  fragmentShader:`
- varying vec3 wp;uniform vec2 origin;uniform float clock,modelX;uniform sampler2D fiber;
+ varying vec3 wp;uniform vec2 origin;uniform float clock;uniform sampler2D fiber;
  float hash(vec2 p){return fract(sin(dot(p,vec2(43.807,24.661)))*4593.158);}
  float noise(vec2 p){vec2 u=fract(p);u=u*u*(3.-2.*u);p=floor(p);
  return mix(mix(hash(p),hash(p+vec2(1,0)),u.x),mix(hash(p+vec2(0,1)),hash(p+1.),u.x),u.y);}
@@ -23,11 +23,6 @@ function water(x,y,z,w,d){
  vec2 dist=vec2(f-.5,g-.5)*vec2(.52,1.38);vec3 a=wp+R*(.18-wp.y)/R.y;
  float edge=abs(a.z-origin.y-1.22+dist.y);
  float beams=pow(max(0.,cos(7.854*(a.x+dist.x))),4.);
- if(modelX<100.){
-  c+=vec3(1.,.37,.07)*(.15+beams)*exp(-edge*.64)*(.095+g*.488);
-  vec3 b=wp+R*(2.6-wp.y)/R.y;
-  c+=vec3(.4,.56,.83)*exp(-abs(b.z-origin.y+12.+dist.y)*.58)*g;
- }else{
   // White rafts of bubbles shear, turn and separate on the warm green outflow.
   vec2 q=p-vec2(161.9,5.65);q.x+=.78*sin(q.y*.69+.16*clock);
   float radial=length(q*vec2(.7,1.));
@@ -41,13 +36,12 @@ function water(x,y,z,w,d){
   float froth=1.-smoothstep(.41,2.49,length((p-vec2(162.05,5.683))*vec2(.47,1.))+.56*f);
   c=mix(c,vec3(.64,.917,.87)*(.44+.62*g),pool*clamp(white*.84+froth*.79,0.,1.));
   c+=vec3(.74,.34,.094)*exp(-length((p-vec2(162.,5.75))*vec2(.5,1.))*.41)*g;
- }
  float high=pow(max(0.,cos(1.79*(wp.x+dist.x*3.))),14.);
  c+=vec3(.47,.25,.106)*high*g*(.28+.43*f)*(.5+.5*n);
  c*=texture2D(fiber,wp.xz*.42).rgb;gl_FragColor=vec4(c,1.);}`});
  return put(scene,new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-PI/2),mat),x,y,z)
 }
-function ice(x,y,z,w,d,side=false){
+export function ice(x,y,z,w,d,side=false){
  const obj=zone(group(scene,x,y,z),x,39),c=new Cut(obj);
  for(let i=0;i<2;i++){
   const pts=[];for(let j=0;j<26;j++){
@@ -56,67 +50,6 @@ function ice(x,y,z,w,d,side=false){
   }
   c.die(i?'#b4d8ed':'#5c9dbd',0,i*.048,0,pts,.063,-PI/2)
  }c.seal(false)
-}
-function crossing(){
- water(74,-4.87,0,33,140);
- const black='#222943',iron='#364360',copper='#bc7d50';
- for(let k=0;k<5;k++){
-  let x=58+6.4*k;
-  const anchor=zone(group(scene,x+3.2,-4.86,0),x+3.2,40),deck=group(anchor),front=group(anchor,0,0,1.109),back=group(anchor,0,0,-1.109);
-  const t=passTimeForX(bridge-58+x-14);
-  const c=new Cut(deck),l=new Garland(deck);
-  track(c,6.4,true);
-  c.block('#30314d',0,-.31,0,6.4,.17,2.62);c.block(black,0,-2.055,0,6.4,.172,2.522);
-  for(let side of [-1,1]){
-   const z=1.288*side;
-   for(let y of [-.29,-1.949]){
-    c.block(copper,0,y,z,6.4,.233,.108);c.block(iron,0,y,z+.057,6.4,.142,.062);
-    for(let j=0;j<24;j++)c.disk(gold,j*6.4/24-3.083,y,z+.088,.029,.028,7)
-   }
-   for(let j=0;j<6;j++){
-    let a=-3.2+j*6.4/6,b=a+6.4/6;
-    c.line(black,a,-.33,b,-1.95,z,.126,.112);c.line(iron,b,-.33,a,-1.95,z,.106,.109);
-    c.block(iron,a,-1.093,z,.098,1.729,.14);
-    c.disk(copper,a+.533,-1.142,z+.083,.113,.051,6)
-   }
-   c.block(snow,0,-.125,z,6.4,.087,.162);
-   l.row(-3.2,3.2,-.249,z+.133,20,0,1,.056,['#ffcd74','#ff9f38','#aee7ff']);
-   l.row(-3.2,3.2,-2.01,z+.14,22,.491,2,.051,['#ffbf57','#ffcc66','#ffbc78','#fa6447'])
-  }
-  c.seal();l.seal(t+.71);
-  for(let panel of [front,back]){
-   const b=new Cut(panel);
-   b.die('#8793ad',-2.371,0,0,[[-.682,0],[.684,0],[.417,2.761],[-.401,2.761]],.36);
-   b.block('#435474',-2.371,1.211,.206,.644,2.388,.062);
-   for(let y of [.123,2.648])b.block(blue,-2.371,y,0,1.481,.278,.528);
-   b.block(snow,-2.371,2.812,0,1.386,.096,.533);b.seal()
-  }
-  spans.push({anchor,deck,front,back,t,x});
- }
- // Only the railway truss crosses here. The arch bridge is upstream at Rossdale.
- for(let side of [-1,1]){
-  for(let i=0;i<11;i++){
-   const x=74+side*(14+rand()*2.1),z=-17+i*3.6;
-   ice(x,-4.77,z,rand.range(4,9),rand.range(3.5,6.8));
-   const g=zone(group(scene,x,-4.73,z),x,38);drift(g,0,0,0,4.6,rand.range(1.77,3.64));
-   if(Math.abs(z)>3){
-     pine(x+side*.49,z,rand.range(2.7,5.15),false,-3.767);
-     const ridge=zone(group(scene,74+side*15.76,-4.83,z),x,36);
-     drift(ridge,0,0,0,5.45,rand.range(4.62,5.47));drift(ridge,-side*.902,0,1.43,4.36,rand.range(3.63,4.9));
-     pine(74+side*16.45,z,rand.range(1.63,3.28),false,-.173);
-    }
-  }
- }
- const land=new Cut(scene);
- for(const side of [-1,1]){
-  for(let j=0;j<8;j++){
-   const z=-18-3.7*j;
-   const shelf=zone(group(scene,74+side*(16.1-2.7*sin(j*.88)),-4.81,z),74,52);
-   drift(shelf,0,0,0,8,5.2);ice(74+side*(12-1.2*sin(j)),-4.78,z,3.87,4.7)
-  }
- }
- for(let x of [57.6,90.4])land.block('#53678d',x,-2.526,0,.872,4.51,40);land.seal();
- for(let i=0;i<32;i++)ice(rand.range(61,87),-4.809,rand.range(-16,17),rand.range(.55,3.45),rand.range(.441,1.34))
 }
 // Bodies, heads and wakes have independent rigid transforms. Each colourway is instanced.
 const channel=-3.66;
@@ -151,7 +84,7 @@ function flock(){
   const [a,b,w,d]=rnd.pick(i<140?groups.slice(0,2):groups);
   const x=a+(rnd()+rnd()-1)*w,z=b+(rnd()+rnd()-1)*d;
   if(z<4.77||(x>159.3&&x<164.6&&z<6.408)||specs.some(o=>(o.x-x)**2+(o.z-z)**2<.213))continue;
-  specs.push({x,z,k:rnd.range(.274,.366),a:rnd()*6.28,u:rnd(),s:rnd.range(.187,.508),mode:rnd.int(0,5),gender:rnd()>.55?1:0})
+  specs.push({x,z,k:rnd.range(.274,.366),a:rnd()*6.28,u:rnd(),s:rnd.range(.187,.508),mode:rnd.int(0,5),gender:rnd()>.82?1:0})
  }
  return t=>{
   let counts=[0,0];for(let {x,z,k,a,u,s,gender,mode} of specs){
@@ -291,15 +224,8 @@ function outlet(){
  return t=>{haze.forEach((v,i)=>v(t+i*1.481,.148,.094));flow(t);birds(t)}
 }
 export function river(){
- inDistrict(bridge-58,brook,crossing);const warm=inDistrict(fallX-162,fallZ,outlet);
+ const warm=inDistrict(fallX-162,fallZ,outlet);
  return (t,clock,dt,foley)=>{
   waterClock.value=clock;if(Math.abs(position(t)-fallX)<40)warm(clock);
-  for(let span of spans){
-   let {front,back,deck,x}=span,age=t-span.t;
-   const q=ease(0,.95,age)+.025*Math.sin((age-.95)*15)*(age>.95&&age<1.43?1-ease(.95,1.43,age):0);
-   const angle=(q-1)*PI*.5;
-   front.rotation.x=back.rotation.x=angle;deck.position.set(0,4.86+2.813*(Math.cos(angle)-1),2.813*Math.sin(angle));
-   if(foley&&age>=0&&age<dt)foley({kind:'bridge',f:{size:1},x:x+bridge-58,z:brook,time:span.t,pace:2})
-  }
  }
 }

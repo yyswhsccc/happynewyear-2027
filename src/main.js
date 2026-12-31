@@ -1,17 +1,25 @@
 import {roosts} from './roost.js';
 import {carrier} from './carrier.js';
 import {hearth} from './hearth.js';
-import {magic,magicReady} from './magic.js';
 import {load,breath,upload} from './plush.js';
 import {neighbourhood} from './neighbourhood.js';
-import {warmGift,showGift,clearGift,drawGift,launchAt,openTime} from './gift.js';
+import {warmGift,showGift,clearGift,drawGift,launchAt,openTime,liftAt,untieAt} from './gift.js';
 import {city} from './city.js';
-import {stage,render,query,resize,renderer} from './paper.js';
+import {stage,render,query,resize,renderer,shine} from './paper.js';
 import {position,speed,legs,visits,end,ease,waterMix} from './route.js';
 import {lettering} from './pen.js';
 import {train} from './express.js';
-import {landscape} from './winter.js';
-import {landmarks,works} from './town.js';
+import {landscape,meadows} from './winter.js';
+import {landmarks as stations,works} from './town.js';
+import {landmarks} from './landmarks/landmarks.js';
+import {crossing} from './crossing.js';
+import {goldbarSteam} from './goldbar.js';
+import {arena} from './arena.js';
+import {quarters} from './magic/quarter.js';
+import {overRiver} from './shows.js';
+import {newYear} from './newyear.js';
+import {grove} from './xmas.js';
+import lots from './landmarks/lots.js';
 import {river} from './river.js';
 import {finale} from './finale.js';
 import * as audio from './sound.js';
@@ -19,7 +27,7 @@ import {$,present,prepare,pose,hide,magnified,closeZoom} from './postcards.js';
 const ink=$('#ink'),nav=$('nav'),time=$('#time'),again=$('#again'),banner=$('#banner'),stationName=$('#banner strong');
 const inspect=query.has('export'),reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let t=0,clock=0,state='opening',paused=false,leg=0,age=0,last=0,played=-1,done=false,drag=false,started=false;
-let quarter,friends,flight,onRoof,pen,engine,cross,fire,hideTimer=0,braking=false,armed=false;
+let magic,friends,flight,match,onRoof,pen,engine,cross,span,sky,fire,hideTimer=0,braking=false,armed=false;
 const shapes={pause:'M8 5v14M16 5v14',play:'M7 4L20 12L7 20Z',mute:'M3 9v6h4l5 4V5L7 9H3 M16 9q3 3 0 6 M19 5q6 7 0 14',silent:'M3 9v6h4l5 4V5L7 9H3 M16 9l6 6m-6 0l6-6',replay:'M4 11A8 8 0 1 1 6 18M4 4v7h7',close:'M5 5l14 14M19 5L5 19',reset:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5M9 12h6'};
 function icon(id,which,label){
  const el=$(id);el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+shapes[which]+'"/></svg>';
@@ -29,7 +37,7 @@ icon('#replay','replay');icon('#again','replay');icon('#exit','close');icon('#re
 function controls(){
  icon('#pause',paused?'play':'pause',paused?'Continue':'Pause');
  icon('#mute',audio.silent()?'silent':'mute',audio.silent()?'Enable sound':'Mute');
- again.hidden=state!=='end'||age<8.8
+ again.hidden=state!=='end'||age<fire.last-1
 }
 addEventListener('journey',e=>{if(e.detail.kind==='audio')controls()});
 const markers=visits.slice(0,3).map(({name},i)=>{
@@ -54,7 +62,7 @@ function depart(first=false){
 function begin(){
  if(started)return;
  started=true;stage.classList.add('running');stage.removeAttribute('tabindex');
- audio.unlock();audio.greeting();ink.style.transition='opacity .42s .56s';ink.style.opacity=0;ink.setAttribute('aria-hidden','true');
+ audio.unlock();audio.clearAudio();audio.greeting();ink.style.transition='opacity .42s .56s';ink.style.opacity=0;ink.setAttribute('aria-hidden','true');
  last=performance.now();depart(true);controls();progress();wake()
 }
 function arriving(){
@@ -96,16 +104,17 @@ function seek(q,resume=false){
  if(resume&&paused)setPause(false);
  if(t===end){played=2;finish()}
  else if(leg<3&&Math.abs(legs[leg].end-t)<.001)arriving();
- else{played=Math.max(played,leg-1);mode('running');braking=legs[leg].end-t<1.7;if(leg<3)visits[leg].photos.forEach(prepare);if(!t)audio.steam()}
+ else{played=Math.max(played,leg-1);mode('running');braking=legs[leg].end-t<1.7;if(leg<3)visits[leg].photos.forEach(prepare)}
  progress();controls();last=performance.now()
 }
-function replay(){clock=0;played=-1;seek(0,true);wake()}
+function replay(){audio.keepAlive(true);clock=0;played=-1;seek(0,true);audio.greeting();wake()}
 function update(dt){
  age+=dt;clock+=dt;
  if(state==='running'){
   const run=legs[leg];t=Math.min(run.end,t+dt);
   if(t===run.end){if(leg===3)finish();else arriving()}
   else{
+   for(const s of sky.shells)if(t>=s.at&&t-dt<s.at)audio.spark(s);
    audio.service(t,run);if(!braking&&run.end-t<=1.67){braking=true;audio.brake()}
    if(leg===1||leg===2)audio.stream(waterMix(position(t)))
   }
@@ -120,25 +129,25 @@ function update(dt){
   }
  }else if(state==='gift'){
   if(age>=.48&&age-dt<.48)audio.land();
-  if(age>=1.17&&age-dt<1.17)audio.unbox(leg);
-  if(age>=launchAt){if(reduced)clearGift();mode('unfold');audio.sheet(leg*5,true)}
+  for(const [at,cue] of [[leg===1?.74:9,audio.tug],[leg===1?1.0:9,audio.tug],[untieAt(leg),()=>audio.untie(leg)],[liftAt(leg),()=>audio.unbox(leg)]])if(age>=at&&age-dt<at)cue();
+  if(age>=launchAt(leg)){if(reduced)clearGift();mode('unfold');audio.sheet(leg*5,true)}
  }else if(state==='unfold'){
-  const f=reduced?1:Math.min(1,age/(openTime-launchAt));pose(f);
+  const f=reduced?1:Math.min(1,age/(openTime(leg)-launchAt(leg)));pose(f);
   if(f>=1){clearGift();mode('reading');nav.classList.add('sleep')}
  }else if(state==='collect'){
   const f=Math.min(1,age/.49);pose(f,true);
   if(f>=1){hide();leg++;depart()}
  }else if(state==='end'){
-  for(let i=0;i<7;i++){const at=.14+i*1.09;if(age>=at&&age-dt<at)audio.spark(i)}
-  if(age>=8.8)again.hidden=false
+  for(const s of fire.shells)if(age+.06>=s.at&&age+.06-dt<s.at)audio.spark(s);
+  if(age>=fire.last-1)again.hidden=false
  }
 }
 function draw(dt,foley=true){
  let sound=foley&&state==='running'?audio.rustle:null;
  breath.value=clock;
- render(t,clock,dt,v=>{quarter(v);engine(v,clock,t,state==='running');onRoof(t,clock,engine,v);flight(t,v);friends(v,t,clock);cross(t,clock,dt,sound);fire(state==='end'?age+.06:-1)},sound);
- if(state==='gift')drawGift(reduced?(age<1.17?.75:1.43):age);
- if(state==='unfold'&&!reduced)drawGift(launchAt+age);
+ render(t,clock,dt,v=>{engine(v,clock,t,state==='running');onRoof(t,clock,engine,v);flight(t,v);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v);const px=renderer.domElement.height;magic(t,clock,v,px);shine(Math.max(sky(t,px),fire(state==='end'?age+.06:-9,px)))},sound);
+ if(state==='gift')drawGift(reduced?(age<liftAt(leg)?.6:launchAt(leg)-.09):age);
+ if(state==='unfold'&&!reduced)drawGift(launchAt(leg)+age);
  if(sound)audio.flush(t);
  if(!started)pen(reduced?12:clock*2);
 }
@@ -150,9 +159,9 @@ function tick(){
  if(dt>0&&dt<.15&&state!=='reading')pre=pre*.96+dt*.04;
  if(pre>.026&&quality>.61&&!inspect){quality*=.84;pre=.015;resize(quality)}
  if(!started){
-  if(reduced&&lastRender>0)return;clock+=Math.min(dt,.05)
+  audio.waiting();if(reduced&&lastRender>0)return;clock+=Math.min(dt,.05)
  }else update(state==='reading'?dt:Math.min(dt,.08));
- if((state==='reading'||state==='end'&&age>9.2)&&now-lastRender<50)return;
+ if((state==='reading'||state==='end'&&age>fire.last+90)&&now-lastRender<50)return;
  draw(Math.min(dt,.05));lastRender=now
 }
 function scrub(){
@@ -171,9 +180,10 @@ $('#skip').onclick=closeCard;$('#again').onclick=$('#replay').onclick=replay;
 stage.addEventListener('click',e=>{
  if(!started){begin();return}
  if(e.composedPath().some(n=>n===nav||n===$('#mail')||n instanceof HTMLButtonElement))return;
- if(paused)setPause(false);else wake()
+ if(paused){setPause(false);return}
+ wake()
 });
-stage.onpointermove=wake;stage.onpointerdown=()=>{if(!started){audio.unlock();audio.greeting()}wake()};stage.onfocusin=wake;
+stage.onpointermove=wake;stage.onpointerdown=()=>{if(!started)audio.unlock();wake()};stage.onfocusin=wake;
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(magnified())closeZoom();else closeCard();return}
  if(['reading','gift','unfold'].includes(state)&&e.key==='ArrowRight'&&!magnified()&&e.target!==time){e.preventDefault();closeCard();return}
@@ -184,6 +194,8 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='r')replay();
  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){seek(t+(e.key==='ArrowLeft'?-4:4));wake()}
 });
+// Any touch or key is a chance to win the sound back after the system took it away.
+for(const kind of ['pointerdown','keydown'])addEventListener(kind,()=>{if(started&&!paused&&!drag)audio.keepAlive(true)},true);
 document.addEventListener('visibilitychange',()=>{last=performance.now();if(!paused&&!drag)audio.suspend(document.hidden)});
 addEventListener('pagehide',()=>audio.suspend(true));
 addEventListener('pageshow',()=>{last=performance.now();if(!paused)audio.suspend(false)});
@@ -194,8 +206,8 @@ function frame(q){
  draw(1/60,false)
 }
 async function init(){
- await Promise.all([document.fonts.load('126px Berkshire'),load(['./love.webp','./face.webp','./nap.webp']),magicReady()]);
- pen=lettering(ink);engine=train();city();landscape();landmarks();works();cross=river();fire=finale();neighbourhood();quarter=magic();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();
+ await Promise.all([document.fonts.load('126px Berkshire'),load(['./love.webp','./face.webp','./nap.webp'])]);
+ pen=lettering(ink);engine=train();city();landscape();stations();works();{const found=landmarks(),game=arena(found.rogers);let shout=-1;match=(clock,v)=>{game(clock,v);const n=Math.floor(clock/1.5);if(n!==shout){shout=n;if(state==='running'&&v.air>.5)audio.chant(1-ease(14,42,Math.abs(v.far-found.rogers.x-6)))}for(const f of found.live||[])f(clock,v)}}span=crossing();cross=river();magic=quarters();finale();sky=overRiver();fire=newYear();neighbourhood();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();meadows(-46,30,52);grove(36,203,lots);meadows(322,404,34,77);
  stage.tabIndex=0;stage.setAttribute('aria-label','Happy New Year 2027!');controls();
  if(inspect){window.frame=frame;frame(0);window.captureFrame=(q,quality)=>{
   frame(q);const c=document.createElement('canvas'),src=renderer.domElement;
@@ -204,7 +216,8 @@ async function init(){
   return c.toDataURL('image/jpeg',quality||.95)
  }}else{
   // Meet every material once before the curtain, so nothing stutters on the way.
-  upload(renderer);for(const q of [9,16,40,64,100,150]){t=q;draw(0,false)}
+  upload(renderer);for(const q of [9,16,24,32,40,54,57,62,66,70,74,78,84,89,92,96,98,100,103,105,107,109,111,115,121,126,131]){t=q;draw(0,false)}
+  t=end;state='end';for(const q of [3,6.4,12,14.6,17,19.5]){age=q;draw(0,false)}state='opening';age=0;
   t=0;draw(0,false);audio.cover();last=performance.now();requestAnimationFrame(tick)}
  window.__ready=true
 }

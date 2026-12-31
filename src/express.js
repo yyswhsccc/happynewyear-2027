@@ -217,6 +217,7 @@ export function train(){
  scroll.wrapS=T.RepeatWrapping;
  const label=put(p,new T.Mesh(new T.PlaneGeometry(7.094,1.106),new T.MeshBasicMaterial({map:scroll,color:new T.Color(2.22,1.45,.88)})),sx,sy,.625);
  label.renderOrder=2;
+ const behind=label.clone();behind.position.z=-label.position.z-.02;behind.rotation.y=PI;p.add(behind);
  c.seal();l.seal();p=loco;c=front;l=bulbs;
  // Firebox, cab with arched windows and gilded panels.
  c.block(enamel,.883,2.168,0,1.864,2.14,1.595);
@@ -286,18 +287,34 @@ export function train(){
  for(let i=0;i<7;i++)spill(coach,-4.9+.632*i,2.172,1,.91,1.67,.146);
  const lamp=new T.PointLight('#ffaf44',3.7,4.7);put(p,lamp,5.59,2.17,.667);
  const pool=[];for(const x of [-3,.8,4.4])pool.push(spill(x<0?coach:p,x,-.137,1,5,3.19,.41,'#ff8c2c',true));
+ // The other side of the cars, seen when the line doubles back: the near side, mirrored.
+ for(const car of [coach,loco])for(const m of car.children.filter(o=>o.isMesh&&o.geometry.attributes.color||o.isPoints)){
+  const src=m.geometry.index?m.geometry.toNonIndexed():m.geometry,P=src.attributes.position,k=m.isPoints?1:3,keep=[];
+  for(let i=0;i<P.count;i+=k){let z=0;for(let j=0;j<k;j++)z+=P.getZ(i+j)/k;if(z>.55)for(let j=0;j<k;j++)keep.push(i+(k===3?[0,2,1][j]:0))}
+  if(!keep.length)continue;const g=new T.BufferGeometry();
+  for(const [name,at] of Object.entries(src.attributes)){const n=at.itemSize,v=new Float32Array(keep.length*n);keep.forEach((i,j)=>{for(let q=0;q<n;q++)v[j*n+q]=at.array[i*n+q]*((name==='position'||name==='normal')&&q===2?-1:1)});g.setAttribute(name,new T.BufferAttribute(v,n))}
+  const twin=m.isPoints?new T.Points(g,m.material):new T.Mesh(g,m.material);twin.castShadow=m.castShadow;twin.receiveShadow=m.receiveShadow;twin.renderOrder=m.renderOrder;twin.position.copy(m.position);car.add(twin)
+ }
+ for(let i=0;i<7;i++)spill(coach,-4.9+.632*i,2.172,-1,.91,1.67,.146);
  const smoke=plume(p,stack,3.775,0,1.025);
+ const X=new T.Vector3(),Y=new T.Vector3(),Z=new T.Vector3(),UP=[0,1,0],basis=new T.Matrix4(),basisQ=new T.Quaternion();
  const run=(v,clock,t,running)=>{
   for(const dot of pool)dot.visible=v.lift<.12;
   // Each chassis follows the chord between its two outer axles.
   for(const [body,lo,hi] of [[coach,-4.88,-1.18],[loco,.49,4.55]]){
    const a=onLine(v.travel+lo),b=onLine(v.travel+hi),yaw=Math.atan2(a.z-b.z,b.x-a.x),mid=(hi+lo)*.5;
-   body.rotation.y=yaw;body.position.set((a.x+b.x)*.5-mid*cos(yaw),0,(a.z+b.z)*.5+mid*sin(yaw));
-   body.position.x+=(v.x-body.position.x)*v.air;body.position.y=v.lift;
+   const flat=Math.hypot(b.x-a.x,b.z-a.z),pitch=Math.atan2(b.y-a.y,flat),roll=(a.roll+b.roll)*.5,reach=mid*Math.cos(pitch);
+   body.rotation.set(roll,yaw,pitch,'YZX');body.position.set((a.x+b.x)*.5-reach*cos(yaw),(a.y+b.y)*.5-mid*Math.sin(pitch),(a.z+b.z)*.5+reach*sin(yaw));
+   if(a.up||b.up){ // on the big ride the car keeps its own idea of up
+    const k=mid;X.set(b.x-a.x,b.y-a.y,b.z-a.z).normalize();Y.set(...(a.up||UP)).add(Z.set(...(b.up||UP)));Y.addScaledVector(X,-Y.dot(X)).normalize();Z.crossVectors(X,Y);
+    body.quaternion.setFromRotationMatrix(basis.makeBasis(X,Y,Z));body.position.set((a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5).addScaledVector(X,-k);continue
+   }
+   body.position.x+=(v.x-body.position.x)*v.air;body.position.y+=v.fly;
    body.position.z+=(v.z-body.position.z)*v.air;body.rotation.y+=(v.flightYaw-yaw)*v.air
   }
   for(const {rotor,r,x} of wheels){
    const q=onLine(v.travel+x),body=rotor.parent,angle=body.rotation.y;
+   if(q.up){Y.set(q.x,q.y,q.z).sub(body.position).applyQuaternion(basisQ.copy(body.quaternion).invert());rotor.position.set(Y.x,r+Math.max(-.5,Math.min(.5,Y.y)),Y.z);X.set(...q.f).applyQuaternion(basisQ);rotor.rotation.set(0,Math.atan2(-X.z,X.x),-v.wheel/r,'YXZ');continue}
    const dx=q.x-body.position.x,dz=q.z-body.position.z;
    rotor.position.set(dx*cos(angle)-dz*sin(angle),r,dx*sin(angle)+dz*cos(angle));
    rotor.position.x+=(x-rotor.position.x)*v.air;rotor.position.z*=1-v.air;

@@ -3,7 +3,8 @@ import {T,PI,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,
 import {boxFold} from '../lib/paperkit-3d.js';
 import {bank,wreath,plume} from './express.js';
 import {pine,grass,drift} from './winter.js';
-import {ease,gb,fallX,fallZ,rail,lastX,passTimeForX} from './route.js';
+import {goldbar} from './goldbar.js';
+import {ease,gb,fallX,fallZ,rail,lastX,cut,passTimeForX} from './route.js';
 const stone='#e1be8d',copper='#397678',brick='#9b4231',trim='#f7d2a3',wine='#702437';
 const {sin,cos}=Math;
 function facade(w,h,ink,cols,rows,style='town'){
@@ -120,7 +121,7 @@ function net(x,z,w,h,ink,cols=3,rows=3,style='town',peak=0,d=2.4,opts={}){
 }
 const brass='#c58b48';
 function classic(x,campus){
- const z=campus?-6.19:-6.06,ink=campus?brick:'#cfaa7a',h=campus?5.26:4.572;
+ const z=campus?-6.19:-6.06,dome=['#c39a62','#b58a54'],ink=campus?brick:'#cfaa7a',h=campus?5.26:4.572;
  for(let side of [-1,1]){
   net(x+side*4.201,z-1.15,4.135,h,ink,5,3,'civic',0,3.51);
   const wing=net(x+side*6.792,z-.667,1.355,h+.27,ink,2,3,'civic',0,3.178);
@@ -176,9 +177,9 @@ function classic(x,campus){
   for(const y of [1.486,2.83,3.015])d.drum(trim,0,y,0,1.61,.147);
   for(let i=0;i<10;i++){
    const a=i*PI/20,b=a+PI/20;
-   d.drum(i%2?copper:'#427f76',0,3.11+.823*(sin(a)+sin(b)),0,1.486*cos(a),1.646*(sin(b)-sin(a))+.006,1.486*cos(b))
+   d.drum(dome[i%2],0,3.11+.823*(sin(a)+sin(b)),0,1.486*cos(a),1.646*(sin(b)-sin(a))+.006,1.486*cos(b))
   }
-  d.drum(stone,0,4.981,0,.231,.801);d.drum(copper,0,5.562,0,.362,.436,.025);
+  d.drum(stone,0,4.981,0,.231,.801);d.drum('#b58a54',0,5.562,0,.362,.436,.025);
   d.drum(gold,0,5.801,0,.037,.735);k.dot(0,6.17,0,.059)
  }d.seal();k.seal(start+.14)
 }
@@ -202,7 +203,7 @@ function greenhouse(){
  }
 }
 function cottages(){
- for(let [x,z,w,ink] of [[779,-7.1,4.62,'#763644'],[786,-7.083,3.666,'#965132']]){
+ for(let [x,z,w,ink] of [[761-cut,-7.1,4.62,'#763644'],[768-cut,-7.083,3.666,'#965132']]){
   const h=2.81+rand()*.44;
   const home=boxFold({w,d:2.85,wallH:h,roofH:1.64,paper,edgeWidth:.037,paints:{front:facade(w,h,ink,4,2,'home'),gable:P=>{P.fill(ink);P.layer(g=>g.fillRect(.661,.553,1.04,1.52),trim);P.glow(g=>g.fillRect(.8,.672,.781,1.268))},roof:P=>{P.gradient(blue,snow);for(let i=0;i<8;i++){P.g.fillStyle='#e2edff84';P.g.fillRect(-w*.6,i*.29,w*1.2,.038)}}}});
   let l=new Garland(home);l.row(-w/2,w/2,h-.176,.289,18,.194,3);
@@ -211,8 +212,8 @@ function cottages(){
 }
 export function landmarks(){
  cottages();square();campus();
- inDistrict(295-127,rail(295).z,greenhouse);
- inDistrict(238-48,rail(238).z-27.3,()=>classic(47.975,false));
+ inDistrict(207-127,rail(207).z-8.5,greenhouse);
+ inDistrict(328-48,-70,()=>classic(47.975,false));
  pine(lastX-7.6,-4.9,7.97,2);pine(lastX-10.1,-5.3,3.5,true);
 }
 
@@ -272,10 +273,8 @@ function plant(){
    for(let a=-2;a<=2;a++)c.block(brass,a*.531,1.747,j*3.132,.046,.464,.042);
    for(let a=-5;a<=5;a++)c.block(brass,j*1.052,1.739,a*.604,.042,.422,.04)
   }
-  for(let z of [-1.838,0,1.876]){
-   c.block('#8295af',0,1.59,z,2.24,.119,.351);c.block(brass,.103,1.787,z,.391,.327,.32);
-   c.block(snow,.103,1.985,z,.446,.11,.357)
-  }
+  for(const q of [-.55,.55]){c.block(q<0?'#b9c6e4':'#cbd6ee',q,1.62,0,.98,.1,6.2,0,0,q<0?.3:-.3);}
+  c.block('#efe6d2',0,1.79,0,.16,.1,6.2);for(let z of [-2.1,0,2.1])c.block('#8f9bb8',0,1.86,z,.42,.16,.5);
   c.block('#b3bccb',0,1.047,3.265,2.283,.201,.252);
   c.seal();l.row(-1.064,1.064,1.99,3.263,7);
   l.seal(fold(p,165.98+i*2.244,-6.535,2.23,{y:-.19,kind:'pool',stage:true}))
@@ -320,25 +319,5 @@ export function works(){
   c.block('#784235',0,.49,r+.162,.59,.907,.166);
   c.seal();l.seal(fold(body,x,z,h+1.24,{y:-.201,kind:'tank'}))
  }
- // Aeration galleries behind the service buildings.
- // Reserve the turning clearance at the service ends of the miniature pools.
- for(const [m,n,count,west,east] of [[-188,-102,5,-158,108]])for(const [a,b] of [[west,-14],[16,east]]){
-  const x=fallX+(a+b)*.078,z=fallZ+(m+n)*.078,w=(b-a)*.156,d=(n-m)*.156;
-  const p=zone(group(scene,x,0,z),x,42),c=new Cut(p),l=new Garland(p);
-  c.block('#828499',0,-.066,0,w,.36,d);
-  for(let j=0;j<count;j++){
-   const Z=d*((j+.5)/count-.5);
-   c.block('#243e56',0,.142,Z,w-.3,.076,d/count-.19);
-   c.block(j%2?'#1a696c':'#265673',0,.19,Z,w-.44,.027,d/count-.35);
-   for(let k=0;k<10;k++){
-    const X=w*((k+.5)/10-.5);
-    c.block(snow,X,.28,Z,.083,.14,d/count-.11);
-    c.block('#e09d45',X,.37,Z,.035,.069,d/count);
-    l.dot(X,.445,Z,.065)
-   }
-   c.block(snow,0,.215,Z+d/count*.5,w,.15,.15)
-  }
-  for(const s of [-1,1])c.block('#77574b',s*(w/2-.25),.41,0,.44,.9,d+.41);
-  c.seal();l.seal(passTimeForX(x-22))
- }
+ goldbar()
 }

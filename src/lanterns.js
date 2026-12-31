@@ -1,7 +1,9 @@
 // Folded roofs and coloured terraces. Reuse one cut per design across the
 // skyline, with separate strings on the near gables and the pots.
 import {T,Cut,Garland,group,piece,zone,scene,createPrng,snow} from './paper.js';
-import {rail} from './route.js';
+import {rail,cut} from './route.js';
+import {taken} from './landmarks/landmarks.js';
+import {goldbarHas} from './goldbar.js';
 import {passing,liesToward} from './pageturn.js';
 
 const {sin,cos,PI}=Math;
@@ -139,7 +141,7 @@ export function hillside(){
  const r=createPrng(7751),matrix=new T.Object3D(),world=new T.Matrix4(),v=new T.Vector3();
  const lots=[],banks=new Map();
  function add(x,z,scale,yaw,k){
-  if(Math.abs(z-rail(x).z)<6.1)return;
+  if(Math.abs(z-rail(x).z)<6.1||taken(x,z,2.2*scale)||goldbarHas(x,z)||x>214&&x<317||x>612-cut&&x<694-cut&&z>-67)return;
   const id=Math.floor(x/42);
   if(!banks.has(id))banks.set(id,[]);
   banks.get(id).push({x,z,scale,yaw,k});lots.push([x,z])
@@ -151,17 +153,14 @@ export function hillside(){
   }
  }
  // Layer the skyline behind, never in place of, the mapped districts.
- for(const [a,b,z] of [[-36,129,-33],[130,190,-54],[190,403,-65],[405,535,-73],[571,697,-73],[699,763,-57],[765,852,-31]]){
-  avenue(a,b,z,1.15);avenue(a+3,b,z-8.1,1.42,.9)
+ for(const [a,b,z] of [[-36,34,-33],[36,129,-66],[130,206,-78],[322,398,-92],[517-cut,716-cut,-79],[701-cut,745-cut,-57],[747-cut,866-cut,-31],[750-cut,866-cut,-52]]){
+  avenue(a,b,z,.78);avenue(a+3,b,z-8.1,.98,.9)
  }
  avenue(-24,17,-19,.68);avenue(22,53,-9,1.03);
- avenue(101,127,-11,.95);avenue(187,209,-23,.94);
- avenue(410,451,-45,.86);avenue(473,507,-64,.89);
- avenue(576,611,-63,.82);avenue(697,720,-34,.83);
- avenue(722,736,-21,.78);avenue(762,803,-17,1.02);
+ avenue(101,127,-11,.95);avenue(187,196,-23,.94);
+ avenue(545-cut,612-cut,-66,.89);
+ avenue(704-cut,718-cut,-21,.78);avenue(744-cut,785-cut,-17,1.02);
  // Parallel streets below the flight. Keep both river shorelines open.
- for(let i=0;i<4;i++)avenue(247+i*1.6,399,x=>rail(x).z+18+i*6.24+1.22*sin(.27*x+i),.94+i*.049,i);
- for(let i=0;i<2;i++)avenue(235+i*2,388,x=>rail(x).z-45-i*6.58+1.36*sin(x*.184),1.02,i);
  // The bridge has no solid ground between abutments.
  for(const [id,list] of banks){
   const p=zone(group(scene),id*42+21,89),l=new Garland(p),hinged=[];

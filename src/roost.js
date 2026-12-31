@@ -3,12 +3,13 @@
 import {scene,group,zone,spill} from './paper.js';
 import {rooftops} from './neighbourhood.js';
 import {plush,sheet} from './plush.js';
-import {ease} from './route.js';
+import {ease,cut} from './route.js';
 const {sin,cos}=Math;
 export function roosts(){
  const cast=[];
- for(const [j,x] of [16.5,192,218,267,308,364,523,586,616,686,715,768,798,824].entries()){
-  const {yaw,z,ground,type:k,piece}=rooftops.find(h=>h.x===x);
+ for(const [j,x] of [16.5,192,330,356,392,706-cut,638-cut,660-cut,767.5-cut,833.5-cut].entries()){
+  const roof=rooftops.find(h=>h.x===x);if(!roof)continue;
+  const {yaw,z,ground,type:k,piece}=roof;
   const high=(k%4===3||k===5?5.25:3.49)+[1.9,2.6,1.36,1.82][k%4];
   const root=zone(group(scene,x-1.665*sin(yaw),ground+high+.16,z-1.665*cos(yaw)),x,60,true);
   const peek=j%2===0,actor=peek?

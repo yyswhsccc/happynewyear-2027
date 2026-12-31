@@ -39,14 +39,6 @@ src/pageturn.js is the only place that decides when anything stands up. Within F
 
 A mapped building that would cover the train waits until the train is clear. If it never is, it stays a snowy plan. If a later bend would bring it in front of the train, it lies down while it is out of the picture. src/paper.js keeps the list of pieces, culls by the camera frustum instead of by x, and settles the order of overlapping cards on the first frame. The Heart Dragon is mounted on the hinge of the Butterdome and rises with it.
 
-## The enchanted quarter
-
-src/plush.js turns a transparent picture into a stuffed body: the silhouette is inflated into a closed cushion and given a short pile of wool. The Heart Dragon and the rooftop friends use it, so none of them is a flat card from the side. The dragon turns after the camera, breathes, sweeps its tail and keeps taking light naps once the train has gone by.
-
-src/magic.js builds the houses from src/magic. forms.js holds each design's height, proportions and eave bulbs. lots.js holds the sites. The sites were chosen offline from the snow that stayed bare on screen, clear of the rails, the rivers, the landmarks and every sight line to the train. Houses follow the same page turn as everything else. Wool is only drawn near the lens and shadows only near the train. Keep both limits, or the frame rate drops.
-
-The shapes were traced from pictures supplied by the owner of this card and restyled. They are based on other artists' designs. The owner decided to publish them here on 31 December 2026.
-
 ## Gold Bar, restored
 
 The plant from the first edition stands behind the outfall again: four solids tanks, brick service buildings, three blue towers, the pipe rack and open basins (plant() in src/town.js). The stop looks down on the wide water, with the banner in the centre. The outfall, mallards and reeds had been hidden by a culling error in the page turn. settle() in src/paper.js now updates every district before measuring it. Keep that line.
@@ -56,3 +48,40 @@ Landmarks and mapped buildings in a station's picture are all up by the time the
 ## Opening leg and postcards
 
 No enchanted house may enter the picture before the train leaves the University stop. On the second leg they appear one by one and thicken toward Gold Bar. The postcards fill the picture (spreads in src/postcards.js, hundredths of the stage width) and one press on "Click to continue" moves on. The control bar is hidden while the cards are out. The prints in photos/prints were exported again at up to 1600 px, with the same crops.
+
+## Three presents
+
+src/gift.js opens each present in its own way: the bow lets go by itself, or is stuck and pulled tight by two lights, or its ribbon leaps off in an arc. extra holds the added seconds, launchAt(i), openTime(i), liftAt(i) and untieAt(i) give the cues for src/main.js and the sounds.
+
+## Landmarks, bridge, valley (31 December, second half)
+
+Times: legs end at 36, 98.3, 141.3 and 158.3 s. There is no page turn. The old picture-based magic houses, the owl, the salamander and the unicorn are out (copies in `../happynewyear-2027-parked/`).
+
+- `src/landmarks/`: 117 pieces. Massing from the City's 3D Buildings (`models.js`), cladding and signs in `skins.js` checked against photographs, positions in `lots.js`. The North Campus sign stands beside the first station. `figures.js` holds the campus figures. The black posts carry the building names as on campus. Lots must never cross one another: the placement script once missed two long footprints crossing like a plus sign.
+- Old Scona (`scona`) follows a colour snapshot of the school in winter: dark little dome, stone name panel, snowy spruces, a beetle at the kerb. It sits at x 523.6 beside Whyte Avenue's other buildings. `pine()` keeps its lawn open and `view()` tips the camera down while it passes.
+- `src/arena.js`: Rogers Place forecourt. The lynx is taller than the arena on purpose. One chant lasts 1.5 s; the letter cards, the jaw, the arms and `chant()` in `sound.js` share it. `view()` looks ahead of the dragon between x 376 and 455 so that he is not hidden.
+- `src/goldbar.js`: what stands behind the service buildings at Gold Bar (covers, digesters, gas holders) and the Strathcona Refinery next door with its red and white stack and steam. No open grids.
+- `src/crossing.js`: the river, the High Level Bridge and Walterdale Bridge. The train pauses in mid-river from 53.4 to 59.5 s for `overRiver()`: two giant shells, then "2027" written in sparks, then the dragon (`flight.call`). Nothing else is fired there.
+- `src/ride.js`: the line of the big ride between stops 2 and 3, walked out like a steel looping coaster: lift, crest, drop, vertical loop, climbing banked turn, hill with a full roll, dive, helix, brakes. Every point carries its own "up"; `poseAt()` gives it, `paceOf()` the speed (chain, a breath at the top, gravity). `clearOf()` keeps trees off it.
+- `src/coaster.js`: rails, spine, ties, chain, catwalk and columns. Columns step aside for the line itself and for the camera. `rideViews` in `route.js` is the camera.
+- `src/express.js` turns the cars by that "up" on the ride; the far side of the train is a mirrored copy of the near side.
+- `src/sweets.js`: the present houses in the valley. They are to be replaced by the buildings in the owner's own picture library (23 pictures), next step, waiting for the owner. Clear radius inside the helix (centre 679, -56) is about 4.5.
+- Sound: `keepAlive()` in `sound.js` takes the device back after the system suspended it or closed the context; before that, replay stayed silent for good. `waiting()` plays the boiler, the toots and the pistons while the invitation is written. A browser that blocks sound before the first touch stays silent until then.
+- `src/firework.js`, `src/shows.js`: every firework, after fx-firework.
+
+Waiting: the ticket picture for the link preview comes from the owner; then add og:image, og:title and og:description. Nothing here is committed yet.
+
+## Islands, short flight, last station (31 December, noon)
+This section overrides anything above it. The animated ticket for link previews (`share/`, og tags in `index.html`) is the owner's own: keep it.
+- Route: `cut=105` in `src/route.js` took the road between the hockey crowd and Old Scona out; `closer` holds both cuts. `durations=[36,44,37,17]`. The line is flat everywhere (`streetRide`); the old coaster is parked in `../happynewyear-2027-parked/coaster`, its curves are still in `src/ride.js`.
+- One river only, the North Saskatchewan, under the High Level Bridge. There is no second channel on the north bank. Muttart stands on the University side, as in life.
+- Dragon: flies in from beyond the left edge (`way` in `src/carrier.js`), leaves up to the right (`away`).
+- Museum with one large dinosaur (`src/landmarks/fossils.js`), built after the owner's reference photo, every bone joined. No mammoth.
+- Floating islands only between Gold Bar and Queen Mary Park: `src/magic/plan.js` (data), `isles.js` (shapes, house placing), `quarter.js` (rising, folding), `falls.js` (water, dust, lanterns, fireflies). Four falls in all. Ordinary houses stay on the ground.
+- Last station on the ground: `terminal.js`, clock in `clock.js` (face after the Manchester Square tower; Edmonton time is UTC-6 all year since 2026, written down on purpose, old browser tables are an hour off).
+- Ending: `src/newyear.js`. Display follows fx-firework, words follow hero-particle-text-formation, drawn on `overlay` after the lens, colour #ffda88 like the opening line, in the middle, in front of the station.
+- Sound: `sounds/whistle.mp3` at the start and twice on the way; `sounds/mallards.mp3` (seamless loop 6.49 s) rises and falls with the outfall (`stream`).
+- Coloured hills: `meadows()` in `src/winter.js`, from the start to the edge of the campus and below downtown. None on the river slopes or in front of the dinosaur.
+- Campus: Christmas trees instead of hills, `src/xmas.js` (`grove`), 2.6 to 21 units tall, with lights, candy canes, gingerbread people, stockings, balls, bows, presents.
+- Credits page opens only from the small link after the end, in a new tab.
+

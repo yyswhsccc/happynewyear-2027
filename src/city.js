@@ -1,7 +1,8 @@
 import {T,scene,Cut,Garland,group,block,snow,createPrng} from './paper.js';
-import {ua,gb,sq,rail} from './route.js';
+import {ua,gb,sq,rail,closer,cut} from './route.js';
 import {roads} from './streets.js';
 import blocks from './blocks.js';
+import {goldbarHas} from './goldbar.js';
 const rng=createPrng(19087);
 const colours={
  ua:['#8d4034','#994638','#c38967','#bcad96','#735d68','#527589','#bf876c'],
@@ -9,18 +10,20 @@ const colours={
  sq:['#953f42','#578488','#997657','#824253','#b47c4a'],
  dt:['#245274','#2e5066','#424460','#5e7d92','#a27764','#716081']
 };
-function northBank(e,n){
- const downtown=e<3800;
- const x=downtown?628+(3500-e)*.032:577+(7060-e)*.0165;
- const base=downtown?3200+Math.max(0,2000-e)*.18:4270+Math.max(0,e-5600)*.413;
- return [x,rail(x).z+(n-base)*(downtown?.032:.022)]
-}
-const plans={ua,gb,sq,dt:northBank,high:northBank};
+// Downtown is the skyline behind the last corner before the square.
+const downtown=(e,n)=>{const x=628-closer+(3500-e)*.032;return [x,rail(x).z+(n-3200-Math.max(0,2000-e)*.18)*.032]};
+const plans={ua,gb,sq,dt:downtown};
+const west=701-cut;
+const near=(x,z)=>{let d=99;for(let k=-5;k<=5;k+=.5)d=Math.min(d,Math.hypot(k,rail(x+k).z-z));return d};
+// The line now runs where a few of the mapped sheds and streets used to be.
+const clear=(k,pts)=>k==='ua'||!pts.some(([x,z])=>k==='dt'&&x<west||x>607-cut&&near(x,z)<2.7);
 function cutBlock(k,metres,ring){
- const map=plans[k],poly=ring.map(p=>map(...p)),a=poly.map(p=>p[0]),b=poly.map(p=>p[1]);
+ const map=plans[k];if(!map)return;
+ const poly=ring.map(p=>map(...p));if(k==='ua'||k==='gb'&&poly.some(([x,z])=>goldbarHas(x,z))||!clear(k,poly))return;
+ const a=poly.map(p=>p[0]),b=poly.map(p=>p[1]);
  const x=(Math.min(...a)+Math.max(...a))/2,z=(Math.min(...b)+Math.max(...b))/2;
- const downtown=k==='dt',local=!!map.scale;
- const height=Math.max(.57,metres*(local?map.scale:downtown?.074:.062));
+ const tall=k==='dt',local=!!map.scale;
+ const height=Math.max(.57,metres*(local?map.scale:.074));
  const w=Math.max(...a)-Math.min(...a),d=Math.max(...b)-Math.min(...b);
  if(Math.min(w,d)<(local?.21:.47))return;
  if(!local&&(Math.max(w,d)<.87||Math.min(w,d)<height*.13))return;
@@ -29,7 +32,7 @@ function cutBlock(k,metres,ring){
  c.die(ink,0,height/2,0,pts,height,-Math.PI/2);
  c.die('#40516e',0,height,0,pts,.106,-Math.PI/2);
  c.die(snow,0,height+.093,0,pts,.102,-Math.PI/2);
- const rows=Math.max(1,Math.min(13,Math.floor(height/(downtown?.63:.89))));
+ const rows=Math.max(1,Math.min(13,Math.floor(height/(tall?.63:.89))));
  const step=height/rows,trim=rng.pick(['#ffda9e','#cbc5b2','#a09790','#98aebc']);
  // Window panes are two triangles each. Keep the glazing in the wall's own plane,
  // including the oblique perimeter of the plant and the long spine of HUB.
@@ -46,12 +49,12 @@ function cutBlock(k,metres,ring){
    const count=Math.ceil(len/.39);
    for(let m=0;m<count;m++)lights.dot(a+dx*len*m/count,height+.183,-b+dz*len*m/count,.057,m%3?tone:'#ffe8ad',.17*m/count)
   }
-  const cols=Math.max(1,Math.floor(len/(downtown?.39:.71))),dw=len/cols;
+  const cols=Math.max(1,Math.floor(len/(tall?.39:.71))),dw=len/cols;
   for(let r=0;r<rows;r++){
    const y=(r+.52)*step;
    if(local&&height>2.5&&r%2===1)c.block(trim,(a+u)/2,r*step,-(b+v)/2,len,.055,.056,0,yaw);
    for(let i=0;i<cols;i++){
-    const s=(i+.5)*dw,xx=a+dx*s,zz=-b+dz*s,ww=dw*(downtown?.35:.29),hh=Math.min(.34,step*.255);
+    const s=(i+.5)*dw,xx=a+dx*s,zz=-b+dz*s,ww=dw*(tall?.35:.29),hh=Math.min(.34,step*.255);
     const glow=rng()<.57,buffer=glow?lit:panes;
     for(const side of [-1,1]){
      const X=xx-dz*.017*side,Z=zz+dx*.017*side;
@@ -90,7 +93,7 @@ function walkways(){
  for(const [a,b] of [[[415,608],[505,809]],[[505,608],[415,809]],[[424,608],[424,836]],[[402,708],[672,708]],[[475,580],[475,837]],[[640,746],[754,746]],[[641,785],[751,711]],[[642,710],[749,786]]])walk(ua,a,b,.66);
  // Print the mapped street network on the same sheet as the buildings.
  for(const [key,paths] of Object.entries(roads)){
-  const plan=plans[key],urban=!plan.scale;
+  const plan=plans[key];if(!plan)continue;const urban=!plan.scale;
   for(const [rank,pts] of paths){
    const w=(plan.scale||.038)*[1.95,4.8,7.6,13][rank];
    for(let j=1;j<pts.length;j++){
@@ -99,7 +102,7 @@ function walkways(){
     let [x,z]=plan(a,b);
     for(let k=1;k<=n;k++){
      const [X,Z]=plan(a+(u-a)*k/n,b+(v-b)*k/n),yaw=Math.atan2(z-Z,X-x),len=Math.hypot(X-x,Z-z);
-     if(len>.04){
+     if(len>.04&&clear(key,[[x,z],[X,Z]])&&!(x>215&&x<317)){
       c.block(['#b1c7eb','#819ac7','#758fbd','#617da9'][rank],(x+X)/2,-.19+rank*.005,(z+Z)/2,len+w*.19,.012,w,0,yaw);
       if(!urban&&rank>1)for(let i=.62;i<len;i+=1.4)c.block('#dbd8bb',x+i*Math.cos(yaw),-.163,z-i*Math.sin(yaw),.59,.015,.055,0,yaw)
      }

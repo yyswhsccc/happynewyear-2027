@@ -17,7 +17,7 @@ const captions={campus:'A visitor on the snowy campus',wanted:'A squirrel on a w
 const spreads={
  1:[[0,0,-1.5,48]],
  2:[[-23.1,.2,-4.2,43.6],[23.1,.2,4.2,43.6]],
- 3:[[-27.6,-14.2,-2.2,41],[-27.2,14.9,1.8,41],[23.6,.3,2.4,45.4]]
+ 3:[[-19.6,-15.4,-1.6,41],[-19.2,15.6,1.4,41],[21.6,0,1.8,33.6]]
 };
 let prints=[],photo,origin;
 export function present(keys){

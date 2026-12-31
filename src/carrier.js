@@ -1,7 +1,7 @@
 // Articulated plush. Axes are forward, up, near. Each paw has one world target
 // on the coach, while the backbone, wings and tail can bank around the grip.
 import {T,put,group,tex,spill,createPrng,small,glow} from './paper.js';
-import {ease} from './route.js';
+import {ease,flight} from './route.js';
 const {sin,cos,PI}=Math;
 const wool=['#ff5987','#ff9653','#ffdc5e','#5be2b5','#74bfff','#cf88ff','#ff90bc'];
 const up=new T.Vector3(0,1,0),tmp=new T.Vector3();
@@ -98,14 +98,30 @@ export function carrier(coach){
   const a=Math.floor(f),u=f-a;
   return beats[a&7]+(beats[(a+1)&7]-beats[a&7])*(u-.055*sin(2*PI*u))
  }
- return (t,v)=>{
-  root.visible=t>56.5&&t<81;if(!root.visible)return;
-  const dive=1-ease(56.67,61.02,t),leave=ease(78.68,80.98,t),grip=ease(60.27,61.11,t)-ease(78.57,79.16,t);
-  const f=(t-58.17)/1.24*8+3.6,bank=v.air*.17*sin(1.09*t);
-  const pull=ease(61.06,61.73,t)-ease(78,78.54,t);
-  root.position.set(-17*dive+17*leave,9*dive+14*leave,-6*dive-7*leave);
+ // In from the side: far off and small beyond the left edge, a long glide round towards us, a
+ // swoop, the wings thrown open to brake, a breath over the roof, then the weight comes down.
+ // Seconds before the grip, then where: along the coach, up, towards the reader.
+ const way=[[-3.8,-80,22,-97],[-3.1,-56,21.6,-88],[-2.45,-42,20,-76],[-1.85,-30.5,17.2,-60],[-1.28,-20,13.8,-39.5],[-.82,-11,9.7,-19],[-.43,-4.1,5.7,-5.4],[-.14,-.7,3.3,-.4],[.13,0,-.24,0],[.36,0,.1,0],[.62,0,0,0],[.9,0,0,0]];
+ // Off again over the roofs once the train stands on its wheels.
+ const away=[[0,0,0,0],[.35,.6,1.8,-.3],[.8,5,6.4,-2.4],[1.5,20,15,-11],[2.3,46,25,-28],[3.4,88,36,-58],[4,112,41,-74]];
+ function along(p,q){
+  if(q<=p[0][0])return [...p[0].slice(1),0,0,0];if(q>=p.at(-1)[0])return [...p.at(-1).slice(1),0,0,0];
+  let i=1;while(p[i][0]<q)i++;const a=p[i-1],b=p[i],o=p[Math.max(0,i-2)],n=p[Math.min(p.length-1,i+1)],w=b[0]-a[0],u=(q-a[0])/w,r=[],d=[];
+  for(const k of [1,2,3]){const m=(b[k]-o[k])/(b[0]-o[0])*w,l=(n[k]-a[k])/(n[0]-a[0])*w;
+   r.push((2*u**3-3*u*u+1)*a[k]+(u**3-2*u*u+u)*m+(3*u*u-2*u**3)*b[k]+(u**3-u*u)*l);
+   d.push(((6*u*u-6*u)*(a[k]-b[k])+(3*u*u-4*u+1)*m+(3*u*u-2*u)*l)/w)}
+  return [...r,...d]
+ }
+ const run=(t,v)=>{
+  root.visible=t>flight.call&&t<flight.gone;if(!root.visible)return;
+  const {call,grip:hold,off,down}=flight;
+  const dive=1-ease(hold-1.5,hold-.55,t),flare=ease(hold-.95,hold-.4,t)*(1-ease(hold-.2,hold+.2,t)),leave=ease(down+.14,down+1.1,t),grip=ease(hold-.13,hold+.71,t)-ease(down+.03,down+.62,t);
+  const f=(t-off+3.43)/1.24*8+3.6,bank=v.air*.17*sin(1.09*t);
+  const pull=ease(off-.54,off+.13,t)-ease(down-.54,down,t);
+  const here=t<down?along(way,t-hold):along(away,t-down-.1),[px,py,pz,vx,vy,vz]=here,fast=ease(3,12,Math.hypot(vx,vz));
+  root.position.set(px,py,pz);root.rotation.y=Math.atan2(-vz,Math.max(.01,vx))*fast*.82;
   body.position.y=7.53+.275*pull+.164*cos(f*PI/4);
-  body.rotation.set(bank,.032*sin(t*1.7),-.243*dive+.31*leave-.054*sin(f*PI/4));
+  body.rotation.set(bank,.032*sin(t*1.7),-.15*dive+.36*flare+.24*leave-.054*sin(f*PI/4));
   trunk.scale.y=1.42+.057*cos(t*4);neck.rotation.z=body.rotation.z;
   head.rotation.set(.09*cos(3*t),-.52-.27*cos(1.21*t),-.14-.18*grip+.19*pull+.136*sin(t*2.68));
   for(const eye of eyes)eye.scale.y=1-.94*Math.pow(Math.max(0,cos(t*2.27)),96);
@@ -140,5 +156,6 @@ export function carrier(coach){
    pos.setXYZ(i,-2-14*u,8.94+1.4*sin(6*u+t*3)+u*(cos(phase)*3.21-2),sin(phase)*(1+u*4))
   }
   pos.needsUpdate=true
- }
+ };
+ return run
 }

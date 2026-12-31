@@ -4,14 +4,14 @@ import {createHarness} from '../lib/harness.js';
 import {makeCard,paperLights,paperMaterial,enableSoftShadows,fitShadow,PAPER_LIGHT,PaperPost} from '../lib/paperkit-3d.js';
 import {addSnow} from '../lib/snow.mjs';
 import {createPrng,createGlowTexture,smoothstep,bump} from '../lib/lights.js';
-import {view,ease} from './route.js';
+import {view,ease,lastX} from './route.js';
 import {passing,liesToward,awayFromRail,standing,crease,stack} from './pageturn.js';
 export {T,createPrng,bump};
 export const stage=document.querySelector('#stage'), query=new URLSearchParams(location.search), test=query.has('test'),small=matchMedia('(pointer:coarse)').matches;
 export const H=createHarness({aspect:'4:3',stock:'#fffffe',ground:'#0e1f47',roam:true,autoOpen:false,mood:'night',bounds:{x0:-60,x1:230,z0:-65,z1:39}});
 export const {scene,camera,renderer,paper,P2}=H,PI=Math.PI,rand=createPrng(2027);
 const canvas=renderer.domElement;canvas.id='world';stage.prepend(canvas);
-camera.near=1;camera.far=180;camera.aspect=4/3;camera.fov=27;camera.updateProjectionMatrix();
+camera.near=1;camera.far=270;camera.aspect=4/3;camera.fov=27;camera.updateProjectionMatrix();
 const lights=paperLights(scene,{key:'#fff1da',keyDir:[-.8,1,.55],keyIntensity:2.02,fill:'#a3bcff',fillIntensity:.71,sky:'#9fbbff',ground:'#927cba',skyIntensity:.65,shadowExtent:18,mapSize:small?1024:2048});
 enableSoftShadows(lights.key,{blockerSamples:5,filterSamples:9,softness:.19,maxPenumbra:.75});
 PAPER_LIGHT.leak.value.set('#38488e');PAPER_LIGHT.trans.value=.08;PAPER_LIGHT.transTint.value.set('#baceff');
@@ -55,6 +55,14 @@ export function tex(w,h,fn){
 }
 const fiber=paper.map.clone();fiber.repeat.set(.36,.36);
 const stock=paperMaterial({map:fiber,vertexColors:true,side:T.DoubleSide});
+// The same stock under a small lamp of its own, for figures that must read from far off.
+const lamps=new Map();
+export function lampLit(k){
+ if(lamps.has(k))return lamps.get(k);
+ const m=paperMaterial({map:fiber,vertexColors:true,side:T.DoubleSide}),base=m.onBeforeCompile;
+ m.onBeforeCompile=q=>{base(q);q.fragmentShader=q.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*${k.toFixed(3)};\n#include <opaque_fragment>`)};
+ m.customProgramCacheKey=()=>'papercraft-lamp-'+k;lamps.set(k,m);return m
+}
 const co=new T.Color(),temp=new T.Vector3();
 // One indexed batch per rigid sheet assembly. UVs are measured on the stock, independent of screen scale.
 export class Cut{
@@ -126,6 +134,10 @@ export function spill(p,x,y,z,w,h,opacity=.5,c='#ff963c',flat=false){
  const m=flat?new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:glow,color:c,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending})):new T.Sprite(new T.SpriteMaterial({map:glow,color:c,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending}));
  if(flat)m.rotation.x=-PI/2;else m.scale.set(w,h,1);m.renderOrder=4;return put(p,m,x,y,z)
 }
+let glow2=0;
+/** How bright the sky is with fireworks, 0 to about 1.5. */
+export const shine=v=>{glow2=v};
+export const overlay=new T.Scene();overlay.matrixWorldAutoUpdate=true;
 export const pieces=[];const zones=[];
 let offset=0,offsetZ=0;
 export function inDistrict(dx,dz,build){
@@ -221,7 +233,7 @@ function settle(){
  }
 }
 const frustum=new T.Frustum(),clip=new T.Matrix4(),margin=new T.Sphere(),leaf=new T.Matrix4();
-const REACH=172;
+const REACH=232;
 function inPicture(s,slack=6){
  margin.copy(s).radius+=slack;
  return frustum.intersectsSphere(margin)&&s.center.distanceTo(camera.position)-s.radius<REACH
@@ -230,9 +242,10 @@ let settled=false;
 export function render(t,clock,dt,update,foley){
  const v=view(t),x=v.x;
  camera.position.set(...v.pos);camera.lookAt(...v.target);
- lens.focus.set(...v.target);lens.focus.y=1.77+v.stop*1.45+4.64*v.roof;lens.o.focusBand=.31+.09*v.open+.084*v.stop+.383*v.roof;lens.o.depthWeight=.59-.45*v.roof+.24*v.open-.62*ease(790,812,x);lens.o.farGain=.97-.38*v.open-.46*ease(790,812,x);
+ lens.focus.set(...v.target);lens.focus.y=1.77+v.stop*1.45+4.64*v.roof;lens.o.focusBand=.31+.09*v.open+.084*v.stop+.383*v.roof;lens.o.depthWeight=.59-.45*v.roof+.24*v.open-.62*ease(lastX-23,lastX-1,x);lens.o.farGain=.97-.38*v.open-.46*ease(lastX-23,lastX-1,x);
  lens.focus.y+=v.lift+3.34*v.sky;lens.o.focusBand+=.33*v.sky;lens.o.depthWeight*=1-.86*v.sky;
- lens.o.hazeAmount=.39-.23*v.air;lens.o.farGain*=1-.7*v.sky;
+ lens.o.hazeAmount=(.39-.345*v.air)*(1-.62*v.watch)*(1-.86*v.thrill)*(1-.72*ease(lastX-58,lastX-36,v.far)-.28*ease(lastX-12,lastX-1,v.far));lens.o.farGain*=(1-.7*v.sky)*(1-.86*v.watch)*(1-.5*v.thrill);lens.o.depthWeight*=1-.8*Math.max(v.watch,.7*v.thrill);lens.o.focusBand+=.75*v.watch+.3*v.thrill+.6*ease(lastX-14,lastX,v.far)*(t>=0?1:0);
+ lens.o.exposure=.87+.13*Math.min(1.4,glow2);
  fitShadow(lights,new T.Vector3(x,1+v.lift,v.z-2));
  if(!settled){settled=true;settle()}
  camera.updateMatrixWorld();frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -257,4 +270,6 @@ export function render(t,clock,dt,update,foley){
  storm.uniforms.clock.value=clock*.68;storm.uniforms.travel.value=.29*clock-.43*Math.cos(clock*.41)+x*.21;
  temp.set(x+5.26*Math.cos(v.heading),1.96+v.lift,v.z-5.26*Math.sin(v.heading));camera.updateMatrixWorld();temp.project(camera);storm.uniforms.warm.value.set(temp.x*.5+.5,temp.y*.5+.5);
  lens.render(clock);
+ // Writing in light goes on top of the finished picture, in the colours it is given.
+ if(overlay.children.some(m=>m.visible)){const auto=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(null);renderer.render(overlay,camera);renderer.autoClear=auto}
 }
