@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070e22"><meta name="robots" content="noindex,nofollow,noimageindex">
+<title>Midnight Express · 2027</title><link rel="icon" href="data:,">
+<link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/BerkshireSwash-Regular.ttf">
+<link rel="stylesheet" href="./card.css">
+<script type="importmap">{"imports":{"three":"./three/three.module.js","papercraft/":"./"}}</script>
+</head><body><main id="stage">
+<canvas id="ink" role="img" aria-label="tap to begin the magical journey!"></canvas>
+<section id="mail" hidden><div id="stock"><img alt="" draggable="false"></div><button id="skip" aria-label="Close postcard"></button></section>
+<div id="banner" hidden aria-live="polite">
+<svg viewBox="0 0 1200 236" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <linearGradient id="velvet"><stop stop-color="#71132c"/><stop offset=".03" stop-color="#bf4240"/><stop offset=".14" stop-color="#841128"/><stop offset=".45" stop-color="#ad2130"/><stop offset=".72" stop-color="#971929"/><stop offset=".93" stop-color="#801127"/><stop offset=".987" stop-color="#bd3c3e"/><stop offset="1" stop-color="#631029"/></linearGradient>
+ <linearGradient id="fold"><stop stop-color="#b4313a"/><stop offset=".44" stop-color="#8a132b"/><stop offset=".82" stop-color="#4a0a24"/><stop offset="1" stop-color="#2b1427"/></linearGradient>
+ <linearGradient id="edge"><stop stop-color="#c68336"/><stop offset=".28" stop-color="#ffe6a0"/><stop offset=".53" stop-color="#eab363"/><stop offset=".78" stop-color="#fff2bb"/><stop offset="1" stop-color="#c78d48"/></linearGradient>
+ <linearGradient id="satin" gradientTransform="rotate(90 .5 .5)"><stop stop-color="#ffbb7d" stop-opacity=".33"/><stop offset=".23" stop-color="#eb9072" stop-opacity="0"/><stop offset=".7" stop-color="#430722" stop-opacity=".08"/><stop offset="1" stop-color="#300523" stop-opacity=".45"/></linearGradient>
+ <g id="ribbon-end">
+ <path fill="url(#fold)" stroke="#e1a352" stroke-width="2" d="M7 79 Q51 94 169 75 L197 201 Q101 227 7 198 L51 147Z"/>
+ <path fill="none" stroke="url(#edge)" stroke-width="4" d="M22 92 Q65 104 176 85 M25 191 Q97 211 181 192"/>
+ <path fill="#4a0b22" stroke="#bf884d" stroke-width="2.1" d="M110 155L194 116L197 201 Q198 216 176 210 L108 181 Q98 176 110 155Z"/>
+ <path fill="#9c2737" d="M115 175L193 164L193 204 Q157 195 115 175"/>
+ <path fill="#ffd47f" d="M136 116l10-3 7-16 6 16 12 3-12 4-6 17-6-17Z"/>
+ </g>
+ <path id="ribbon-face" d="M104 58 Q105 47 118 46 Q600 9 1082 46 Q1095 47 1096 58 L1096 176 Q1096 170 1080 169 Q600 135 120 169 Q104 170 104 176Z"/>
+ <g id="floret" fill="#ffdb89">
+ <path d="M0-21L4-6L15-12L8-2L24 0L8 3L15 13L4 7L0 22L-4 7L-15 13L-8 3L-24 0L-8-2L-15-12L-4-6Z"/>
+ <circle r="4.2" fill="#fff7d2"/><circle cy="30" r="2.1"/><circle cy="-30" r="2.1"/>
+ </g></defs>
+ <g class="tail"><use href="#ribbon-end"/></g><g transform="translate(1200) scale(-1 1)"><g class="tail"><use href="#ribbon-end"/></g></g>
+ <use href="#ribbon-face" fill="url(#velvet)" stroke="#faca7c" stroke-width="2.5"/>
+ <use href="#ribbon-face" fill="url(#satin)"/>
+ <g fill="none" stroke="url(#edge)"><path stroke-width="4.8" d="M106 59 Q600 20 1094 59 M106 158 Q600 122 1094 158"/><path stroke-width="1.6" d="M106 66 Q600 27 1094 66 M107 151 Q600 115 1094 151"/></g>
+ <use href="#floret" x="151" y="108"/><use href="#floret" x="1049" y="108"/>
+</svg>
+<div><strong></strong></div></div>
+<nav hidden><button id="pause" aria-label="Pause"></button><button id="mute" aria-label="Mute"></button>
+<div id="scrub"><input id="time" type="range" aria-label="Journey" min="0" step="0.01"></div>
+<button id="replay" aria-label="Replay"></button></nav>
+<button id="again" hidden aria-label="Replay"></button></main>
+<div id="zoom" hidden role="dialog" aria-label="Photograph"><img draggable="false" alt=""><button id="reset" aria-label="Reset zoom"></button><button id="exit" aria-label="Close"></button></div>
+<script type="module" src="./src/main.js"></script></body></html>
