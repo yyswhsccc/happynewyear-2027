@@ -14,7 +14,7 @@ Keep route positions and camera keys in src/route.js. src/winter.js lays track b
 
 ## Shoreline checkpoint
 
-The second marker now targets x 442 at 81 seconds on the existing 164-second travel clock. Its previous 94-second position was at the far end of the tank tour. Calls are at 36, 81 and 147 seconds. The control bar derives these from the route. The train still traverses the tanks after opening the Gold Bar cards, then takes the original bridge. The two east gallery ends allow turning clearance. The small ornamental facade is gone. Only the long Gold Bar banner sits higher to avoid the train. The water bed now follows the approach and departure. Tested the shoreline in Chrome before adding houses. Next, build lighting and check the full sequence.
+The second marker now targets x 442 at 81 seconds on the existing 164-second travel clock. Its previous 94-second position was at the far end of the tank tour. Calls are at 36, 81 and 147 seconds. The control bar derives these from the route. The train still traverses the tanks after opening the Gold Bar cards, then takes the original bridge. The two east gallery ends allow turning clearance. The small ornamental facade is gone. The water bed now follows the approach and departure. Tested the shoreline in Chrome before adding houses. Next, build lighting and check the full sequence.
 
 ## Residential lighting checkpoint
 
@@ -32,3 +32,27 @@ The new lanterns.js builds instanced residential districts, scalloped eaves, dor
 
 ## Butterdome • Heart Dragon
 The reference-based pink Heart Dragon sleeps, wakes, yawns and curls up on the existing dome. The eight transparent lemo-animi replacement poses, internal glow, plume and 36 folding butterflies follow travel seconds, including after a seek. Two butterflies briefly catch the roof. The local easing around 13 s changes neither stop times nor track geometry. Checked twelve actual Chromium frames from 9.7 to 17 s. This is a layered puppet on an existing roof, not a free-orbit character mesh. Next up are the flight to Gold Bar and the eight supplied Pikmin species.
+
+## Page turn
+
+src/pageturn.js is the only place that decides when anything stands up. Within FAR units of the rail, every building, home, tree and lamp is a flat print until the nose of the train reaches it, rises once on its crease and stays up. Nothing folds down in view. Beyond FAR the skyline always stands. The times come from the real rail and the real camera, sampled once at load, so do not pass x offsets to fold(). standing() is a pure function of travel seconds. Pause, seek and replay need no extra state.
+
+A mapped building that would cover the train waits until the train is clear. If it never is, it stays a snowy plan. If a later bend would bring it in front of the train, it lies down while it is out of the picture. src/paper.js keeps the list of pieces, culls by the camera frustum instead of by x, and settles the order of overlapping cards on the first frame. The Heart Dragon is mounted on the hinge of the Butterdome and rises with it.
+
+## The enchanted quarter
+
+src/plush.js turns a transparent picture into a stuffed body: the silhouette is inflated into a closed cushion and given a short pile of wool. The Heart Dragon and the rooftop friends use it, so none of them is a flat card from the side. The dragon turns after the camera, breathes, sweeps its tail and keeps taking light naps once the train has gone by.
+
+src/magic.js builds the houses from src/magic. forms.js holds each design's height, proportions and eave bulbs. lots.js holds the sites. The sites were chosen offline from the snow that stayed bare on screen, clear of the rails, the rivers, the landmarks and every sight line to the train. Houses follow the same page turn as everything else. Wool is only drawn near the lens and shadows only near the train. Keep both limits, or the frame rate drops.
+
+The shapes were traced from pictures supplied by the owner of this card and restyled. They are based on other artists' designs. The owner decided to publish them here on 31 December 2026.
+
+## Gold Bar, restored
+
+The plant from the first edition stands behind the outfall again: four solids tanks, brick service buildings, three blue towers, the pipe rack and open basins (plant() in src/town.js). The stop looks down on the wide water, with the banner in the centre. The outfall, mallards and reeds had been hidden by a culling error in the page turn. settle() in src/paper.js now updates every district before measuring it. Keep that line.
+
+Landmarks and mapped buildings in a station's picture are all up by the time the train stops (stage in src/pageturn.js). No enchanted house may appear at a stop, at the terminus, around Gold Bar, or over a landmark. Recheck this whenever src/magic/lots.js changes.
+
+## Opening leg and postcards
+
+No enchanted house may enter the picture before the train leaves the University stop. On the second leg they appear one by one and thicken toward Gold Bar. The postcards fill the picture (spreads in src/postcards.js, hundredths of the stage width) and one press on "Click to continue" moves on. The control bar is hidden while the cards are out. The prints in photos/prints were exported again at up to 1600 px, with the same crops.

@@ -52,7 +52,7 @@ function station(){
  c.line(slate,x,7.26,x-.047,8.272,2.81,.097);c.line(slate,x,7.26,x+.064,8,2.82,.131);
  c.disk(brick,x,7.26,2.9,.116);c.star(gold,x,10.61,2.43,.44);l.dot(x,10.63,2.62,.18);
  wreath(c,x,5.046,2.71,.534);
- c.seal();l.seal(fold(p,lastX,-6.32,11,{at:lastX-24,y:-.18,kind:'town'}));
+ c.seal();l.seal(fold(p,lastX,-6.32,11,{y:-.18,kind:'town'}));
  const end=group(),d=new Cut(end),lights=new Garland(end);
  // The rails end against a striped buffer beam, beside the parcels.
  for(const s of [-1,1]){
@@ -67,7 +67,7 @@ function station(){
   d.block(col,x,h/2,z,w,h,w);d.block(gold,x,h/2,z,w*.155,h+.04,w+.041);d.block(gold,x,h*.74,z,w+.02,.09,w+.02);
   for(const s of [-1,1])d.rim(cream,x+s*.113,h+.103,z,.134,.046)
  }
- d.seal();lights.seal(fold(end,lastX+6.28,0,2,{at:lastX-14,y:-.155,kind:'town'}))
+ d.seal();lights.seal(fold(end,lastX+6.28,0,2,{y:-.155,kind:'town'}))
 }
 export function finale(){
  station();

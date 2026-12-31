@@ -1,8 +1,8 @@
-import {T,scene,Cut,Garland,group,zone,snow,createPrng} from './paper.js';
-import {ua,gb,sq,rail,ease,passTimeForX} from './route.js';
+import {T,scene,Cut,Garland,group,block,snow,createPrng} from './paper.js';
+import {ua,gb,sq,rail} from './route.js';
 import {roads} from './streets.js';
 import blocks from './blocks.js';
-const rng=createPrng(19087),faces=[];
+const rng=createPrng(19087);
 const colours={
  ua:['#8d4034','#994638','#c38967','#bcad96','#735d68','#527589','#bf876c'],
  gb:['#9f513c','#c7754a','#714442','#6d8391','#87705f'],
@@ -24,7 +24,7 @@ function cutBlock(k,metres,ring){
  const w=Math.max(...a)-Math.min(...a),d=Math.max(...b)-Math.min(...b);
  if(Math.min(w,d)<(local?.21:.47))return;
  if(!local&&(Math.max(w,d)<.87||Math.min(w,d)<height*.13))return;
- const p=zone(group(scene,x,-.196,z),x,Math.max(46,w+29)),c=new Cut(p),lights=new Garland(p);
+ const p=group(scene,x,-.196,z),c=new Cut(p),lights=new Garland(p);
  const pts=poly.map(([u,v])=>[u-x,z-v]),ink=rng.pick(colours[k]||colours.sq);
  c.die(ink,0,height/2,0,pts,height,-Math.PI/2);
  c.die('#40516e',0,height,0,pts,.106,-Math.PI/2);
@@ -76,8 +76,9 @@ function cutBlock(k,metres,ring){
    if(height>8){c.block('#38445d',X,height+1,-Y,.036,1.2,.036);lights.dot(X,height+1.65,-Y,.087,'#ff6644')}
   }
  }
- c.seal();lights.seal(passTimeForX(x-28));
- faces.push({p,x,z,height,w,d,poly,appear:passTimeForX(x-32)})
+ // Flat until the train is beside it. See pageturn.js.
+ const o=block(p,x,z,height,poly);
+ c.seal();lights.seal(o.up+.45*o.pace)
 }
 function walkways(){
  const c=new Cut(scene);
@@ -111,29 +112,5 @@ function walkways(){
 }
 export function city(){
  for(const [key,entries] of Object.entries(blocks))for(const [h,ring] of entries)cutBlock(key,h,ring);
- walkways();
- return (v,t)=>{
-  // Cut the camera side of the paper model down only when it obstructs the train.
-  const si=Math.sin(v.yaw),co=Math.cos(v.yaw),slope=Math.tan(v.pitchDeg*Math.PI/180);
-  for(const {p,x,z,w,d,height,poly,appear} of faces){
-   if(!p.visible)continue;
-   let scale=ease(0,1.48,t-appear);
-   if(Math.abs(x-v.x)<w+36&&Math.abs(z-v.z)<d+36){
-    let fade=1;
-    for(let i=0;i<poly.length;i++){
-     const [a,b]=poly[i],[u,q]=poly[(i+1)%poly.length],n=Math.max(1,Math.ceil(Math.hypot(a-u,b-q)/2));
-     for(let j=0;j<n;j++){
-      const dx=a+(u-a)*j/n-v.x,dz=b+(q-b)*j/n-v.z;
-      const depth=si*dx+co*dz,side=Math.abs(co*dx-si*dz);
-      if(depth<=0||side>=11)continue;
-      const f=ease(0,2.3,depth)*(1-ease(6.7,11,side));
-      const roof=Math.min(1,(.36+Math.max(0,depth-1.85)*slope)/height);
-      fade=Math.min(fade,1-(1-roof)*f)
-     }
-    }
-    scale*=fade
-   }
-   p.scale.y=Math.max(.001,scale)
-  }
- }
+ walkways()
 }

@@ -61,7 +61,7 @@ export function abscissa(s){
 export const onLine=s=>rail(abscissa(s));
 export const visits=[
  {name:'University of Alberta',x:ua(709,752)[0],photos:['campus','wanted']},
- {name:'Gold Bar Wastewater Treatment Plant',x:fallX,photos:['river','ice']},
+ {name:'Gold Bar Wastewater Treatment Plant',x:fallX-1.05,photos:['river','ice']},
  {name:'Queen Mary Park',x:748,photos:['street','gables','balcony']},
  {name:'',x:lastX,photos:[]}
 ];
@@ -100,7 +100,7 @@ const shots=[
  [224,6,16,49,2.9,-5,1],[245,14,18,53,3,-6,0],[275,9,16,47,3,-3,0],
  [300,-17,15,44,3.3,-3,1],[331,28,18,49,2.7,-3,1],[360,0,15,43,3,-3,1],
  [390,30,18,48,3,-3,0],[403,-22,19,47,3,-2,0],[418,-6,17,43,2.5,-1,0],
- [fallX,0,14,34.3,1.21,2.05,0],[450,8,15,40,1.9,1,0],[460,36,20,49,3,-2,0],[472,21,20,48,3,0,0],
+ [fallX-1.05,27,21,35.94,-.38,5.41,-.63],[450,24,17,41,1.4,2,0],[460,36,20,49,3,-2,0],[472,21,20,48,3,0,0],
  [489,14,22,51,2.9,2,0],[498,4,22,51,3,1,0],[505,1,19,47,3.1,-2,0],[gb(7584,4750)[0],28,14,46,3.5,-4,-2.8],
  [528,31,17,44,3,-2,0],[537,24,16,44,1.9,-2,0],[556,12,13,43,1.35,-2,0],
  [579,-4,17,45,3,-2,0],[603,20,18,45,3.6,-3,0],[628,27,17,49,4.1,-4,1],
@@ -108,6 +108,14 @@ const shots=[
  [723,-29,20,48,3.4,-2,1],[734,7,18,51,4,-4,3],[748,-23,7,44,4,-4,-.3],
  [764,-24,18,46,3.7,-2,1],[783,15,15,43,3,-2,0],[lastX,9,6,41,5.6,-3,0]
 ];
+// The ground path and the itinerary remain the source of truth, even aloft.
+// Freeze the drive rods after one free turn, independent of render history.
+const off=61.6,down=78.54;
+export const airborne=t=>ease(off,off+.8,t)-ease(down-.65,down,t);
+function freewheel(t){
+ const u=Math.max(0,t-off),r=Math.max(0,t-down);
+ return speed(off)*.58*(1-Math.exp(-u/.58))+speed(down)*.2*(1-Math.exp(-r/.2))
+}
 export function view(t){
  const travel=distance(t),{x,z,yaw:heading}=onLine(travel);
  let j=1;while(j<shots.length-1&&shots[j][0]<x)j++;
@@ -117,9 +125,19 @@ export function view(t){
  y+=2.66*roof;depth-=.7*roof;lead+=(54-x)*.24*roof;dist-=.65*roof;
  const behind=onLine(travel-6.6),ahead=onLine(travel+6.6);
  const chord=Math.atan2(behind.z-ahead.z,ahead.x-behind.x);
- const boom=dist,yaw=angle*rad+(chord-angle*rad)*.63*ease(9,16,pitchDeg),p=rad*pitchDeg,si=Math.sin(yaw),co=Math.cos(yaw);
+ const sky=ease(56.6,60,t)-ease(78.59,80.99,t),air=airborne(t);
+ const up=ease(off,65.6,t)-ease(74.15,down,t);
+ const lift=up*(14.3+.68*Math.sin((t-64)*1.57)+1.03*Math.cos((t-64)*.68));
+ const wheel=travel-distance(Math.min(down,Math.max(off,t)))+distance(off)+freewheel(t);
+ const fore=onLine(travel+20),aft=onLine(travel-20);
+ const flightYaw=Math.atan2(aft.z-fore.z,fore.x-aft.x);
+ const boom=dist+(42.3+10*up-dist)*sky;
+ const base=angle*rad+(chord-angle*rad)*.63*ease(9,16,pitchDeg);
+ const yaw=base+(flightYaw*.74+.2+.157*Math.sin(.49*t)-base)*sky,p=rad*(pitchDeg+sky*(13+26*up-pitchDeg)),si=Math.sin(yaw),co=Math.cos(yaw);
+ y+=lift+(5.16-.56*up-y)*sky;
+ depth*=1-sky;lead+=( -.98-lead)*sky;
  const target=[x+si*depth+co*lead,y,z+co*depth-si*lead];
  const pos=[target[0]+boom*Math.cos(p)*si,y+boom*Math.sin(p),target[2]+boom*Math.cos(p)*co];
  const stop=Math.max(...visits.slice(0,3).map(v=>1-ease(0,14,Math.abs(x-v.x))));
- return {x,z,heading,roof,travel,target,pos,dist:boom,pitchDeg,yaw,open:ease(.5,5.8,t),stop,quad:ease(135,152,x)-ease(168,182,x),delta:waterMix(x)}
+ return {x,z,heading,roof,travel,sky,air,lift,flightYaw,wheel,target,pos,dist:boom,pitchDeg,yaw,open:ease(.5,5.8,t),stop,quad:ease(135,152,x)-ease(168,182,x),delta:waterMix(x)}
 }

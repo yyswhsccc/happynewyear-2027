@@ -12,12 +12,18 @@ export function prepare(key){
  const im=new Image();im.decoding='async';im.src='./photos/prints/'+key+'.jpg';images.set(key,im)
 }
 const captions={campus:'A visitor on the snowy campus',wanted:'A squirrel on a wanted poster',ice:'Blue ice along the wooded riverbank',street:'Snowy street at blue hour',gables:'A tower and lit gables',balcony:'Christmas lights on a balcony',river:'A winter river and golden reeds'};
+// Where each print comes to rest, in hundredths of the stage width, measured from its
+// centre: x, y, turn, width. The set fills the picture down to the button.
+const spreads={
+ 1:[[0,0,-1.5,48]],
+ 2:[[-23.1,.2,-4.2,43.6],[23.1,.2,4.2,43.6]],
+ 3:[[-27.6,-14.2,-2.2,41],[-27.2,14.9,1.8,41],[23.6,.3,2.4,45.4]]
+};
 let prints=[],photo,origin;
 export function present(keys){
  stock.replaceChildren();
  prints=keys.map((key,i)=>{
-  const portrait=!['street','gables'].includes(key),pair=keys.length===2;
-  const w=pair?28.8:portrait?25.6:38.6;
+  const portrait=!['street','gables'].includes(key),rest=spreads[keys.length][i],w=rest[3];
   const h=(w-2)*(portrait?4/3:3/4)+3.6;
   const sheet=document.createElement('button'),img=document.createElement('img');
   sheet.className='print';sheet.style.width=w+'cqw';sheet.style.height=h+'cqw';sheet.disabled=true;
@@ -30,19 +36,21 @@ export function present(keys){
    photo=img;event('select',{key});openZoom()
   }
   sheet.append(img);stock.append(sheet);
-  return {sheet,key,index:i,offset:i-(keys.length-1)*.5}
+  return {sheet,key,index:i,rest}
  });
  mail.hidden=false;stage.classList.add('reading');pose(0)
 }
 export function pose(q,closing=false){
- const f=ease(0,1,q),pair=prints.length===2;
- for(const {sheet,offset:i,index} of prints){
+ const f=ease(0,1,q);
+ for(const {sheet,rest:[X,Y,turn,w],index} of prints){
   const u=closing?1:ease(index*.065,.62+index*.065,q);
   const fan=closing?1-f:ease(.23+index*.069,.86+index*.065,q);
-  const dx=(pair?0:-1.1)+i*(pair?22.5:18.7)*fan+(closing?f*53:0);
-  const dy=(pair?0:Math.abs(i)*4.3-1.1)*fan+21*(1-u)-4.8*Math.sin(u*Math.PI)+(closing?4*f:0);
-  const angle=i*(pair?23:14.5)*fan+(closing?15*f:-4*(1-u));
-  sheet.style.transform='translate(-50%,-50%) translate3d('+dx+'cqw,'+dy+'cqw,'+(-21*(1-u))+'cqw) rotateZ('+angle+'deg) rotateX('+(1-u)*24+'deg) scale('+(.56+.44*u)+')';
+  // Small enough to come out of the box, then up to full size as they fan apart.
+  const start=15.6/w,grow=closing?1:start+(1-start)*ease(.1+index*.05,.94+index*.03,q);
+  const dx=X*(closing?1:fan)+(closing?f*104:0);
+  const dy=Y*(closing?1:fan)+21*(1-u)-4.8*Math.sin(u*Math.PI)+(closing?4*f:0);
+  const angle=turn*(closing?1:fan)+(closing?11*f:-4*(1-u));
+  sheet.style.transform='translate(-50%,-50%) translate3d('+dx+'cqw,'+dy+'cqw,'+(-21*(1-u))+'cqw) rotateZ('+angle+'deg) rotateX('+(1-u)*24+'deg) scale('+grow+')';
   sheet.disabled=q<1||closing
  }
  mail.style.opacity=closing?Math.min(1,(1-f)*5):1;$('#skip').hidden=q<.86||closing

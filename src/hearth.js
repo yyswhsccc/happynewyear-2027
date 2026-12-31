@@ -1,9 +1,10 @@
 // The Heart Dragon on Butterdome. Local coordinates are fixed to the measured
 // front edge of the roof. All time values are travel seconds, including seeks.
-import {T,group,put,Cut,scene,spill,createPrng,zone,glow} from './paper.js';
+import {T,group,put,Cut,scene,spill,createPrng,pieceNamed,glow,small} from './paper.js';
 import {ua,ease} from './route.js';
 import {atlas} from './portraits.js';
 import {plume} from './express.js';
+import {plush,sheet} from './plush.js';
 const {sin,cos,PI}=Math;
 const flare=['#ff363e','#ffc433','#3affce','#6f88ff','#ff70c9','#ff9926'];
 const knot=(a,b,c,d,t)=>ease(a,b,t)-ease(c,d,t);
@@ -30,17 +31,16 @@ function wings(k){
 }
 export function hearth(){
  const [x,z]=ua(301,342);
- const place=zone(group(scene,x,4.992,z),x,50);place.rotation.y=ua.yaw;
+ const dome=pieceNamed('butterdome'),place=group(null,x,4.992,z);place.rotation.y=ua.yaw;
+ // Ride the hinge of the roof, so the two rise and lie down as one piece.
+ const seat=dome.f.group;seat.updateWorldMatrix(true,false);place.updateMatrix();
+ place.matrix.premultiply(seat.matrixWorld.clone().invert());place.matrix.decompose(place.position,place.quaternion,place.scale);
+ dome.f.pivot.add(place);
  const body=group(place,-1.31,0,-3.3);
- const cut=atlas('./love.webp',4),breath=atlas('./breath.webp',4);
- const drawing=cut(body,11.26,8.057,.33);drawing.position.y=3.032;
- // Put a narrow velvet edge behind every replacement, and a contact shadow
- // on the snow instead of blurring the whole animal.
- const backing=new T.MeshBasicMaterial({map:drawing.material.map,color:'#6b2337',alphaTest:.54,side:T.DoubleSide});
- const layers=[.071,.147,.214].map(d=>{
-  const m=put(body,new T.Mesh(drawing.geometry,backing),0,3.038,-d);
-  m.scale.copy(drawing.scale);return m
- });
+ const breath=atlas('./breath.webp',4);
+ // A stuffed body with real volume and a long pile. Its tail sweeps by itself.
+ const drawing=plush(body,'./love.webp',8.057,{cells:sheet(4,2),n:66,tuck:3.4,swell:1.0,cap:.27,fur:.034,layers:small?8:18,density:19,self:.2,life:[1.25,.3,.33,.3]});
+ drawing.position.y=-.985;
  const shade=put(body,new T.Mesh(new T.PlaneGeometry(11.5,4.16),new T.MeshBasicMaterial({map:glow,color:'#421536',opacity:.92,transparent:true,depthWrite:false})),0,.018,0);
  shade.rotation.x=-PI/2;
  const inner=spill(body,0,1.32,.18,4.38,3.62,.8,'#ff5b00');
@@ -61,18 +61,24 @@ export function hearth(){
   const target=new T.Vector3(),from=new T.Vector3(),u=r(),height=r.range(1.82,5.93),vx=r.range(-10.4,6.7),vz=r.range(-4,5);
   people.push({p,model,spark,flame,from,target,height,vx,vz,start:12.12+.46*u,size:r.range(.32,.684),phase:r()*6.28})
  }
- return (t,clock,engine)=>{
-  place.visible=t>6.55&&t<22;swarm.visible=t>12.08&&t<23;
+ return (t,clock,engine,v)=>{
+  place.visible=t<dome.down+2.5;swarm.visible=t>12.08&&t<23;
   if(!place.visible&&!swarm.visible)return;
-  const beat=Math.floor(t*12)/12;
+  const beat=Math.floor(t*12)/12,idle=Math.floor(clock*12)/12;
   const cell=[9.58,10.13,10.92,11.42,11.98,12.91,13.33,14.32,14.76,15.12].filter(v=>beat>=v).length;
   const key=[0,1,2,3,4,5,4,6,2,1,7][cell];
-  drawing.userData.cell(key);for(const l of layers)l.geometry=drawing.geometry;
+  // Once the visitors have gone it naps lightly: a peek at the train, a look round,
+  // a yawn, and down again. It keeps living for as long as the roof is in sight.
+  const nap=[0,0,0,1,2,2,2,1,0,0,7,7,1,2,3,3,2,1,0,0,0,1,2,6,4,6,2,1,7,7];
+  drawing.userData.cell(t<16.2?key:nap[Math.floor(clock/.62)%nap.length]);
   const sleep=1-knot(9.5,10.4,14,15.3,t);
   // Gentle expansion around the planted paws, with the little tail beating
   // time on a second, offset rhythm.
-  const puff=.036*sin(beat*3.47)*sleep+.043*knot(10.1,11.73,11.8,12.23,t);
-  body.scale.y=1+puff;body.rotation.y=.096+.055*sin(beat*3.9)*sleep;
+  const puff=.036*sin(idle*3.47)*sleep+.043*knot(10.1,11.73,11.8,12.23,t);
+  body.scale.y=1+puff;
+  // Turn the shoulders after the camera as the line bends away, never edge on.
+  const away=Math.atan2(sin(v.yaw-ua.yaw),cos(v.yaw-ua.yaw));
+  body.rotation.y=.096+.03*sin(idle*1.9)*sleep+1.15*Math.tanh(away*.86);
   tip.material.opacity=.25+.18*sin(beat*4.75);
   const heat=knot(10.49,11.54,12.71,13.42,t),rush=ease(11.3,12.16,t);
   const X=-.33+3.33*rush,Y=1.32+2.355*rush;

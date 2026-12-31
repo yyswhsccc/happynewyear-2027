@@ -285,21 +285,25 @@ export function train(){
  for(let x of [4.042,4.592])gear.block(gold,x,.762,1.047,.052,.35,.3);gear.seal();l.seal();
  for(let i=0;i<7;i++)spill(coach,-4.9+.632*i,2.172,1,.91,1.67,.146);
  const lamp=new T.PointLight('#ffaf44',3.7,4.7);put(p,lamp,5.59,2.17,.667);
- for(const x of [-3,.8,4.4])spill(x<0?coach:p,x,-.137,1,5,3.19,.41,'#ff8c2c',true);
+ const pool=[];for(const x of [-3,.8,4.4])pool.push(spill(x<0?coach:p,x,-.137,1,5,3.19,.41,'#ff8c2c',true));
  const smoke=plume(p,stack,3.775,0,1.025);
  const run=(v,clock,t,running)=>{
+  for(const dot of pool)dot.visible=v.lift<.12;
   // Each chassis follows the chord between its two outer axles.
   for(const [body,lo,hi] of [[coach,-4.88,-1.18],[loco,.49,4.55]]){
    const a=onLine(v.travel+lo),b=onLine(v.travel+hi),yaw=Math.atan2(a.z-b.z,b.x-a.x),mid=(hi+lo)*.5;
-   body.rotation.y=yaw;body.position.set((a.x+b.x)*.5-mid*cos(yaw),0,(a.z+b.z)*.5+mid*sin(yaw))
+   body.rotation.y=yaw;body.position.set((a.x+b.x)*.5-mid*cos(yaw),0,(a.z+b.z)*.5+mid*sin(yaw));
+   body.position.x+=(v.x-body.position.x)*v.air;body.position.y=v.lift;
+   body.position.z+=(v.z-body.position.z)*v.air;body.rotation.y+=(v.flightYaw-yaw)*v.air
   }
   for(const {rotor,r,x} of wheels){
    const q=onLine(v.travel+x),body=rotor.parent,angle=body.rotation.y;
    const dx=q.x-body.position.x,dz=q.z-body.position.z;
    rotor.position.set(dx*cos(angle)-dz*sin(angle),r,dx*sin(angle)+dz*cos(angle));
-   rotor.rotation.set(0,q.yaw-angle,-v.travel/r,'YXZ')
+   rotor.position.x+=(x-rotor.position.x)*v.air;rotor.position.z*=1-v.air;
+   rotor.rotation.set(0,(q.yaw-angle)*(1-v.air),-v.wheel/r,'YXZ')
   }
-  const a=-v.travel/.62,dx=.315*cos(a),dy=.315*sin(a);rod.position.set(dx,dy,0);
+  const a=-v.wheel/.62,dx=.315*cos(a),dy=.315*sin(a);rod.position.set(dx,dy,0);
   shaft.position.set(3.13+dx,.62+dy,1.113);shaft.rotation.z=Math.asin((.142-dy)/1.532);
   const leg=legs.find(k=>k.end>t);
   const phase=t>0&&!leg?0:t>0&&leg?((t-leg.start)/(leg.end-leg.start)*Math.round((leg.end-leg.start)/10))%1:(clock%9.5)/9.5;
@@ -307,7 +311,7 @@ export function train(){
   scroll.offset.x=f-Math.sin(f*2*PI)*.08;
 
   const burst=t>=0&&running?Math.max(...legs.map(o=>Math.exp(-(((t-o.start-.56)/.48)**2)))):0;
-  shine.material.opacity=.69+.055*sin(clock*3);smoke(clock,speed(t),burst,4.811*v.quad)
+  shine.material.opacity=.69+.055*sin(clock*3);smoke(clock,speed(t)*(1-v.air),burst+1.6*Math.exp(-(((t-78.57)/.29)**2)),4.811*v.quad)
  }
  return Object.assign(run,{coach,loco})
 }

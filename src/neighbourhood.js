@@ -1,6 +1,6 @@
 // Fold-up winter bungalows. Model units are local to each front stoop.
 // The track and river use different scales, so reserve the dry bank first.
-import {T,Cut,Garland,group,put,print,rect,scene,snow,blue,fold,zone,spill,createPrng} from './paper.js';
+import {T,Cut,Garland,group,put,print,rect,scene,snow,blue,fold,lastPiece,zone,spill,createPrng} from './paper.js';
 import {housePaint,finery,hillside} from './lanterns.js';
 import {rail} from './route.js';
 import {wreath,bank} from './express.js';
@@ -47,6 +47,7 @@ for(const x of [414,425,438,449,460,474,485,497,508,522,531,579,590,601,613,624,
  lot(x,rail(x).z-z,rand.int(0,11),true,rand.range(-.36,.36),(x<480?1.36:.7)+.66*cos(x*.32))
 }
 for(const [x,z,k,yaw] of [[-9,-10,8,.16],[8.6,-11,4,-.15],[16.5,-9.5,6,.22],[24,-6,11,-.3],[33,-6,7,.28],[192,-18,1,.2],[201,-22,8,-.32],[706,-30,7,.3],[715,-15,0,-.38],[724,-9,9,.1],[768,-7,3,-.1],[775,-10,8,.2],[789,-9,0,.28],[798,-8,11,-.17],[824,-9,9,.36],[834,-12,10,-.23]])lot(x,rail(x).z-z,k,false,yaw);
+export const rooftops=homes.filter(h=>!h.far);
 export let townCount=0;
 export const houseCount=homes.length;
 export function inGarden(x,z){
@@ -339,13 +340,14 @@ function winterWalk(x,i){
  }
  spill(root,0,.06,0,8.51,2.65,.44,'#ffb756',true);
  c.seal(false);
- l.seal(fold(root,x+sin(yaw)*d,z+cos(yaw)*d,1.67,{y:-.178,yaw,at:x-19,kind:'city'})+.1)
+ l.seal(fold(root,x+sin(yaw)*d,z+cos(yaw)*d,1.67,{y:-.178,yaw,kind:'city'})+.1)
 }
 export function neighbourhood(){
  // Reuse each cut and print. Give each house its own hinge and bulb timing.
  const templates=new Map(),yards=new Map();
  townCount=hillside();
- for(const {x,z,ground,type:k,far,yaw} of homes){
+ for(const home of homes){
+  const {x,z,ground,type:k,far,yaw}=home;
   if(!templates.has(k))templates.set(k,cottage(k));
   const source=templates.get(k),p=source.front.clone();
   // The hinge scales its root. Store perspective variation one level down.
@@ -355,10 +357,10 @@ export function neighbourhood(){
   const card=p.children[0],mats=card.material.slice();
   mats[0]=mats[0].clone();card.material=mats;
   card.userData.setGlow=v=>{mats[0].emissiveIntensity=v*(far?.75:1)};
-  root.userData.follow=u=>{p.visible=u>.01};
-  const at=x-(far?38:25),pace=far?1.8:1.4;
+  const pace=far?1.8:1.4;
   const lights=new Garland(p);lights.b=source.l.b;
-  const rise=fold(root,x,z,source.h,{at,y:ground,yaw,kind:far?'city':'home',pace});
+  const rise=fold(root,x,z,source.h,{y:ground,yaw,kind:far?'city':'home',pace});
+  home.piece=lastPiece();
   lights.seal(rise+.08);
   if(far){terrace(x,z,ground+.208,yaw);continue}
   if(!yards.has(k))yards.set(k,garden(k));
@@ -368,9 +370,8 @@ export function neighbourhood(){
   // path when flat, then lift on a second beat after the door.
   const edge=3.74;
   g.position.z=-edge;
-  plot.userData.follow=u=>{g.visible=u>.01};
   lamps.seal(fold(plot,x+sin(yaw)*edge,z+cos(yaw)*edge,2.5,
-   {at:x-23,y:-.173,yaw,kind:'yard',pace:1.4})+.14)
+   {delay:.16,y:-.173,yaw,kind:'yard',pace:1.4})+.14)
  }
  [213,228,262,282,310,328,349,366,384,528,583,596,612,630].forEach(winterWalk)
 }

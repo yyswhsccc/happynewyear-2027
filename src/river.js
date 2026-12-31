@@ -100,10 +100,10 @@ function crossing(){
    ice(x,-4.77,z,rand.range(4,9),rand.range(3.5,6.8));
    const g=zone(group(scene,x,-4.73,z),x,38);drift(g,0,0,0,4.6,rand.range(1.77,3.64));
    if(Math.abs(z)>3){
-     pine(x+side*.49,z,rand.range(2.7,5.15),false,-3.767,true);
+     pine(x+side*.49,z,rand.range(2.7,5.15),false,-3.767);
      const ridge=zone(group(scene,74+side*15.76,-4.83,z),x,36);
      drift(ridge,0,0,0,5.45,rand.range(4.62,5.47));drift(ridge,-side*.902,0,1.43,4.36,rand.range(3.63,4.9));
-     pine(74+side*16.45,z,rand.range(1.63,3.28),false,-.173,true);
+     pine(74+side*16.45,z,rand.range(1.63,3.28),false,-.173);
     }
   }
  }

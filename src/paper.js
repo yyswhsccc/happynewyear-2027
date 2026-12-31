@@ -2,10 +2,10 @@ import * as T from 'three';
 import {mergeGeometries} from '../three/BufferGeometryUtils.js';
 import {createHarness} from '../lib/harness.js';
 import {makeCard,paperLights,paperMaterial,enableSoftShadows,fitShadow,PAPER_LIGHT,PaperPost} from '../lib/paperkit-3d.js';
-import {FlapSpring} from '../lib/paper-motion.js';
 import {addSnow} from '../lib/snow.mjs';
 import {createPrng,createGlowTexture,smoothstep,bump} from '../lib/lights.js';
-import {view,passTimeForX,ease} from './route.js';
+import {view,ease} from './route.js';
+import {passing,liesToward,awayFromRail,standing,crease,stack} from './pageturn.js';
 export {T,createPrng,bump};
 export const stage=document.querySelector('#stage'), query=new URLSearchParams(location.search), test=query.has('test'),small=matchMedia('(pointer:coarse)').matches;
 export const H=createHarness({aspect:'4:3',stock:'#fffffe',ground:'#0e1f47',roam:true,autoOpen:false,mood:'night',bounds:{x0:-60,x1:230,z0:-65,z1:39}});
@@ -89,6 +89,7 @@ export class Cut{
  }
 }
 // Bulb state from examples/02-pencil-ski/main.js; drawing combined in point batches with a radial bloom.
+const garlands=[];
 const lightTime={value:0},lightTravel={value:0},px={value:1};
 export const jewels=['#ffbf51','#ff6153','#8ef4e3','#ffe88a','#ffa630','#a7cfff'];
 export class Garland{
@@ -100,10 +101,11 @@ export class Garland{
  seal(passT=-5){
   if(!this.b.length)return;
   let pos=[],params=[],tint=[];
-  this.b.forEach(({x,y,z,r,c,delay},i)=>{pos.push(x,y,z);params.push(r,delay,rand()*PI*2,i);co.set(c).toArray(tint,tint.length)});
-  const geo=new T.BufferGeometry();for(let [key,v,n] of [['position',pos,3],['meta',params,4],['tint',tint,3]])geo.setAttribute(key,new T.Float32BufferAttribute(v,n));
-  const mat=new T.ShaderMaterial({uniforms:{t:lightTime,trip:lightTravel,pt:{value:passT},px},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-   vertexShader:`attribute vec4 meta;attribute vec3 tint;uniform float t,trip,pt,px;varying vec3 hue;varying float state;
+  const bye=[];
+  this.b.forEach(({x,y,z,r,c,delay,until=0},i)=>{pos.push(x,y,z);bye.push(until);params.push(r,delay,rand()*PI*2,i);co.set(c).toArray(tint,tint.length)});
+  const geo=new T.BufferGeometry();for(let [key,v,n] of [['position',pos,3],['meta',params,4],['tint',tint,3],['bye',bye,1]])geo.setAttribute(key,new T.Float32BufferAttribute(v,n));
+  const mat=new T.ShaderMaterial({uniforms:{t:lightTime,trip:lightTravel,pt:{value:Math.min(9000,passT)},off:{value:9999},px},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+   vertexShader:`attribute vec4 meta;attribute vec3 tint;attribute float bye;uniform float t,trip,pt,off,px;varying vec3 hue;varying float state;
    void main(){vec4 v=modelViewMatrix*vec4(position,1.);float passT=pt+meta.y;
     float triggered=smoothstep(passT-.08,passT+.14,trip);
     float sparkBurst=exp(-pow(abs((trip-passT-.08)/.18),2.));
@@ -111,55 +113,148 @@ export class Garland{
     float chase=pow(max(0.,cos(meta.w*.62-t*2.1)),8.);
     float pulse=.80+.11*sin(t*1.3+meta.z)+.16*sin(t*2.6+mod(meta.w,2.)*3.1416);
     state=(.02+triggered*.98)*twinkle*(pulse+.5*chase)+sparkBurst*.95;
+    state*=1.-smoothstep(off+bye-.12,off+bye+.2,trip);
     hue=tint;gl_Position=projectionMatrix*v;gl_PointSize=max(11.,16.*meta.x*px*projectionMatrix[1][1]/(-2.*v.z));}`,
    fragmentShader:`varying vec3 hue;varying float state;
     void main(){float d=length(gl_PointCoord-.5)*16.;float hot=1.-smoothstep(.57,1.16,d);
     float glow=exp(-d*.79)*.86+exp(-d*.35)*.11;
     gl_FragColor=vec4((hue*(2.9*hot+glow)+hot*.24)*state,1.);}`});
-  const m=new T.Points(geo,mat);m.renderOrder=5;this.p.add(m);return m
+  const m=new T.Points(geo,mat);m.renderOrder=5;this.p.add(m);garlands.push(m);return m
  }
 }
 export function spill(p,x,y,z,w,h,opacity=.5,c='#ff963c',flat=false){
  const m=flat?new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:glow,color:c,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending})):new T.Sprite(new T.SpriteMaterial({map:glow,color:c,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending}));
  if(flat)m.rotation.x=-PI/2;else m.scale.set(w,h,1);m.renderOrder=4;return put(p,m,x,y,z)
 }
-const folds=[],cache=new Map(),zones=[];
-let offset=0;
+export const pieces=[];const zones=[];
+let offset=0,offsetZ=0;
 export function inDistrict(dx,dz,build){
  const start=scene.children.length;
- offset=dx;
+ offset=dx;offsetZ=dz;
  try{
   const value=build(),children=scene.children.slice(start),p=group(scene,dx,0,dz);
   p.add(...children);return value
- }finally{offset=0}
+ }finally{offset=0;offsetZ=0}
 }
-export function zone(node,x,r=30){zones.push({node,x:x+offset,r});return node}
-export function fold(node,x,z,h,{at=x-9,delay=0,yaw=0,y=.035,pace=1.5,kind='paper'}={}){
- const time=passTimeForX(at+offset)+delay;
+// Things that never fold. They are drawn whenever they are in the picture, so
+// nothing appears or vanishes in view. fixed: keep the plain distance rule.
+export function zone(node,x,r=30,fixed=false){zones.push({node,x:x+offset,r,fixed});return node}
+const box=new T.Box3(),inverse=new T.Matrix4(),turn=new T.Matrix4(),part=new T.Box3();
+// Solid extent of a piece in its own frame. Lights and glows do not count.
+function extent(node){
+ node.updateWorldMatrix(true,true);inverse.copy(node.matrixWorld).invert();box.makeEmpty();
+ node.traverse(m=>{
+  if(!m.isMesh||m.material.blending===T.AdditiveBlending)return;
+  m.geometry.boundingBox||m.geometry.computeBoundingBox();
+  box.union(part.copy(m.geometry.boundingBox).applyMatrix4(turn.multiplyMatrices(inverse,m.matrixWorld)))
+ });
+ return box.isEmpty()?new T.Box3(new T.Vector3(-1,0,-.1),new T.Vector3(1,2,.1)):box.clone()
+}
+// Everything that folds is one of these. x, z are world coordinates.
+export function piece(o){
+ o.size=Math.min(1,o.h/12);o.pace??=1.5;o.level=0;o.last=-1;
+ const c=Math.max(o.h,o.reach||0);
+ o.sphere=new T.Sphere(new T.Vector3(o.x,(o.y||0)+o.h*.4,o.z),Math.hypot(c,o.e)+1);
+ pieces.push(o);return o
+}
+const spots=[[0,-1],[0,1]];
+// A hinged card or a small house. The crease runs through the origin of the node.
+export function fold(node,x,z,h,{delay=0,yaw=0,y=.035,pace=1.5,kind='paper',name,pts,stage}={}){
  const f=H.popup(null,null,{x,z,node,height:h,level:true,yaw});f.group.position.y=y;
- const k=Math.round(f.size*10);
- if(!cache.has(k)){const spring=new FlapSpring({size:k/10});spring.set(1);cache.set(k,[0,...Array.from({length:240},()=>spring.step(1/120))])}
- const values=cache.get(k),emit=[];node.traverse(m=>{if(m.userData.setGlow)emit.push(m.userData.setGlow)});
- folds.push({f,node,time,x:x+offset,z,kind,pace,values,emit});zone(f.group,x,kind==="city"?62:Math.max(38,h+26));return time+.39*pace
+ const b=extent(node),X=x+offset,Z=z+offsetZ,e=Math.max(.3,(b.max.x-b.min.x)/2),mid=(b.max.x+b.min.x)/2;
+ const si=Math.sin(yaw),co=Math.cos(yaw),cx=X+mid*co,cz=Z-mid*si;
+ const when=passing(cx,cz,Math.max(e*Math.abs(co),.3),{pts,h:h*.97,stage});
+ const away=liesToward(cx,cz,h,e,spots.map(([,s])=>[s*si,s*co])),s=Math.abs(away[0]-si)+Math.abs(away[1]-co)<1e-6?1:-1;
+ const o=piece({f,node,name,kind,pace,h,e,x:X,z:Z,y,hinge:0,n:[0,s],up:when.up+delay,down:when.down,near:when.near,
+  box:[Math.min(cx,cx+away[0]*h)-e,Math.max(cx,cx+away[0]*h)+e,Math.min(cz,cz+away[1]*h)-1,Math.max(cz,cz+away[1]*h)+1]});
+ f.pivot.matrixAutoUpdate=false;f.group.userData.piece=o;
+ o.root=f.group;o.follow=node.userData;
+ o.apply=m=>{f.pivot.matrix.copy(m);f.pivot.matrixWorldNeedsUpdate=true};
+ return o.start=o.up+.39*pace
 }
+export const pieceNamed=name=>pieces.find(o=>o.name===name);
+export const lastPiece=()=>pieces[pieces.length-1];
+// A mapped building: footprint in world coordinates, standing on its own group.
+export function block(node,x,z,h,poly,{pace=1.9}={}){
+ let a=0;for(const [u,v] of poly)a=Math.max(a,Math.hypot(u-x,v-z));
+ const e=(Math.max(...poly.map(p=>p[0]))-Math.min(...poly.map(p=>p[0])))/2;
+ const when=passing(x,z,e,{pts:poly,h,stage:true}),n=liesToward(x,z,h+a*.5,a*.7,awayFromRail(x,z));
+ const run=poly.map(([u,v])=>(u-x)*n[0]+(v-z)*n[1]),near=Math.min(...run),far=Math.max(...run),base=node.position.clone();
+ const ends=[near,near+h].flatMap(q=>[[x+n[0]*q-n[1]*a,z+n[1]*q+n[0]*a],[x+n[0]*q+n[1]*a,z+n[1]*q-n[0]*a]]);
+ const o=piece({node,root:node,kind:when.near<17?'town':'city',pace,h,e:a,reach:h+a,x,z,y:base.y,n,near,far,hinge:near,up:when.up,down:when.down,close:when.near,
+  box:[Math.min(...ends.map(p=>p[0])),Math.max(...ends.map(p=>p[0])),Math.min(...ends.map(p=>p[1])),Math.max(...ends.map(p=>p[1]))]});
+ node.matrixAutoUpdate=false;node.userData.piece=o;
+ // One that would hide the train for as long as it is in view stays a snowy plan.
+ if(o.up===Infinity){node.matrix.makeScale(1,.055/h,1).setPosition(base.x,base.y+.02,base.z);o.apply=()=>{};return o}
+ o.apply=m=>{node.matrix.copy(m).setPosition(base.x+m.elements[12],base.y+m.elements[13],base.z+m.elements[14]);node.matrixWorldNeedsUpdate=true};
+ return o
+}
+// Runs once, after every module has finished adding to its pieces.
+function settle(){
+ // Districts are moved as a whole after they are built. Without this, everything in
+ // them would be measured at the wrong end of the map and never drawn.
+ scene.updateMatrixWorld(true);
+ for(const o of pieces){
+  if(!o.f)continue;
+  o.follow.follow?.(0);const b=extent(o.node);o.follow.follow?.(1);
+  const s=o.n[1];o.near=s>0?b.min.z:-b.max.z;o.far=s>0?b.max.z:-b.min.z;
+  o.emit=[];o.glow=[];
+  o.node.traverse(m=>{
+   if(m.userData.setGlow)o.emit.push(m.userData.setGlow);
+   if((m.isSprite||m.isMesh)&&m.material.blending===T.AdditiveBlending)o.glow.push([m,m.scale.clone()])
+  })
+ }
+ stack(pieces);
+ for(const m of garlands){
+  let p=m;while(p&&!p.userData.piece)p=p.parent;
+  const o=p?.userData.piece;if(!o)continue;
+  m.material.uniforms.off.value=Math.min(9999,o.down);
+  if(o.up===Infinity)m.visible=false;
+  // The buffer holds upright positions. The hinge moves them, so cull by piece.
+  m.frustumCulled=false
+ }
+ for(const z of zones){
+  if(z.fixed||z.node.isInstancedMesh){z.fixed=true;continue}   // flocks have no fixed extent
+  const b=new T.Box3().setFromObject(z.node);
+  if(b.isEmpty()||!isFinite(b.min.x)){z.fixed=true;continue}
+  z.sphere=b.getBoundingSphere(new T.Sphere())
+ }
+}
+const frustum=new T.Frustum(),clip=new T.Matrix4(),margin=new T.Sphere(),leaf=new T.Matrix4();
+const REACH=172;
+function inPicture(s,slack=6){
+ margin.copy(s).radius+=slack;
+ return frustum.intersectsSphere(margin)&&s.center.distanceTo(camera.position)-s.radius<REACH
+}
+let settled=false;
 export function render(t,clock,dt,update,foley){
  const v=view(t),x=v.x;
  camera.position.set(...v.pos);camera.lookAt(...v.target);
  lens.focus.set(...v.target);lens.focus.y=1.77+v.stop*1.45+4.64*v.roof;lens.o.focusBand=.31+.09*v.open+.084*v.stop+.383*v.roof;lens.o.depthWeight=.59-.45*v.roof+.24*v.open-.62*ease(790,812,x);lens.o.farGain=.97-.38*v.open-.46*ease(790,812,x);
- fitShadow(lights,new T.Vector3(x,1,v.z-2));
- for(const z of zones)z.node.visible=Math.abs(x-z.x)<z.r;
- for(const o of folds){
-  const {time,pace,f,node,values,emit}=o;if(!f.group.visible)continue;
-  const age=(t-time)/pace,b=Math.max(0,age*120),i=Math.floor(b);
-  const p=i>=239?1:values[i]+(values[i+1]-values[i])*(b-i);
-  if(o.last!==p){f.reset(p);o.last=p}
-  for(const light of emit)light(1.55*smoothstep(.31,.67,age));
-  if(foley&&o.kind!=="city"&&t>=time&&t-dt<time)foley(o)
+ lens.focus.y+=v.lift+3.34*v.sky;lens.o.focusBand+=.33*v.sky;lens.o.depthWeight*=1-.86*v.sky;
+ lens.o.hazeAmount=.39-.23*v.air;lens.o.farGain*=1-.7*v.sky;
+ fitShadow(lights,new T.Vector3(x,1+v.lift,v.z-2));
+ if(!settled){settled=true;settle()}
+ camera.updateMatrixWorld();frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ for(const z of zones)z.node.visible=z.sphere?inPicture(z.sphere):Math.abs(x-z.x)<z.r+v.air*28;
+ for(const o of pieces){
+  if(foley&&o.kind!=='city'&&t>=o.up&&t-dt<o.up)foley(o);
+  const seen=inPicture(o.sphere);if(o.root)o.root.visible=seen;
+  if(!seen&&o.root)continue;
+  const p=standing(o,t);
+  if(o.last!==p){
+   o.last=p;o.apply(crease(leaf,p,o));o.follow?.follow?.(p);
+   if(o.glow){const q=smoothstep(.45,.96,p);for(const [m,k] of o.glow){m.visible=q>.02;m.scale.copy(k).multiplyScalar(Math.max(.01,q))}}
+  }
+  if(o.emit?.length){
+   const lit=1.55*smoothstep(.31,.67,(t-o.up)/o.pace)*(1-smoothstep(-.1,.3,t-o.down));
+   if(o.lit!==lit){o.lit=lit;for(const light of o.emit)light(lit)}
+  }
  }
  lightTime.value=clock;lightTravel.value=t;px.value=res.y;
  update?.(v);
- storm.step(dt,res.x,res.y,{wind:.29+.18*Math.sin(clock*.41),focus:camera.position.distanceTo(lens.focus),amount:1,night:.78,zoom:-.65});
+ storm.step(dt,res.x,res.y,{wind:.29+v.air*.54+.18*Math.sin(clock*.41),focus:camera.position.distanceTo(lens.focus),amount:1,night:.78,zoom:-.65});
  storm.uniforms.clock.value=clock*.68;storm.uniforms.travel.value=.29*clock-.43*Math.cos(clock*.41)+x*.21;
- temp.set(x+5.26*Math.cos(v.heading),1.96,v.z-5.26*Math.sin(v.heading));camera.updateMatrixWorld();temp.project(camera);storm.uniforms.warm.value.set(temp.x*.5+.5,temp.y*.5+.5);
+ temp.set(x+5.26*Math.cos(v.heading),1.96+v.lift,v.z-5.26*Math.sin(v.heading));camera.updateMatrixWorld();temp.project(camera);storm.uniforms.warm.value.set(temp.x*.5+.5,temp.y*.5+.5);
  lens.render(clock);
 }

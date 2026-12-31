@@ -1,4 +1,8 @@
+import {roosts} from './roost.js';
+import {carrier} from './carrier.js';
 import {hearth} from './hearth.js';
+import {magic,magicReady} from './magic.js';
+import {load,breath,upload} from './plush.js';
 import {neighbourhood} from './neighbourhood.js';
 import {warmGift,showGift,clearGift,drawGift,launchAt,openTime} from './gift.js';
 import {city} from './city.js';
@@ -15,7 +19,7 @@ import {$,present,prepare,pose,hide,magnified,closeZoom} from './postcards.js';
 const ink=$('#ink'),nav=$('nav'),time=$('#time'),again=$('#again'),banner=$('#banner'),stationName=$('#banner strong');
 const inspect=query.has('export'),reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let t=0,clock=0,state='opening',paused=false,leg=0,age=0,last=0,played=-1,done=false,drag=false,started=false;
-let onRoof,blocks,pen,engine,cross,fire,hideTimer=0,braking=false,armed=false;
+let quarter,friends,flight,onRoof,pen,engine,cross,fire,hideTimer=0,braking=false,armed=false;
 const shapes={pause:'M8 5v14M16 5v14',play:'M7 4L20 12L7 20Z',mute:'M3 9v6h4l5 4V5L7 9H3 M16 9q3 3 0 6 M19 5q6 7 0 14',silent:'M3 9v6h4l5 4V5L7 9H3 M16 9l6 6m-6 0l6-6',replay:'M4 11A8 8 0 1 1 6 18M4 4v7h7',close:'M5 5l14 14M19 5L5 19',reset:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5M9 12h6'};
 function icon(id,which,label){
  const el=$(id);el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+shapes[which]+'"/></svg>';
@@ -131,7 +135,8 @@ function update(dt){
 }
 function draw(dt,foley=true){
  let sound=foley&&state==='running'?audio.rustle:null;
- render(t,clock,dt,v=>{blocks(v,t);engine(v,clock,t,state==='running');onRoof(t,clock,engine);cross(t,clock,dt,sound);fire(state==='end'?age+.06:-1)},sound);
+ breath.value=clock;
+ render(t,clock,dt,v=>{quarter(v);engine(v,clock,t,state==='running');onRoof(t,clock,engine,v);flight(t,v);friends(v,t,clock);cross(t,clock,dt,sound);fire(state==='end'?age+.06:-1)},sound);
  if(state==='gift')drawGift(reduced?(age<1.17?.75:1.43):age);
  if(state==='unfold'&&!reduced)drawGift(launchAt+age);
  if(sound)audio.flush(t);
@@ -189,15 +194,18 @@ function frame(q){
  draw(1/60,false)
 }
 async function init(){
- await document.fonts.load('126px Berkshire');
- pen=lettering(ink);engine=train();blocks=city();landscape();landmarks();works();cross=river();fire=finale();neighbourhood();onRoof=hearth();
+ await Promise.all([document.fonts.load('126px Berkshire'),load(['./love.webp','./face.webp','./nap.webp']),magicReady()]);
+ pen=lettering(ink);engine=train();city();landscape();landmarks();works();cross=river();fire=finale();neighbourhood();quarter=magic();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();
  stage.tabIndex=0;stage.setAttribute('aria-label','Happy New Year 2027!');controls();
  if(inspect){window.frame=frame;frame(0);window.captureFrame=(q,quality)=>{
   frame(q);const c=document.createElement('canvas'),src=renderer.domElement;
   c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.drawImage(src,0,0);
   if(!started)g.drawImage(ink,c.width*.06,c.height*.11,c.width*.88,c.width*.88*ink.height/ink.width);
   return c.toDataURL('image/jpeg',quality||.95)
- }}else{draw(0,false);audio.cover();last=performance.now();requestAnimationFrame(tick)}
+ }}else{
+  // Meet every material once before the curtain, so nothing stutters on the way.
+  upload(renderer);for(const q of [9,16,40,64,100,150]){t=q;draw(0,false)}
+  t=0;draw(0,false);audio.cover();last=performance.now();requestAnimationFrame(tick)}
  window.__ready=true
 }
 init().catch(e=>{window.__err=String(e);console.error(e)})

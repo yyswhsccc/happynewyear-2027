@@ -1,5 +1,5 @@
 import {PaperSound,hashSeed,createFlapCollector,noiseGen} from '../lib/paper-sound.js';
-import {position,speed,passTimeForX,ease,bridge,rail,total,abscissa} from './route.js';
+import {airborne,position,speed,passTimeForX,ease,bridge,rail,total,abscissa} from './route.js';
 import {createPrng} from '../lib/lights.js';
 export const event=(kind,data={})=>dispatchEvent(new CustomEvent('journey',{detail:{kind,at:performance.now(),...data}}));
 const random=createPrng(2027);
@@ -134,8 +134,15 @@ const cues=[];
 for(let s=.11;s<total;s+=.62*Math.PI/2)cues.push([passTimeForX(abscissa(s)),'chuff']);
 for(let s=.44;s<total;s+=2.416)cues.push([passTimeForX(abscissa(s)),'joint']);
 for(const pair of [[9.55,'stir'],[10.89,'yawn'],[12.03,'fire'],[12.81,'embers'],[13.46,'flutter'],[15.3,'perch']])cues.push(pair);
+for(let j=0;j<18;j++)cues.push([58.17+1.24*j,'wing']);
+cues.push([60.98,'grip'],[61.66,'embers'],[78.54,'touch'],[79.36,'perch']);
 function magical(t,kind){
- if(kind==='stir'||kind==='yawn'){
+ if(kind==='wing'){
+  air(t,.52,.17,510,133,.56,.12,-.24);air(t+.11,.49,.09,1320,313,.48,.1,.31)
+ }else if(kind==='grip'||kind==='touch'){
+  const b=kind==='touch';partial(t,b?122:265,.31,.072,.05,null,.46);
+  air(t,.24,.17,890,170);air(t+.08,b?.73:.26,.13,1550,525,.73,.034,.22)
+ }else if(kind==='stir'||kind==='yawn'){
   const loud=kind==='yawn';
   air(t,loud?1.23:.56,.16,268,loud?924:495,2,.21,.23);
   if(loud){partial(t+.1,186,.95,.031,.24,null,1.83);partial(t+.34,286,.81,.014,.25,null,.69)}
@@ -153,12 +160,13 @@ function magical(t,kind){
 cues.sort((a,b)=>a[0]-b[0]);
 export function service(t,leg){
  if(!ctx)return;
- const v=speed(t);roll(v);
+ const v=speed(t);roll(v*(1-airborne(t)));
  const ts=ctx.getOutputTimestamp?.(),now=ctx.currentTime;
  const mapped=ts?.performanceTime?ts.contextTime+(performance.now()-ts.performanceTime)/1000:now;
  while(seq<cues.length&&cues[seq][0]<=Math.min(t+.105,leg.end)){
   const [s,type]=cues[seq++];if(s<t-.022||s<leg.start)continue;
   const at=Math.max(now+.002,Math.min(now+.115,mapped+s-t)),x=position(s);
+  if((type==='chuff'||type==='joint')&&airborne(s)>.06)continue;
   if(type!=='chuff'&&type!=='joint')magical(at,type);else if(type==='chuff')chuff(at,speed(s),seq);else clack(at,speed(s),x>bridge-1&&x<bridge+33)
  }
 }

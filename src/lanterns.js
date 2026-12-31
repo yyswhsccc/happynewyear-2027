@@ -1,7 +1,8 @@
 // Folded roofs and coloured terraces. Reuse one cut per design across the
 // skyline, with separate strings on the near gables and the pots.
-import {T,Cut,Garland,group,zone,scene,createPrng,snow} from './paper.js';
+import {T,Cut,Garland,group,piece,zone,scene,createPrng,snow} from './paper.js';
 import {rail} from './route.js';
+import {passing,liesToward} from './pageturn.js';
 
 const {sin,cos,PI}=Math;
 const amber='#ffb733',gold='#ffd985',ivory='#fff1bd',ink='#261d49';
@@ -129,11 +130,13 @@ function tenement(k){
  }
  return {mesh:c.seal(false),bulbs:l.b}
 }
+const corners=(x,z,yaw,a,b,k)=>[[a.x,a.z],[b.x,a.z],[b.x,b.z],[a.x,b.z]].map(([u,v])=>
+ [x+k*(u*cos(yaw)+v*sin(yaw)),z+k*(v*cos(yaw)-u*sin(yaw))]);
 // The smaller streets have fully lit back walls too, visible from above. Submit
 // them by district, with a single draw per building style and one for all bulbs.
 export function hillside(){
  const stock=Array.from({length:12},(_,i)=>tenement(i));
- const r=createPrng(7751),matrix=new T.Object3D(),v=new T.Vector3();
+ const r=createPrng(7751),matrix=new T.Object3D(),world=new T.Matrix4(),v=new T.Vector3();
  const lots=[],banks=new Map();
  function add(x,z,scale,yaw,k){
   if(Math.abs(z-rail(x).z)<6.1)return;
@@ -161,22 +164,36 @@ export function hillside(){
  for(let i=0;i<2;i++)avenue(235+i*2,388,x=>rail(x).z-45-i*6.58+1.36*sin(x*.184),1.02,i);
  // The bridge has no solid ground between abutments.
  for(const [id,list] of banks){
-  const p=zone(group(scene),id*42+21,89),l=new Garland(p);
+  const p=zone(group(scene),id*42+21,89),l=new Garland(p),hinged=[];
   for(let k=0;k<12;k++){
    const subset=list.filter(t=>t.k===k);
    if(!subset.length)continue;
-   const {mesh,bulbs}=stock[k],block=new T.InstancedMesh(mesh.geometry,mesh.material,subset.length);
+   const {mesh,bulbs}=stock[k],row=new T.InstancedMesh(mesh.geometry,mesh.material,subset.length);
+   mesh.geometry.computeBoundingBox();
+   const {min,max}=mesh.geometry.boundingBox;row.frustumCulled=false;
    subset.forEach(({x,z,scale,yaw},i)=>{
     matrix.position.set(x,-.2,z);matrix.rotation.y=yaw;matrix.scale.setScalar(scale);matrix.updateMatrix();
-    block.setMatrixAt(i,matrix.matrix);
-    for(const b of bulbs){
-     v.set(b.x,b.y,b.z).applyMatrix4(matrix.matrix);
-     l.dot(v.x,v.y,v.z,b.r*scale,b.c,b.delay)
-    }
+    const h=max.y*scale,e=(max.x-min.x)*scale/2,when=passing(x,z,e,{h,pts:corners(x,z,yaw,min,max,scale)});
+    const u=sin(yaw),v=cos(yaw),away=liesToward(x,z,h,e,[[-u,-v],[u,v]]),s=away[0]*u+away[1]*v>0?1:-1;
+    const first=l.b.length;
+    for(const b of bulbs)l.dot(b.x,b.y,b.z,b.r*scale,b.c,b.delay+Math.min(9000,when.up)+.7);
+    for(let j=first;j<l.b.length;j++)l.b[j].until=Math.min(9999,when.down);
+    const o=piece({kind:'city',pace:1.7,x,z,y:-.2,h,e,up:when.up,down:when.down,n:[0,s],hinge:0,
+     near:s>0?min.z:-max.z,far:s>0?max.z:-min.z,
+     box:[Math.min(x,x+away[0]*h)-e,Math.max(x,x+away[0]*h)+e,Math.min(z,z+away[1]*h)-1,Math.max(z,z+away[1]*h)+1]});
+    hinged.push([o,row,i,matrix.matrix.clone(),first,l.b.length])
    });
-   p.add(block)
+   p.add(row)
   }
-  l.seal()
+  const strings=l.seal(0),at=strings.geometry.attributes.position,upright=at.array.slice();
+  strings.frustumCulled=false;strings.material.uniforms.off.value=0;
+  for(const [o,row,i,base,from,to] of hinged)o.apply=m=>{
+   world.multiplyMatrices(base,m);row.setMatrixAt(i,world);row.instanceMatrix.needsUpdate=true;
+   for(let j=from;j<to;j++)at.setXYZ(j,...v.fromArray(upright,3*j).applyMatrix4(world));
+   at.needsUpdate=true
+  };
+  // Stand them once, so the district is measured where its houses really are.
+  world.identity();for(const [o] of hinged)o.apply(world.clone());
  }
  return lots.length
 }

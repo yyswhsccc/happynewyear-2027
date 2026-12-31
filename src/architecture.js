@@ -19,7 +19,7 @@ function fold(node,x,z,h,opts){
   anchor=[market+x,z];yaw=opts.yaw||0;sz=opts.kind==='town'&&x>21.41?2:1
  }
  const body=group();body.add(node);node.scale.set(sx,sy,sz);body.userData.follow=node.userData.follow;
- return hinge(body,...anchor,h*sy,{...opts,yaw,at:anchor[0]-(opts.kind==='civic'?27:opts.kind==='return'?36:31)})
+ return hinge(body,...anchor,h*sy,{stage:true,...opts,yaw})
 }
 function surface(w,h,ink,windows,cap){
  return P=>{
@@ -77,7 +77,7 @@ function rails(c,w,x,y,z,col=iron){
  }
 }
 // These pieces fold with the main wall. The back folds out of the left return.
-function shell(x,z,w,h,d,ink,windows,kind,trigger,paint){
+function shell(x,z,w,h,d,ink,windows,kind,paint){
  const wall=group(),c=new Cut(wall),l=new Garland(wall);
  const sides=[group(wall,-w/2,0,-.056),group(wall,w/2,0,-.056)];
  const roof=group(wall,0,h,-.061),back=group(sides[0],-d,0,0);
@@ -116,7 +116,7 @@ function shell(x,z,w,h,d,ink,windows,kind,trigger,paint){
   sides[0].rotation.y=-PI*(1-.5*k);sides[1].rotation.y=-sides[0].rotation.y;
   back.rotation.y=-PI/2*ease(.56,1,q);roof.rotation.x=-PI/2*ease(.39,.989,q);cap.rotation.x=-roof.rotation.x;
  };
- c.seal();const start=fold(wall,x,z,h+.66,{y:-.17,at:trigger,kind,pace:1.81});
+ c.seal();const start=fold(wall,x,z,h+.66,{y:-.17,kind,pace:1.81});
  l.seal(start);return {wall,start}
 }
 function bellRoof(c,l,cap){
@@ -167,7 +167,7 @@ function gable(c,l,w,h,ink,kind){
 export function square(){
  const startX=23.015,z=-8.932;
  shell(startX,z,3.052,7.16,3.063,'#9b3923',[[-.667,.39,.887,1.974,1,2,.71],[.667,.39,.887,1.974,1,2,.68],
- ...[2.814,5.035].flatMap(y=>[-1,0,1].map(i=>[i*.568,y,.499,1.818,1,1,(i===0?.54:.079)]))],'town',14.7,(c,l,wall,cap)=>{
+ ...[2.814,5.035].flatMap(y=>[-1,0,1].map(i=>[i*.568,y,.499,1.818,1,1,(i===0?.54:.079)]))],'town',(c,l,wall,cap)=>{
   bellRoof(c,l,cap);
   for(const y of [2.594,4.824,7.071])sill(c,0,y,.139,3.15);
   for(let y of [2.997,5.179])for(let s of [-1,1]){
@@ -192,7 +192,7 @@ export function square(){
    wds.push([u,2.18,wd,1.077,j===6,2,.56],[u,3.59,wd,1.064,j===6,2,n%3?.67:.14])
   }
   for(let a of [-1,1])wds.push([a*w*.218,.195,w*.353,1.57,false,2,.94]);
-  shell(x,az,w,h,3.11,ink,wds,'town',x-9.47,(c,l,wall,cap)=>{
+  shell(x,az,w,h,3.11,ink,wds,'town',(c,l,wall,cap)=>{
    gable(c,l,w,h,ink,shape);
    if(shape){
     const top=new Cut(cap);
@@ -221,7 +221,7 @@ export function square(){
  for(let j=0;j<4;j++){
   const ink=['#925341','#236267','#97342d','#c38853'][j],w=2.23;
   const wins=[-1,1].flatMap(k=>[[k*.46,.32,.74,1.42,true,2,.87],[k*.46,2.35,.63,1.21,false,2,.49],[k*.46,3.89,.63,.89,true,2,.78]]);
-  shell(0,-8.35+j*2.245,w,5.05,3.15,ink,wins,'return',0,(c,l)=>{
+  shell(0,-8.35+j*2.245,w,5.05,3.15,ink,wins,'return',(c,l)=>{
    gable(c,l,w,5.05,ink,j%2?'step':'dutch');sill(c,0,2,.14,w);
    c.block('#1a514f',0,1.92,.33,w,.12,.75,.32);l.row(-1,1,1.79,.71,12,.1,2)
   })
@@ -236,7 +236,7 @@ export function square(){
    const p=k*PI*2/9;
    m.die(color,tx,y,.224+j*.012,[[0,0],[-.253*a,a*.56],[0,a],[.25*a,a*.66]],.058,0,0,p)
   }m.disk(gold,tx,y,.394,.195*a,.062,11)
- }sill(m,0,4.089,.068,4.859);m.seal();fold(mural,21.407,-11.24,4.16,{at:10.58,yaw:-1.446,y:-.179,kind:'town'});
+ }sill(m,0,4.089,.068,4.859);m.seal();fold(mural,21.407,-11.24,4.16,{yaw:-1.446,y:-.179,kind:'town'});
  const plaza=group(),c=new Cut(plaza),l=new Garland(plaza);
  for(let j=0;j<5;j++){
   for(let k=0;k<14;k++){const a=j*3.446+k*.246,b=a+.246;
@@ -244,7 +244,7 @@ export function square(){
    c.line(iron,a-8.62,y(a),b-8.62,y(b),0,.028,.031);l.dot(a-8.62,y(a)-.061,.043,.053,'#ffcf73')
   }c.drum(iron,j*3.446-8.62,2.28,0,.046,4.56)
  }
- c.seal();l.seal(fold(plaza,31.659,-7.418,4.5,{at:21.88,pace:2.26,kind:'festoon'}))
+ c.seal();l.seal(fold(plaza,31.659,-7.418,4.5,{pace:2.26,kind:'festoon'}))
 }
 function butterdome(){
  const p=group(),body=group(p),c=new Cut(body),l=new Garland(body);
@@ -297,7 +297,7 @@ function butterdome(){
  c.seal();l.row(-4.977,4.977,.625,.292,28,0,1,.049,['#efbb2f','#fff0b7']);l.row(-1.849,5.115,1.313,1.284,22,.131,3);
  // The return follows a separate hinge under the front edge of the upper skin.
  p.userData.follow=u=>{body.position.z=d*(1-ease(.18,.92,u))*.26};
- l.seal(fold(p,94.1,-10.088,h,{at:81.43,y:-.188,pace:2.33,kind:'civic',yaw:.099}))
+ l.seal(fold(p,94.1,-10.088,h,{y:-.188,pace:2.33,kind:'civic',yaw:.099,name:'butterdome'}))
 }
 function bannerPost(x,z){
  const p=group(),c=new Cut(p),l=new Garland(p);
@@ -308,7 +308,7 @@ function bannerPost(x,z){
  c.die(gold,.536,3.75,.165,[[-.271,.291],[.271,.291],[.246,-.072],[0,-.361],[-.246,-.072]],.04);
  c.block(ivy,.536,3.859,.20,.423,.072,.031);c.block(ivy,.536,3.824,.20,.066,.342,.033);
  c.line(bone,.337,2.776,.544,3.285,.16,.097);c.line(bone,.742,2.776,.552,3.285,.16,.109);c.block(bone,.536,2.948,.167,.286,.069,.041);
- c.seal();l.dot(.521,4.33,.15,.072);l.seal(fold(p,x,z,4.7,{at:x-8.2,y:-.184,kind:'banner'}))
+ c.seal();l.dot(.521,4.33,.15,.072);l.seal(fold(p,x,z,4.7,{y:-.184,kind:'banner'}))
 }
 export function campus(){
  butterdome();
@@ -318,7 +318,7 @@ export function campus(){
    const tx=(i-1.5)*.884;
    wins.push([tx,.592,.526,1.362,0,2,.18],[tx,2.513,.594,1.907,0,2,.674],[tx,4.947,.594,1.126,0,2,i%2?.56:0])
   }
-  shell(x+s*5.161,z-1.299,4.423,6.382,4.187,brick,wins,'civic',x+s*5.16-10.49,(c,l,wall,cap)=>{
+  shell(x+s*5.161,z-1.299,4.423,6.382,4.187,brick,wins,'civic',(c,l,wall,cap)=>{
    for(let y of [2.15,4.716,6.156])sill(c,0,y,.144,4.397);
    for(let i=-6;i<=6;i++)c.block(carve,i*.328,5.921,.183,.128,.298,.192);
    const b=new Cut(cap);b.block(brick,s*1.254,.7,0,.642,1.456,1.21);
@@ -332,7 +332,7 @@ export function campus(){
   wins.push([u,3.24,.856,1.964,0,3,.484],[u,5.548,.872,.702,0,3,.241]);
   if(i)wins.push([u,.666,.816,1.522,0,2,.75])
  }
- shell(x,z,5.966,h,4.489,brick,wins,'civic',x-10.78,(c,l,wall,cap)=>{
+ shell(x,z,5.966,h,4.489,brick,wins,'civic',(c,l,wall,cap)=>{
   // Old Arts has one centre portal, monumental paired columns and a high glazed lunette.
   for(let i=0;i<10;i++){
    c.block(i%2?bone:carve,0,.078+i*.096,2.643-i*.182,4.273,.156,.931);

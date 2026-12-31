@@ -72,13 +72,12 @@ function pineVariant(k){
  };
  return {pts,art,materials:print(null,pts,art,0,0,0,{pxPerUnit:65}).material}
 }
-export function pine(x,z,h,lit=false,base=-.19,fixed=false){
+export function pine(x,z,h,lit=false,base=-.19){
  const k=rand.int(0,4);const {pts,materials}=samples[k]??=pineVariant(k);
  const node=crossCard(pts,{paper,materials,thickness:.048,edgeWidth:.03}),trunk=group(),yaw=rand.range(-.55,-.15);
  trunk.add(node);node.scale.setScalar(h/4.54);trunk.userData.follow=node.userData.follow;
- let at=fixed||x<9?-1:x-(z<-9?21:16);
  if(inGarden(x,z))trunk.visible=false;
- const start=fold(trunk,x,z,h,{y:base,yaw,at,kind:'fir',pace:1.34});
+ const start=fold(trunk,x,z,h,{y:base,yaw,kind:'fir',pace:1.34});
  if(lit){
   const l=new Garland(node),len=lit===2?104:55;
   for(let i=0;i<len;i++){
@@ -101,7 +100,7 @@ function lamp(x,z){
  l.dot(0,2.851,.245,.17,'#ffbc4a');l.dot(0,2.928,.249,.128,'#ffc84e');
  const sw=spill(p,0,2.831,.25,2.36,2.65,.79);
  p.userData.follow=u=>sw.material.opacity=.68*ease(.56,1,u);
- let at=fold(p,x,z,3.56,{y:-.166,at:x-16,kind:'lamp'});l.seal(at);
+ let at=fold(p,x,z,3.56,{y:-.166,kind:'lamp'});l.seal(at);
  const glow=spill(scene,x,-.162,z,4.14,4,.32,'#ff9049',true);
  p.userData.follow=u=>{glow.material.opacity=.5*ease(.86,1,u);sw.material.opacity=.73*ease(.72,1,u)}
 }
@@ -174,7 +173,7 @@ function valley(){
     if(j%8===0)a.block('#46618a',k,.45,s,.5,1.17,.42)
    }
   }
-  a.seal();l.seal(fold(p,x,bend(x)-5,7,{at:x-24,yaw:1.21,y:-.195,kind:'arch'}))
+  a.seal();l.seal(fold(p,x,bend(x)-5,7,{yaw:1.21,y:-.195,kind:'arch'}))
  }
  c.seal(false)
 }
@@ -206,8 +205,8 @@ function treeLine(){
 }
 export function landscape(){
  ground();valley();treeLine();
- for(let i=-19;i<20;i+=rand.range(1.4,3.3))pine(i,-rand.range(12,17),rand.range(3.7,7.7),rand()>.64,-.17,i<15);
- for(let [x,z,h] of [[-9.7,-6,7.5],[-8.04,-5.33,5.61],[-6.97,-3.95,3.29],[-3.8,-11.5,4.6],[2.5,-9.4,3.7],[5.9,-7.7,4.7],[7.66,-5,5.24],[9.44,-7.53,6.8],[13.8,-4,4.2],[19.2,-6,6.2]])pine(x,z,h,true,-.16,x<10);
+ for(let i=-19;i<20;i+=rand.range(1.4,3.3))pine(i,-rand.range(12,17),rand.range(3.7,7.7),rand()>.64,-.17);
+ for(let [x,z,h] of [[-9.7,-6,7.5],[-8.04,-5.33,5.61],[-6.97,-3.95,3.29],[-3.8,-11.5,4.6],[2.5,-9.4,3.7],[5.9,-7.7,4.7],[7.66,-5,5.24],[9.44,-7.53,6.8],[13.8,-4,4.2],[19.2,-6,6.2]])pine(x,z,h,true,-.16);
  for(const [e,n] of [[199,350],[227,351],[368,359],[431,393],[478,482],[496,530],[518,569],[412,681],[437,677],[473,623],[608,564],[637,570],[648,620],[643,699],[679,789],[686,810],[738,791],[818,856],[857,872]])pine(...ua(e,n),rand.range(2.6,5.4),true);
  for(const [e,n] of [[7511,4742],[7550,4750],[7535,4778],[7713,4782],[7668,4789],[7888,4580],[8180,4480],[8230,4485]])pine(...gb(e,n),rand.range(2.2,4.7),true);
  for(const [e,n] of [[63,3490],[99,3470],[114,3491],[112,3457],[218,3512],[225,3486],[265,3459]])pine(...sq(e,n),rand.range(2.83,5.1),true);
@@ -233,7 +232,7 @@ export function landscape(){
  // A nearer belt of evergreens breaks up the fields at the campus edge.
  for(const [x,z] of [[17,-6],[22,-8],[26,-11],[31,-8],[34,-6],[42,-11],[50,-5],[56,-4],[67,-3],[99,-11],[106,-14],[125,-12],[135,-10],[698,-43],[709,-40],[734,-32],[749,-35]]){
   const edge=zone(group(scene,x,-.19,z),x,64);drift(edge,0,0,-2.35,11.7,rand.range(1.1,2.7));
-  for(const offset of [-1.22,1.17])pine(x+offset,z+rand.range(-1,1),rand.range(2.64,5.87),rand()>.86,-.19,true)
+  for(const offset of [-1.22,1.17])pine(x+offset,z+rand.range(-1,1),rand.range(2.64,5.87),rand()>.86,-.19)
  }
  for(let i of [-6.98,6.92,11,18,39,66,82,93,111,136,151,172,202,227,244,268,287,308,328,351,380,402,418,465,478,515,533,579,598,611,630,657,682,698,714,729,740,755,770,782,794,804,820]){
   const {z,yaw}=rail(i);lamp(i-2.66*sin(yaw),z-2.66*cos(yaw))
