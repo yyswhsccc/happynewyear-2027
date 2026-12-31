@@ -70,7 +70,7 @@ let a=0,s=0;
 export const legs=visits.map(({x},i)=>{
  const duration=durations[i];
  // The outfall now has a full stop. Slow into the tanks and the square.
- const dips=[[],[],[{at:.165,width:.052,amount:.23},{at:.9,width:.053,amount:.42}],[]][i];
+ const dips=[[{at:.338,width:.077,amount:.706}],[],[{at:.165,width:.052,amount:.23},{at:.9,width:.053,amount:.42}],[]][i];
  const curve=glideSchedule({duration,fps:240,holdStart:.65,easeIn:3.4,easeOut:4.8,holdEnd:0,dips});
  const l={start:a,end:a+duration,from:s,to:mileage(x),curve};a+=duration;s=l.to;return l
 });
@@ -112,12 +112,14 @@ export function view(t){
  const travel=distance(t),{x,z,yaw:heading}=onLine(travel);
  let j=1;while(j<shots.length-1&&shots[j][0]<x)j++;
  const a=shots[j-1],b=shots[j],u=ease(a[0],b[0],x);
- const [,angle,pitchDeg,dist,y,depth,lead]=a.map((v,k)=>v+(b[k]-v)*u);
+ let [,angle,pitchDeg,dist,y,depth,lead]=a.map((v,k)=>v+(b[k]-v)*u);
+ const roof=ease(28,45,x)-ease(61,74,x);
+ y+=2.66*roof;depth-=.7*roof;lead+=(54-x)*.24*roof;dist-=.65*roof;
  const behind=onLine(travel-6.6),ahead=onLine(travel+6.6);
  const chord=Math.atan2(behind.z-ahead.z,ahead.x-behind.x);
  const boom=dist,yaw=angle*rad+(chord-angle*rad)*.63*ease(9,16,pitchDeg),p=rad*pitchDeg,si=Math.sin(yaw),co=Math.cos(yaw);
  const target=[x+si*depth+co*lead,y,z+co*depth-si*lead];
  const pos=[target[0]+boom*Math.cos(p)*si,y+boom*Math.sin(p),target[2]+boom*Math.cos(p)*co];
  const stop=Math.max(...visits.slice(0,3).map(v=>1-ease(0,14,Math.abs(x-v.x))));
- return {x,z,heading,travel,target,pos,dist:boom,pitchDeg,yaw,open:ease(.5,5.8,t),stop,quad:ease(135,152,x)-ease(168,182,x),delta:waterMix(x)}
+ return {x,z,heading,roof,travel,target,pos,dist:boom,pitchDeg,yaw,open:ease(.5,5.8,t),stop,quad:ease(135,152,x)-ease(168,182,x),delta:waterMix(x)}
 }

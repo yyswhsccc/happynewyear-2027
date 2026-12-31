@@ -287,7 +287,7 @@ export function train(){
  const lamp=new T.PointLight('#ffaf44',3.7,4.7);put(p,lamp,5.59,2.17,.667);
  for(const x of [-3,.8,4.4])spill(x<0?coach:p,x,-.137,1,5,3.19,.41,'#ff8c2c',true);
  const smoke=plume(p,stack,3.775,0,1.025);
- return (v,clock,t,running)=>{
+ const run=(v,clock,t,running)=>{
   // Each chassis follows the chord between its two outer axles.
   for(const [body,lo,hi] of [[coach,-4.88,-1.18],[loco,.49,4.55]]){
    const a=onLine(v.travel+lo),b=onLine(v.travel+hi),yaw=Math.atan2(a.z-b.z,b.x-a.x),mid=(hi+lo)*.5;
@@ -309,4 +309,5 @@ export function train(){
   const burst=t>=0&&running?Math.max(...legs.map(o=>Math.exp(-(((t-o.start-.56)/.48)**2)))):0;
   shine.material.opacity=.69+.055*sin(clock*3);smoke(clock,speed(t),burst,4.811*v.quad)
  }
+ return Object.assign(run,{coach,loco})
 }

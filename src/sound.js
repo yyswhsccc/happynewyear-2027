@@ -133,6 +133,23 @@ function clack(t,v,bridge){
 const cues=[];
 for(let s=.11;s<total;s+=.62*Math.PI/2)cues.push([passTimeForX(abscissa(s)),'chuff']);
 for(let s=.44;s<total;s+=2.416)cues.push([passTimeForX(abscissa(s)),'joint']);
+for(const pair of [[9.55,'stir'],[10.89,'yawn'],[12.03,'fire'],[12.81,'embers'],[13.46,'flutter'],[15.3,'perch']])cues.push(pair);
+function magical(t,kind){
+ if(kind==='stir'||kind==='yawn'){
+  const loud=kind==='yawn';
+  air(t,loud?1.23:.56,.16,268,loud?924:495,2,.21,.23);
+  if(loud){partial(t+.1,186,.95,.031,.24,null,1.83);partial(t+.34,286,.81,.014,.25,null,.69)}
+ }else if(kind==='fire'){
+  air(t,1.32,.5,256,1469,.72,.19,.22);air(t+.21,1.12,.22,2700,1000,.94,.17,.4);
+  for(let j=0;j<14;j++)air(t+.073*j,.15,.06,1456+j*74,808,1,.005,.36)
+ }else if(kind==='embers'||kind==='perch'){
+  const n=kind==='embers'?14:3;
+  for(let j=0;j<n;j++)partial(t+.047*j,1177+random()*1850,.42,.009,random()-.51,null,1.17)
+ }else if(kind==='flutter'){
+  for(let j=0;j<15;j++)air(t+.077*j,.106,.04,1544,694,.89,.018,.5-j*.061)
+ }
+ event('effect',{effect:kind,atAudio:t})
+}
 cues.sort((a,b)=>a[0]-b[0]);
 export function service(t,leg){
  if(!ctx)return;
@@ -142,7 +159,7 @@ export function service(t,leg){
  while(seq<cues.length&&cues[seq][0]<=Math.min(t+.105,leg.end)){
   const [s,type]=cues[seq++];if(s<t-.022||s<leg.start)continue;
   const at=Math.max(now+.002,Math.min(now+.115,mapped+s-t)),x=position(s);
-  if(type==='chuff')chuff(at,speed(s),seq);else clack(at,speed(s),x>bridge-1&&x<bridge+33)
+  if(type!=='chuff'&&type!=='joint')magical(at,type);else if(type==='chuff')chuff(at,speed(s),seq);else clack(at,speed(s),x>bridge-1&&x<bridge+33)
  }
 }
 export function brake(){

@@ -145,7 +145,7 @@ export function fold(node,x,z,h,{at=x-9,delay=0,yaw=0,y=.035,pace=1.5,kind='pape
 export function render(t,clock,dt,update,foley){
  const v=view(t),x=v.x;
  camera.position.set(...v.pos);camera.lookAt(...v.target);
- lens.focus.set(...v.target);lens.focus.y=1.77+v.stop*1.45;lens.o.focusBand=.31+.09*v.open+.084*v.stop;lens.o.depthWeight=.59+.24*v.open-.62*ease(790,812,x);lens.o.farGain=.97-.38*v.open-.46*ease(790,812,x);
+ lens.focus.set(...v.target);lens.focus.y=1.77+v.stop*1.45+4.64*v.roof;lens.o.focusBand=.31+.09*v.open+.084*v.stop+.383*v.roof;lens.o.depthWeight=.59-.45*v.roof+.24*v.open-.62*ease(790,812,x);lens.o.farGain=.97-.38*v.open-.46*ease(790,812,x);
  fitShadow(lights,new T.Vector3(x,1,v.z-2));
  for(const z of zones)z.node.visible=Math.abs(x-z.x)<z.r;
  for(const o of folds){
