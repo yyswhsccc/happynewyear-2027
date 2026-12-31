@@ -1,9 +1,9 @@
 import {square,campus} from './architecture.js';
-import {T,PI,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,P2,fold,zone,createPrng} from './paper.js';
+import {T,PI,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,P2,fold,zone,inDistrict,createPrng} from './paper.js';
 import {boxFold} from '../lib/paperkit-3d.js';
 import {bank,wreath,plume} from './express.js';
 import {pine,grass,drift} from './winter.js';
-import {ease} from './route.js';
+import {ease,gb,fallX,fallZ,rail,lastX,passTimeForX} from './route.js';
 const stone='#e1be8d',copper='#397678',brick='#9b4231',trim='#f7d2a3',wine='#702437';
 const {sin,cos}=Math;
 function facade(w,h,ink,cols,rows,style='town'){
@@ -202,23 +202,26 @@ function greenhouse(){
  }
 }
 function cottages(){
- for(let [x,z,w,ink] of [[13.5,-8,4.4,'#9a3638'],[17.5,-7.43,3.51,'#397274'],[117.4,-8.71,4.6,'#995030'],[138.34,-8.33,4.936,'#786491'],[143.21,-8.51,3.82,'#b55b41'],[183,-7.1,4.62,'#763644'],[193.81,-7.083,3.666,'#965132']]){
+ for(let [x,z,w,ink] of [[582,-8,4.4,'#9a3638'],[588,-7.43,3.51,'#397274'],[598,-8.71,4.6,'#995030'],[607,-8.33,4.936,'#786491'],[613,-8.51,3.82,'#b55b41'],[779,-7.1,4.62,'#763644'],[786,-7.083,3.666,'#965132']]){
   const h=2.81+rand()*.44;
   const home=boxFold({w,d:2.85,wallH:h,roofH:1.64,paper,edgeWidth:.037,paints:{front:facade(w,h,ink,4,2,'home'),gable:P=>{P.fill(ink);P.layer(g=>g.fillRect(.661,.553,1.04,1.52),trim);P.glow(g=>g.fillRect(.8,.672,.781,1.268))},roof:P=>{P.gradient(blue,snow);for(let i=0;i<8;i++){P.g.fillStyle='#e2edff84';P.g.fillRect(-w*.6,i*.29,w*1.2,.038)}}}});
   let l=new Garland(home);l.row(-w/2,w/2,h-.176,.289,18,.194,3);
-  l.seal(fold(home,x,z,h+1.64,{at:x-8.37,y:-.168,pace:1.91}))
+  l.seal(fold(home,x,z+rail(x).z,h+1.64,{at:x-8.37,y:-.168,pace:1.91}))
  }
 }
 export function landmarks(){
- cottages();square();classic(47.975,false);campus();greenhouse();
- pine(187.47,-6.7,8.685,2);pine(191.073,-5.664,3.467,true);
+ cottages();square();campus();
+ inDistrict(295-127,rail(295).z,greenhouse);
+ inDistrict(238-48,rail(238).z-27.3,()=>classic(47.975,false));
+ pine(lastX-7.6,-4.9,7.97,2);pine(lastX-10.1,-5.3,3.5,true);
 }
 
 export function works(){
- // West solids treatment, red-brick service buildings, odour control and east basin banks.
- for(let j=0;j<4;j++){
-  let x=149.41+3.62*j;
-  const p=group(),c=new Cut(p),l=new Garland(p),h=3.62+[0,.43,.45,.04][j],r=1.69;
+ const centres=[[7681,4716],[7718,4713],[7681,4671],[7719,4670],[7771,4663],[7807,4660],[7773,4699],[7810,4697],[7742,4731],[7764,4731],[7786,4731],[7807,4731]];
+ for(const [j,point] of centres.entries()){
+  const [x,z]=gb(...point),body=group(),p=group(body);
+  p.scale.set(j<8?1.39:.83,j<8?.81:.61,j<8?1.39:.83);
+  const c=new Cut(p),l=new Garland(p),h=3.62+[0,.43,.45,.04][j%4],r=1.69;
   c.drum('#c8b59b',0,h/2,0,r,h);
   for(let i=0;i<32;i++){
    let a=i*PI/16;
@@ -240,47 +243,27 @@ export function works(){
   for(let k of [-1,1])c.block(dark,k*.153,h*.5,r+.063,.044,h+.87,.045);
   for(let i=0;i<h*4+1;i++)c.block('#e0b65f',0,.18+i*.25,r+.095,.354,.035,.042);
   c.block('#784235',0,.49,r+.162,.59,.907,.166);
-  c.seal();l.seal(fold(p,x,-7.62,h+1.24,{at:x-11.23,y:-.201,kind:'tank'}))
+  c.seal();l.seal(fold(body,x,z,h+1.24,{at:x-32.23,y:-.201,kind:'tank'}))
  }
- const long=net(155.19,-10.637,13.63,3.667,'#ad573b',13,2,'works',0,2.014);
- const {front}=net(162.86,-9.65,3.94,4.087,'#9f4d3a',5,2,'works',0,2.585);
- const b=new Cut(front);
- for(let j=0;j<3;j++){
-  let x=-1.21+j*1.21;
-  b.drum('#38758a',x,2.094,.729,.472,4.214);
-  b.drum('#5895ab',x,4.498,.729,.47,.659,.26);
-  b.drum('#a4bed3',x,5.508,.729,.249,1.631);
-  for(let y of [.352,2.855,4.135,6.325])b.drum(y>5?snow:gold,x,y,.729,y>5?.304:.506,.127);
-  b.drum('#a6b8c9',x,2.845,1.367,.151,.956,.151,PI/2);
- }
- b.drum('#798eab',0,2.815,1.802,.177,3.737,.177,0,PI/2);b.seal();
- net(170.91,-10.21,11.518,3.13,'#b77051',14,2,'works',0,2.745);
- for(let i=0;i<6;i++){
-  const p=group(),c=new Cut(p),l=new Garland(p);
-  c.block('#6e7381',0,.703,0,2.226,1.433,6.423);
-  c.block('#15354b',0,1.429,0,2.191,.059,6.31);
-  for(let j of [-1,1]){
-   c.block(snow,j*1.054,1.49,0,.146,.197,6.414);
-   c.block(snow,0,1.49,j*3.13,2.243,.196,.15);
-   c.block(gold,0,1.951,j*3.13,2.142,.057,.05);
-   c.block(gold,j*1.054,1.951,0,.053,.053,6.32);
-   for(let a=-2;a<=2;a++)c.block(brass,a*.531,1.747,j*3.132,.046,.464,.042);
-   for(let a=-5;a<=5;a++)c.block(brass,j*1.052,1.739,a*.604,.042,.422,.04)
+ // Clarifier and aeration galleries flanking the plant service lane.
+ for(const [a,b] of [[-158,-14],[16,146]])for(const [m,n,count] of [[-69,-34,2],[-188,-102,5]]){
+  const x=fallX+(a+b)*.078,z=fallZ+(m+n)*.078,w=(b-a)*.156,d=(n-m)*.156;
+  const p=zone(group(scene,x,0,z),x,42),c=new Cut(p),l=new Garland(p);
+  c.block('#828499',0,-.066,0,w,.36,d);
+  for(let j=0;j<count;j++){
+   const Z=d*((j+.5)/count-.5);
+   c.block('#243e56',0,.142,Z,w-.3,.076,d/count-.19);
+   c.block(j%2?'#1a696c':'#265673',0,.19,Z,w-.44,.027,d/count-.35);
+   for(let k=0;k<10;k++){
+    const X=w*((k+.5)/10-.5);
+    c.block(snow,X,.28,Z,.083,.14,d/count-.11);
+    c.block('#e09d45',X,.37,Z,.035,.069,d/count);
+    l.dot(X,.445,Z,.065)
+   }
+   c.block(snow,0,.215,Z+d/count*.5,w,.15,.15)
   }
-  for(let z of [-1.838,0,1.876]){
-   c.block('#8295af',0,1.59,z,2.24,.119,.351);c.block(brass,.103,1.787,z,.391,.327,.32);
-   c.block(snow,.103,1.985,z,.446,.11,.357)
-  }
-  c.block('#b3bccb',0,1.047,3.265,2.283,.201,.252);
-  c.seal();l.row(-1.064,1.064,1.99,3.263,7);
-  l.seal(fold(p,165.98+i*2.244,-6.535,2.23,{at:149+i*2.244,y:-.19,kind:'pool'}))
+  for(const s of [-1,1])c.block('#77574b',s*(w/2-.25),.41,0,.44,.9,d+.41);
+  c.seal();l.seal(passTimeForX(x-22))
  }
- const pipeline=group(),c=new Cut(pipeline),l=new Garland(pipeline);
- for(let j=0;j<3;j++)c.drum(['#9caccb','#a47342','#5b829d'][j],0,.726+j*.264,0,.104,16.28,.104,0,PI/2,12);
- for(let i=-7;i<8;i++){
-  c.block('#6b4344',i,.791,0,.096,1.582,.411);c.block(snow,i,1.616,0,.161,.07,.473);
-  l.dot(i,1.612,.268,.061)
- }
- c.seal();l.seal(fold(pipeline,155.858,-4.546,1.78,{at:139.65,y:-.18,kind:'pipes'}));
- for(let i=0;i<7;i++)pine(149.52+i*4.043,-3.82,1.27+rand()*1.356,false)
+ net(fallX,fallZ-4.17,3.8,2.24,'#ba6a4b',5,2,'works',0,3.3,{at:fallX-22});
 }

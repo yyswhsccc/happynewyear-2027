@@ -2,37 +2,62 @@ import {P2,stage} from './paper.js';
 import {ease} from './route.js';
 import {event} from './sound.js';
 export const $=s=>document.querySelector(s);
-const mail=$('#mail'),stock=$('#stock'),photo=$('#stock img'),viewer=$('#zoom'),large=$('#zoom img');
+const mail=$('#mail'),stock=$('#stock'),viewer=$('#zoom'),large=$('#zoom img');
 const images=new Map();
 const paper=P2.paperSheet({size:512,seed:4751,color:'#fffdf5',fibres:.68,mottle:.024,grain:.044,tooth:.04});
-stock.style.backgroundImage='url('+paper.toDataURL('image/jpeg',.92)+')';
+stock.style.setProperty('--paper','url('+paper.toDataURL('image/jpeg',.92)+')');
 export function prepare(key){
  if(!key||images.has(key))return;
  const im=new Image();im.decoding='async';im.src='./photos/'+key+'.jpg';images.set(key,im)
 }
-export async function ready(key){
- if(!key)return;
- prepare(key);
- const im=images.get(key);try{await im.decode()}catch{if(!im.naturalWidth){images.delete(key);throw Error('Photograph unavailable')}}
-}
-export function present(key){
- const im=images.get(key),ratio=im?im.naturalWidth/im.naturalHeight:4/3;
- const h=Math.min(68.4,91.2/ratio);
- stock.style.width=(h*ratio)+'cqw';stock.style.height=h+'cqw';
- stock.classList.toggle('empty',!im);photo.hidden=!im;
- if(im){photo.src=im.src;photo.alt=({street:'Snowy street at blue hour',gables:'A tower and lit gables',balcony:'Christmas lights on a balcony',river:'A winter river and golden reeds'})[key]}
- else photo.removeAttribute('src');
+const captions={street:'Snowy street at blue hour',gables:'A tower and lit gables',balcony:'Christmas lights on a balcony',river:'A winter river and golden reeds'};
+let prints=[],photo,origin;
+export function present(keys){
+ stock.replaceChildren();
+ prints=keys.map((key,i)=>{
+  const single=keys.length===1,portrait=key==='river'||key==='balcony';
+  const w=single?(portrait?30:51):(portrait?25.6:38.6);
+  const h=(w-2)*(portrait?4/3:3/4)+3.6;
+  const sheet=document.createElement('button'),img=key?document.createElement('img'):document.createElement('span');
+  sheet.className='print';sheet.style.width=w+'cqw';sheet.style.height=h+'cqw';sheet.disabled=true;
+  if(key){
+   prepare(key);img.src=images.get(key).src;img.alt=captions[key];img.draggable=false;
+   img.onerror=()=>{images.delete(key);sheet.setAttribute('aria-label','Retry photograph');sheet.onclick=()=>{prepare(key);img.src=images.get(key).src;sheet.onclick=select}};
+   function select(){if(!img.naturalWidth||magnified())return;photo=img;event('select',{key});openZoom()}
+   sheet.onclick=select
+  }else{
+   img.className='blank';sheet.setAttribute('aria-label','Blank postcard')
+  }
+  sheet.append(img);stock.append(sheet);
+  return {sheet,key,index:i,offset:i-(keys.length-1)*.5}
+ });
  mail.hidden=false;stage.classList.add('reading');pose(0)
 }
 export function pose(q,closing=false){
  const f=ease(0,1,q),k=closing?f:1-f;
- const flutter=closing?0:Math.sin(q*3*Math.PI)*Math.sin(q*Math.PI)*3;
- stock.style.transform='translate3d('+(k*(closing?-7:5))+'cqw,'+(k*30)+'cqw,'+(-k*100)+'cqw) rotateZ('+(k*(closing?-12:8)+flutter)+'deg) rotateY('+(k*(closing?-67:74))+'deg) rotateX('+(k*64-flutter)+'deg) scale('+(1-.95*k)+')';
- mail.style.opacity=Math.min(1,(1-k)*8);$('#skip').hidden=q<1||closing
+ for(const {sheet,key,offset:i,index} of prints){
+  const fan=closing?1-f:ease(index*.095,.81+index*.09,q);
+  const lift=closing?f:1-ease(0,.71,q);
+  const dx=(prints.length>1?-1.1:0)+i*18.7*fan+lift*(closing?50:-3);
+  const dy=(prints.length>1?Math.abs(i)*4.3-1.1:0)*fan+lift*(closing?4:22);
+  const angle=(prints.length>1?i*14.5:-3)*fan+lift*(closing?15:-8);
+  sheet.style.transform='translate(-50%,-50%) translate3d('+dx+'cqw,'+dy+'cqw,'+(-lift*40)+'cqw) rotateZ('+angle+'deg) rotateX('+lift*55+'deg) scale('+(1-lift*.48)+')';
+  sheet.disabled=!key||q<1||closing
+ }
+ mail.style.opacity=Math.min(1,(1-k)*5);$('#skip').hidden=q<.65||closing
 }
 export function hide(){
- mail.hidden=true;stage.classList.remove('reading');closeZoom()
+ origin=null;mail.hidden=true;stage.classList.remove('reading');closeZoom()
 }
+mail.addEventListener('pointerdown',e=>{
+ if(e.isPrimary&&e.button===0)origin=[e.clientX,e.clientY,e.pointerId]
+});
+addEventListener('pointercancel',()=>origin=null);
+addEventListener('pointerup',e=>{
+ if(!origin||origin[2]!==e.pointerId)return;
+ const dx=e.clientX-origin[0],dy=e.clientY-origin[1];origin=null;
+ if(!mail.hidden&&!magnified()&&dx>Math.max(32,stage.clientWidth*.09)&&dx>Math.abs(dy)*1.5)$('#skip').click()
+});
 let x=0,y=0,k=1;
 const pointers=new Map();
 export const magnified=()=>!viewer.hidden;
@@ -50,13 +75,13 @@ function zoomAt(f,a,b){
 }
 export function closeZoom(){
  if(!magnified())return;
- pointers.clear();viewer.hidden=true;large.removeAttribute('src');event('zoom-close')
+ pointers.clear();viewer.hidden=true;large.removeAttribute('src');if(!mail.hidden)photo?.parentNode?.focus({preventScroll:true});event('zoom-close')
 }
 export function openZoom(){
- if(photo.hidden||mail.hidden||$('#skip').hidden)return;
- large.src=photo.src;large.alt=photo.alt;viewer.hidden=false;reset();event('zoom-open')
+ if(!photo||photo.parentNode.disabled||mail.hidden||$('#skip').hidden)return;
+ large.src=photo.src;large.alt=photo.alt;viewer.hidden=false;$('#exit').focus({preventScroll:true});reset();event('zoom-open')
 }
-photo.onclick=openZoom;
+
 $('#reset').onclick=reset;$('#exit').onclick=closeZoom;
 addEventListener('resize',()=>{if(magnified())transform()});
 viewer.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0023),e.clientX,e.clientY)},{passive:false});

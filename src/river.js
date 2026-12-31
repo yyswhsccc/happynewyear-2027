@@ -1,18 +1,18 @@
-import {T,PI,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,fold,zone,createPrng} from './paper.js';
+import {T,PI,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,fold,zone,createPrng,inDistrict} from './paper.js';
 import {bank,wreath,plume} from './express.js';
 import {pine,grass,drift,track} from './winter.js';
-import {passTimeForX,ease} from './route.js';
+import {passTimeForX,ease,bridge,brook,fallX,fallZ,position} from './route.js';
 const {sin,cos}=Math;
 const waterClock={value:0},spans=[],ducks=[],ripples=[];
 function water(x,y,z,w,d){
- const mat=new T.ShaderMaterial({uniforms:{clock:waterClock,fiber:{value:paper.map},modelX:{value:x}},
+ const mat=new T.ShaderMaterial({uniforms:{clock:waterClock,fiber:{value:paper.map},modelX:{value:x},origin:{value:new T.Vector2(...(x<100?[bridge-58,brook]:[fallX-162,fallZ]))}},
  vertexShader:`varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
  fragmentShader:`
- varying vec3 wp;uniform float clock,modelX;uniform sampler2D fiber;
+ varying vec3 wp;uniform vec2 origin;uniform float clock,modelX;uniform sampler2D fiber;
  float hash(vec2 p){return fract(sin(dot(p,vec2(43.807,24.661)))*4593.158);}
  float noise(vec2 p){vec2 u=fract(p);u=u*u*(3.-2.*u);p=floor(p);
  return mix(mix(hash(p),hash(p+vec2(1,0)),u.x),mix(hash(p+vec2(0,1)),hash(p+1.),u.x),u.y);}
- void main(){vec2 p=wp.xz;
+ void main(){vec2 p=wp.xz-origin;
  float f=noise(vec2(p.x*1.6,p.y*13.+clock*.9)+sin(p.y+clock*.47));
  float g=noise(vec2(p.x*3.+clock*.4,p.y*21.+clock*.92));
  float n=noise(p*.56+vec2(clock*.11,clock*.37));
@@ -21,12 +21,12 @@ function water(x,y,z,w,d){
  // Intersect the reflected view ray with the truss lamps and distant city.
  vec3 R=normalize(wp-cameraPosition);R.y=abs(R.y);
  vec2 dist=vec2(f-.5,g-.5)*vec2(.52,1.38);vec3 a=wp+R*(.18-wp.y)/R.y;
- float edge=abs(a.z-1.22+dist.y);
+ float edge=abs(a.z-origin.y-1.22+dist.y);
  float beams=pow(max(0.,cos(7.854*(a.x+dist.x))),4.);
  if(modelX<100.){
   c+=vec3(1.,.37,.07)*(.15+beams)*exp(-edge*.64)*(.095+g*.488);
   vec3 b=wp+R*(2.6-wp.y)/R.y;
-  c+=vec3(.4,.56,.83)*exp(-abs(b.z+12.+dist.y)*.58)*g;
+  c+=vec3(.4,.56,.83)*exp(-abs(b.z-origin.y+12.+dist.y)*.58)*g;
  }else{
   // White rafts of bubbles shear, turn and separate on the warm green outflow.
   vec2 q=p-vec2(161.9,5.65);q.x+=.78*sin(q.y*.69+.16*clock);
@@ -58,12 +58,12 @@ function ice(x,y,z,w,d,side=false){
  }c.seal(false)
 }
 function crossing(){
- water(74,-4.87,0,33,49);
+ water(74,-4.87,0,33,140);
  const black='#222943',iron='#364360',copper='#bc7d50';
  for(let k=0;k<5;k++){
   let x=58+6.4*k;
   const anchor=zone(group(scene,x+3.2,-4.86,0),x+3.2,40),deck=group(anchor),front=group(anchor,0,0,1.109),back=group(anchor,0,0,-1.109);
-  const t=passTimeForX(x-11.3);
+  const t=passTimeForX(bridge-58+x-14);
   const c=new Cut(deck),l=new Garland(deck);
   track(c,6.4,true);
   c.block('#30314d',0,-.31,0,6.4,.17,2.62);c.block(black,0,-2.055,0,6.4,.172,2.522);
@@ -93,20 +93,7 @@ function crossing(){
   }
   spans.push({anchor,deck,front,back,t,x});
  }
- // White through-arches and the narrow fan of hangers downstream.
- const g=group(),c=new Cut(g),l=new Garland(g);
- for(let side of [-1,1]){
-  c.block('#587aa2',0,3.42,side,29,.32,.44);
-  let prev;
-  for(let i=0;i<=58;i++){
-   let x=(i-29)*.456,h=2.144+7.951*(1-(x/13.24)**2);
-   if(prev)c.line(snow,prev[0],prev[1],x,h,side,.32,.336);
-   if(i%2===0&&h>3.42)c.line('#a4c8db',x*.879,3.42,x,h,side,.041,.045);
-   l.dot(x,h,side+.191,.058,'#b5eaff');prev=[x,h]
-  }
-  l.row(-13.76,13.76,3.59,side+.283,61,0,1,.066,['#ffb640','#ffe087'])
- }
- c.seal();l.seal(fold(g,70.9,-13.9,10.4,{y:-4.87,at:48.6,pace:2.42,kind:'arch'}));
+ // Only the railway truss crosses here. The arch bridge is upstream at Rossdale.
  for(let side of [-1,1]){
   for(let i=0;i<11;i++){
    const x=74+side*(14+rand()*2.1),z=-17+i*3.6;
@@ -121,7 +108,13 @@ function crossing(){
   }
  }
  const land=new Cut(scene);
- land.block(blue,74,-5.107,-28,35,.374,19);
+ for(const side of [-1,1]){
+  for(let j=0;j<8;j++){
+   const z=-18-3.7*j;
+   const shelf=zone(group(scene,74+side*(16.1-2.7*sin(j*.88)),-4.81,z),74,52);
+   drift(shelf,0,0,0,8,5.2);ice(74+side*(12-1.2*sin(j)),-4.78,z,3.87,4.7)
+  }
+ }
  for(let x of [57.6,90.4])land.block('#53678d',x,-2.526,0,.872,4.51,40);land.seal();
  for(let i=0;i<32;i++)ice(rand.range(61,87),-4.809,rand.range(-16,17),rand.range(.55,3.45),rand.range(.441,1.34))
 }
@@ -244,7 +237,7 @@ function steam(p,x,y,z,width,h,seed,strength,wind){
  o.renderOrder=2;
 }
 function outlet(){
- water(162,channel,26,73,50);
+ water(162,channel,35,73,68);
  const p=zone(group(scene,162.05,channel,2.842),162),c=new Cut(p),l=new Garland(p);
  // Stone headwall. A single broad rectangular spillway between recessed buttresses.
  c.block('#30293b',0,1.792,-.433,8.47,3.562,.591);
@@ -277,12 +270,6 @@ function outlet(){
   }
   if(j<6||j>21)ice(x,channel+.087,rand.range(4.2,7.68),rand.range(1.22,3.31),rand.range(.4,1.22))
  }
- for(const s of [-1,1])for(let j=0;j<11;j++){
-  let x=162+s*(15.22-.78*sin(.6*j)),z=3+1.76*j;
-  const shore=zone(group(scene,x,channel,z),x,38);
-  drift(shore,0,0,0,rand.range(3.5,6.5),rand.range(3.61,4.359));grass(shore,-s*.845,2.9,.5,true);
-  ice(x-s*2,channel+.058,z,rand.range(1.171,4.155),3.757)
- }
  for(let j=0;j<15;j++)ice(149+rand()*25,channel+.09,rand.range(11.84,19),rand.range(.581,2.95),rand.range(.234,.96));
  steam(p,-2.77,-.12,3.409,6.05,5.07,3,1.14,-1.);
  steam(p,2.46,-.24,3.511,6.36,5.27,6,1.086,.67);
@@ -295,15 +282,15 @@ function outlet(){
  return t=>{haze.forEach((v,i)=>v(t+i*1.481,.148,.094));flow(t);birds(t)}
 }
 export function river(){
- crossing();const warm=outlet();
+ inDistrict(bridge-58,brook,crossing);const warm=inDistrict(fallX-162,fallZ,outlet);
  return (t,clock,dt,foley)=>{
-  waterClock.value=clock;if(t>41&&t<=65)warm(clock);
+  waterClock.value=clock;if(Math.abs(position(t)-fallX)<40)warm(clock);
   for(let span of spans){
    let {front,back,deck,x}=span,age=t-span.t;
    const q=ease(0,.95,age)+.025*Math.sin((age-.95)*15)*(age>.95&&age<1.43?1-ease(.95,1.43,age):0);
    const angle=(q-1)*PI*.5;
    front.rotation.x=back.rotation.x=angle;deck.position.set(0,4.86+2.813*(Math.cos(angle)-1),2.813*Math.sin(angle));
-   if(foley&&age>=0&&age<dt)foley({kind:'bridge',f:{size:1},x,z:0,time:span.t,pace:2})
+   if(foley&&age>=0&&age<dt)foley({kind:'bridge',f:{size:1},x:x+bridge-58,z:brook,time:span.t,pace:2})
   }
  }
 }

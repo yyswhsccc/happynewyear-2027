@@ -124,20 +124,29 @@ export function spill(p,x,y,z,w,h,opacity=.5,c='#ff963c',flat=false){
  if(flat)m.rotation.x=-PI/2;else m.scale.set(w,h,1);m.renderOrder=4;return put(p,m,x,y,z)
 }
 const folds=[],cache=new Map(),zones=[];
-export function zone(node,x,r=23){zones.push({node,x,r});return node}
+let offset=0;
+export function inDistrict(dx,dz,build){
+ const start=scene.children.length;
+ offset=dx;
+ try{
+  const value=build(),children=scene.children.slice(start),p=group(scene,dx,0,dz);
+  p.add(...children);return value
+ }finally{offset=0}
+}
+export function zone(node,x,r=30){zones.push({node,x:x+offset,r});return node}
 export function fold(node,x,z,h,{at=x-9,delay=0,yaw=0,y=.035,pace=1.5,kind='paper'}={}){
- const time=passTimeForX(at)+delay;
+ const time=passTimeForX(at+offset)+delay;
  const f=H.popup(null,null,{x,z,node,height:h,level:true,yaw});f.group.position.y=y;
  const k=Math.round(f.size*10);
  if(!cache.has(k)){const spring=new FlapSpring({size:k/10});spring.set(1);cache.set(k,[0,...Array.from({length:240},()=>spring.step(1/120))])}
  const values=cache.get(k),emit=[];node.traverse(m=>{if(m.userData.setGlow)emit.push(m.userData.setGlow)});
- folds.push({f,node,time,x,z,kind,pace,values,emit});zone(f.group,x,kind==="city"?62:Math.max(24,h+15));return time+.39*pace
+ folds.push({f,node,time,x:x+offset,z,kind,pace,values,emit});zone(f.group,x,kind==="city"?62:Math.max(38,h+26));return time+.39*pace
 }
 export function render(t,clock,dt,update,foley){
  const v=view(t),x=v.x;
  camera.position.set(...v.pos);camera.lookAt(...v.target);
- lens.focus.set(x,1.72+v.stop*1.841,-6.468*v.stop);lens.o.focusBand=.31+.09*v.open+.084*v.stop;lens.o.depthWeight=.59+.24*v.open;lens.o.farGain=.97-.38*v.open;
- fitShadow(lights,new T.Vector3(x,1,-3));
+ lens.focus.set(...v.target);lens.focus.y=1.77+v.stop*1.45;lens.o.focusBand=.31+.09*v.open+.084*v.stop;lens.o.depthWeight=.59+.24*v.open-.62*ease(790,812,x);lens.o.farGain=.97-.38*v.open-.46*ease(790,812,x);
+ fitShadow(lights,new T.Vector3(x,1,v.z-2));
  for(const z of zones)z.node.visible=Math.abs(x-z.x)<z.r;
  for(const o of folds){
   const {time,pace,f,node,values,emit}=o;if(!f.group.visible)continue;
@@ -151,6 +160,6 @@ export function render(t,clock,dt,update,foley){
  update?.(v);
  storm.step(dt,res.x,res.y,{wind:.29+.18*Math.sin(clock*.41),focus:camera.position.distanceTo(lens.focus),amount:1,night:.78,zoom:-.65});
  storm.uniforms.clock.value=clock*.68;storm.uniforms.travel.value=.29*clock-.43*Math.cos(clock*.41)+x*.21;
- temp.set(x+5.26,1.96,0);camera.updateMatrixWorld();temp.project(camera);storm.uniforms.warm.value.set(temp.x*.5+.5,temp.y*.5+.5);
+ temp.set(x+5.26*Math.cos(v.heading),1.96,v.z-5.26*Math.sin(v.heading));camera.updateMatrixWorld();temp.project(camera);storm.uniforms.warm.value.set(temp.x*.5+.5,temp.y*.5+.5);
  lens.render(clock);
 }

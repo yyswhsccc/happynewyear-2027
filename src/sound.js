@@ -1,5 +1,5 @@
 import {PaperSound,hashSeed,createFlapCollector,noiseGen} from '../lib/paper-sound.js';
-import {position,speed,passTimeForX,ease} from './route.js';
+import {position,speed,passTimeForX,ease,bridge,rail,total,abscissa} from './route.js';
 import {createPrng} from '../lib/lights.js';
 export const event=(kind,data={})=>dispatchEvent(new CustomEvent('journey',{detail:{kind,at:performance.now(),...data}}));
 const random=createPrng(2027);
@@ -76,6 +76,34 @@ export function steam(stop=false){
  for(let i=0;i<5;i++)air(t+i*.075,.477*k,.043*k,2354-i*162,630,.52,.034,.18);
  partial(t,123,.241,.042,.22,null,.531)
 }
+let whistled=false;
+export function cover(){
+ if(document.hidden)return;
+ unlock();
+ if(ctx?.state==='running')greeting();
+ else ctx?.addEventListener('statechange',()=>{if(ctx.state==='running'&&!held&&!document.hidden)greeting()})
+}
+export function greeting(){
+ if(!ctx||whistled)return;
+ whistled=true;steam();
+ const t=ctx.currentTime+.084;
+ // Steam whistle. Slightly detuned chambers breathe together as pressure drops.
+ for(const [hz,level] of [[374,.063],[381,.036],[556,.046],[752,.022],[1118,.008]]){
+  const tone=ctx.createOscillator(),amp=ctx.createGain(),bend=tone.frequency;
+  bend.setValueAtTime(hz*.83,t);bend.exponentialRampToValueAtTime(hz,t+.108);
+  bend.linearRampToValueAtTime(hz*1.008,t+.47);bend.exponentialRampToValueAtTime(hz*.82,t+.93);
+  amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(level,t+.13);
+  amp.gain.linearRampToValueAtTime(level*.77,t+.53);amp.gain.exponentialRampToValueAtTime(.0001,t+.98);
+  tone.connect(amp);amp.connect(bus);clean(tone);tone.start(t);tone.stop(t+1)
+ }
+ air(t,.96,.154,1790,800,3,.11,.2);event('whistle')
+}
+export function spark(i){
+ if(!ctx)return;
+ const t=ctx.currentTime+.006,p=i%2?.47:-.47;
+ air(t,.96,.22,430,80,.7,.009,p);air(t,.44,.15,2700,800,.73,.01,p);
+ for(let j=0;j<13;j++)air(t+.1+random()*.79,.117,.051,4400,890,1,.003,p+random()*.27)
+}
 function roll(v){
  if(!ctx)return;
  const u=Math.min(1,v/3.82);
@@ -103,8 +131,8 @@ function clack(t,v,bridge){
 }
 // Events are indexed by rail distance. Only schedule future contacts in the current 100 ms horizon.
 const cues=[];
-for(let i=0;i<193;i++)cues.push([passTimeForX(.11+i*.62*Math.PI/2),'chuff']);
-for(let i=0;i<78;i++)cues.push([passTimeForX(.44+i*2.416),'joint']);
+for(let s=.11;s<total;s+=.62*Math.PI/2)cues.push([passTimeForX(abscissa(s)),'chuff']);
+for(let s=.44;s<total;s+=2.416)cues.push([passTimeForX(abscissa(s)),'joint']);
 cues.sort((a,b)=>a[0]-b[0]);
 export function service(t,leg){
  if(!ctx)return;
@@ -114,7 +142,7 @@ export function service(t,leg){
  while(seq<cues.length&&cues[seq][0]<=Math.min(t+.105,leg.end)){
   const [s,type]=cues[seq++];if(s<t-.022||s<leg.start)continue;
   const at=Math.max(now+.002,Math.min(now+.115,mapped+s-t)),x=position(s);
-  if(type==='chuff')chuff(at,speed(s),seq);else clack(at,speed(s),x>57&&x<91)
+  if(type==='chuff')chuff(at,speed(s),seq);else clack(at,speed(s),x>bridge-1&&x<bridge+33)
  }
 }
 export function brake(){
@@ -125,7 +153,7 @@ export function brake(){
 export function stop(){roll(0);steam(true)}
 export function rustle(o){
  if(!ctx||ctx.state!=='running')return;
- const dist=Math.hypot(o.z,6),thick=['bridge','town','arch','civic','tank'].includes(o.kind);
+ const dist=Math.hypot(o.z-rail(o.x).z,6),thick=['bridge','town','arch','civic','tank'].includes(o.kind);
  collector.add({key:o.kind+o.x,size:thick?.93:Math.min(.74,o.f.size*1.19),up:true,pan:.52,distance:dist*o.pace*.57,seed:hashSeed(o.kind,o.x)})
 }
 export function flush(t){collector.flush(t)}
@@ -134,9 +162,9 @@ export function sheet(i,up,size=.95){
 }
 export const bellLength=2.91;
 export function deviceStalled(age){
- if(!ctx||ctx.state!=='running')return true;
+ if(!ctx||ctx.state!=='running'||age>4.18)return true;
  if(ctx.currentTime>lastAudio){lastAudio=ctx.currentTime;lastAdvance=age}
- return age>5.3&&age-lastAdvance>.67
+ return age>3.33&&age-lastAdvance>.67
 }
 export function bell(){
  bellDone=null;lastAdvance=0;

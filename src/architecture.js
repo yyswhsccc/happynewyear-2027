@@ -1,10 +1,26 @@
 // The street seen across the plaza, and Old Arts across the Quad.
 // Recessed glass, sandstone voussoirs, projecting stone orders and linked roof returns.
-import {T,PI,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,rand,tex,scene,fold,createPrng} from './paper.js';
+import {T,PI,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,rand,tex,scene,fold as hinge,createPrng} from './paper.js';
 import {wreath} from './express.js';
-import {ease} from './route.js';
+import {ease,ua,market} from './route.js';
 const {sin,cos}=Math;
 const bone='#efd5a4',carve='#be956f',warm='#ffbb46',ivy='#114f43',maroon='#562433',iron='#203042',brick='#96372b';
+// Front edges are anchored in survey space. The Arts portico faces east.
+function fold(node,x,z,h,opts){
+ let yaw=0,sx=1,sy=1,sz=1,anchor;
+ if(opts.kind==='civic'&&x<95){
+  anchor=ua(301,342);yaw=ua.yaw;sx=1.83;sy=.88;sz=2.45;
+ }else if(opts.kind==='civic'||opts.kind==='banner'){
+  yaw=ua.yaw+PI/2;sx=1.15;sy=.76;sz=.91;
+  anchor=ua(672+(z+9.214)*sz/ua.scale,750-(x-107.68)*sx/ua.scale)
+ }else if(opts.kind==='return'){
+  anchor=[market+40.64,z];yaw=-PI/2;sz=1.66;
+ }else{
+  anchor=[market+x,z];yaw=opts.yaw||0;sz=opts.kind==='town'&&x>21.41?2:1
+ }
+ const body=group();body.add(node);node.scale.set(sx,sy,sz);body.userData.follow=node.userData.follow;
+ return hinge(body,...anchor,h*sy,{...opts,yaw,at:anchor[0]-(opts.kind==='civic'?27:opts.kind==='return'?36:31)})
+}
 function surface(w,h,ink,windows,cap){
  return P=>{
   const {g,r}=P;P.gradient('#522439',ink);
@@ -201,6 +217,15 @@ export function square(){
    if(j%2===1)wreath(c,0,1.99,.865,.236)
   })
  }
+ // The second row turns ninety degrees along the east side of the court.
+ for(let j=0;j<4;j++){
+  const ink=['#925341','#236267','#97342d','#c38853'][j],w=2.23;
+  const wins=[-1,1].flatMap(k=>[[k*.46,.32,.74,1.42,true,2,.87],[k*.46,2.35,.63,1.21,false,2,.49],[k*.46,3.89,.63,.89,true,2,.78]]);
+  shell(0,-8.35+j*2.245,w,5.05,3.15,ink,wins,'return',0,(c,l)=>{
+   gable(c,l,w,5.05,ink,j%2?'step':'dutch');sill(c,0,2,.14,w);
+   c.block('#1a514f',0,1.92,.33,w,.12,.75,.32);l.row(-1,1,1.79,.71,12,.1,2)
+  })
+ }
  // Raised floral paper cutouts on the mural return, facing the approaching train.
  const mural=group(),m=new Cut(mural),r=createPrng(277);
  m.block('#e7ccb5',0,2.05,0,4.812,4.109,.336);
@@ -366,5 +391,5 @@ export function campus(){
   wreath(c,0,3.609,1.202,.318);
   l.row(-2.956,2.956,6.548,1.17,33,.194,4)
  });
- bannerPost(99.101,-5.614);bannerPost(113.692,-5.448)
+ bannerPost(99.101,-5.614);bannerPost(111.6,-7.48)
 }

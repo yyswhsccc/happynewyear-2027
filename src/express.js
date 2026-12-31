@@ -1,5 +1,5 @@
 import {T,PI,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,createPrng} from './paper.js';
-import {legs,speed} from './route.js';
+import {legs,speed,onLine} from './route.js';
 const enamel='#aa142e',ruby='#da3640',pine='#11655b',brass='#bc6c2b',vanilla='#ffe29b',wine='#59142c',ink='#13192e';
 const sin=Math.sin,cos=Math.cos;
 export function bank(c,x,y,z,w,h,seed=5){
@@ -87,7 +87,7 @@ function wheel(p,x,r,style){
   c.disk(brass,0,0,z+.087,r*.284,.092);c.disk(red,0,0,z+.15,r*.203,.045);c.disk(vanilla,0,0,z+.18,r*.101,.022);
   if(style)c.disk(gold,.315,0,z+.117,.087,.097,12)
  }
- c.seal();return {rotor,r}
+ c.seal();return {rotor,r,x}
 }
 function steamTexture(){
  return tex(128,128,g=>{
@@ -115,18 +115,20 @@ export function plume(p,x,y,z,k=1,fog=false){
  }
 }
 export function train(){
- const p=group(scene),c=new Cut(p),l=new Garland(p);
+ const coach=group(scene),loco=group(scene),front=new Cut(loco),bulbs=new Garland(loco);
+ let p=coach,c=new Cut(p),l=new Garland(p);
  const wheels=[];
  for(let x of [-4.88,-4.02,-2.04,-1.18])wheels.push(wheel(p,x,.395,false));
- for(let x of [.49,1.81,3.13])wheels.push(wheel(p,x,.62,true));
- wheels.push(wheel(p,4.55,.405,false));
+ for(let x of [.49,1.81,3.13])wheels.push(wheel(loco,x,.62,true));
+ wheels.push(wheel(loco,4.55,.405,false));
  // The two chassis, coupling, suspension and ladder steps.
  c.block(dark,-.3,.64,0,.77,.18,.29);
  for(let [x,w,h] of [[-3,5.07,.82],[2.52,5.22,1.17]]){
-  c.block(ink,x,h-.13,0,w,.25,1.43);c.block(enamel,x,h,0,w+.08,.17,1.78);
-  for(let a of [-.083,.093])c.block(gold,x,h+a,.905,w+.085,.03,.038);
-  for(let i=0;i<30;i++)c.disk(i%2?vanilla:brass,x-w*.478+w*i*.033,h,.917,.020,.027,8);
-  l.row(x-w*.48,x+w*.48,h,.95,17,0,1,.024,['#ffc35a','#ff894a','#ffdb9d'])
+  const body=x<0?c:front,strip=x<0?l:bulbs;
+  body.block(ink,x,h-.13,0,w,.25,1.43);body.block(enamel,x,h,0,w+.08,.17,1.78);
+  for(let a of [-.083,.093])body.block(gold,x,h+a,.905,w+.085,.03,.038);
+  for(let i=0;i<30;i++)body.disk(i%2?vanilla:brass,x-w*.478+w*i*.033,h,.917,.020,.027,8);
+  strip.row(x-w*.48,x+w*.48,h,.95,17,0,1,.024,['#ffc35a','#ff894a','#ffdb9d'])
  }
  for(let x of [-4.46,-1.61]){
   c.block('#303749',x,.407,.86,1.34,.112,.06);
@@ -215,6 +217,7 @@ export function train(){
  scroll.wrapS=T.RepeatWrapping;
  const label=put(p,new T.Mesh(new T.PlaneGeometry(7.094,1.106),new T.MeshBasicMaterial({map:scroll,color:new T.Color(2.22,1.45,.88)})),sx,sy,.625);
  label.renderOrder=2;
+ c.seal();l.seal();p=loco;c=front;l=bulbs;
  // Firebox, cab with arched windows and gilded panels.
  c.block(enamel,.883,2.168,0,1.864,2.14,1.595);
  carriageFace(p,.864,1.265,.813,1.833,2.005,2,true);
@@ -280,16 +283,26 @@ export function train(){
  axle.block('#d79951',.766,0,0,1.532,.081,.084);axle.block('#ffe29e',.766,.008,.049,1.53,.023,.02);axle.seal();
  const gear=new Cut(p);gear.block(dark,4.328,.762,1.042,.678,.328,.281);
  for(let x of [4.042,4.592])gear.block(gold,x,.762,1.047,.052,.35,.3);gear.seal();l.seal();
- for(let i=0;i<7;i++)spill(p,-4.9+.632*i,2.172,1,.91,1.67,.146);
+ for(let i=0;i<7;i++)spill(coach,-4.9+.632*i,2.172,1,.91,1.67,.146);
  const lamp=new T.PointLight('#ffaf44',3.7,4.7);put(p,lamp,5.59,2.17,.667);
- for(const x of [-3,.8,4.4])spill(p,x,-.137,1,5,3.19,.41,'#ff8c2c',true);
+ for(const x of [-3,.8,4.4])spill(x<0?coach:p,x,-.137,1,5,3.19,.41,'#ff8c2c',true);
  const smoke=plume(p,stack,3.775,0,1.025);
  return (v,clock,t,running)=>{
-  p.position.x=v.x;for(const {rotor,r} of wheels)rotor.rotation.z=-v.x/r;
-  const a=-v.x/.62,dx=.315*cos(a),dy=.315*sin(a);rod.position.set(dx,dy,0);
+  // Each chassis follows the chord between its two outer axles.
+  for(const [body,lo,hi] of [[coach,-4.88,-1.18],[loco,.49,4.55]]){
+   const a=onLine(v.travel+lo),b=onLine(v.travel+hi),yaw=Math.atan2(a.z-b.z,b.x-a.x),mid=(hi+lo)*.5;
+   body.rotation.y=yaw;body.position.set((a.x+b.x)*.5-mid*cos(yaw),0,(a.z+b.z)*.5+mid*sin(yaw))
+  }
+  for(const {rotor,r,x} of wheels){
+   const q=onLine(v.travel+x),body=rotor.parent,angle=body.rotation.y;
+   const dx=q.x-body.position.x,dz=q.z-body.position.z;
+   rotor.position.set(dx*cos(angle)-dz*sin(angle),r,dx*sin(angle)+dz*cos(angle));
+   rotor.rotation.set(0,q.yaw-angle,-v.travel/r,'YXZ')
+  }
+  const a=-v.travel/.62,dx=.315*cos(a),dy=.315*sin(a);rod.position.set(dx,dy,0);
   shaft.position.set(3.13+dx,.62+dy,1.113);shaft.rotation.z=Math.asin((.142-dy)/1.532);
   const leg=legs.find(k=>k.end>t);
-  const phase=t>0&&leg?((t-leg.start)/(leg.end-leg.start)*Math.round((leg.end-leg.start)/10))%1:(clock%9.5)/9.5;
+  const phase=t>0&&!leg?0:t>0&&leg?((t-leg.start)/(leg.end-leg.start)*Math.round((leg.end-leg.start)/10))%1:(clock%9.5)/9.5;
   const f=Math.min(1,Math.max(0,(phase-.46)/.46));
   scroll.offset.x=f-Math.sin(f*2*PI)*.08;
 
