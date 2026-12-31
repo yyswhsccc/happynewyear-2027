@@ -1,13 +1,104 @@
-// Dimensions share the postcard's 100 × 75 coordinate system. A rigid lid carries
-// the folded bow. The projected front lip clips the prints as they leave the box.
+// Keep the relief and fibre of the original felt samples intact.
 import {T,tex,group,put,createPrng,stage} from './paper.js';
 import {ease} from './route.js';
-const PI=Math.PI,{cos,sin}=Math,ink='#451721',ivory='#fff2cc',gold='#ffca61';
-const colours=[
- ['#e94145','#b81330','#71152c','#103c41'],
- ['#188577','#08635e','#063644','#9f2432'],
- ['#38528d','#213568','#121d43','#a5233e']
+const PI=Math.PI,{cos,sin}=Math,ink='#451721',ivory='#fff4c9',gold='#ffcb39';
+function swatch(name){
+ const img=new Image();
+ img.decoding='async';
+ img.src=new URL(name,import.meta.url).href;
+ return img
+}
+const winter=swatch('./gift-winter.webp'),rainbows=swatch('./gift-rainbows.webp');
+const styles=[
+ {base:'#df1531',lid:'#be102f',sash:'#ffbb1d',accent:'#008c69',tag:'#005044',
+  scale:[1.97,1.65,1.52],yaw:-.18,pitch:.185},
+ {base:'#13c8be',lid:'#ff3873',sash:'#ff3579',accent:'#ffcb24',tag:'#da205f',
+  scale:[2.14,1.68,1.57],yaw:.08,pitch:.205},
+ {base:'#ffe452',lid:'#ffd927',sash:'#ff4196',accent:'#79d8ff',tag:'#e53077',
+  scale:[2.06,1.65,1.54],yaw:.17,pitch:.175}
 ];
+const party=['#ff426b','#ffc423','#7cfff2','#ff83ca','#bb94ff','#fff5a8','#ff8646'];
+const mat=(color,roughness=.59)=>new T.MeshStandardMaterial({color,roughness});
+const foil=mat('#ffc132',.36),shine=mat('#fff1a4',.35),pearl=mat('#fff9f3',.41);
+const mesh=(p,geo,m,...xyz)=>put(p,new T.Mesh(geo,m),...xyz);
+const beadGeo=new T.SphereGeometry(1,20,14);
+function bead(p,m,x,y,z,r,ry=r,rz=r){
+ const o=mesh(p,beadGeo,m,x,y,z);o.scale.set(r,ry,rz);return o
+}
+function wrapping(i){
+ const coat=mat(styles[i].base,.95),paper=i===2?rainbows:winter;
+ function dress(){
+  if(!paper.naturalWidth)return;
+  const image=tex(1024,512,(g,w,h)=>{
+   if(i===2)g.drawImage(paper,0,0,w,h);
+   else g.drawImage(paper,2,512*i+4,1020,504,0,0,w,h)
+  });
+  image.wrapS=T.RepeatWrapping;
+  image.anisotropy=4;
+  coat.color.set(0xffffff);coat.map=image;coat.bumpMap=image;coat.bumpScale=.055;
+  coat.emissiveMap=image;coat.emissive.set('#686868');coat.needsUpdate=true
+ }
+ if(paper.complete)dress();else paper.addEventListener('load',dress,{once:true});
+ return coat
+}
+// One profile drives the sides, piping, lid, ribbon, and the postcard mask.
+// Travelling along it from the left across the near face preserves the print.
+function outline(i,d=0){
+ const x=19+d,z=11.5+d;
+ if(i===1)return Array.from({length:97},(_,j)=>{
+  const a=PI*(j/48-.5);return [x*sin(a),z*cos(a),j/48]
+ });
+ if(!i)return [[-x,z,0],[x,z,1],[x,-z,1.6],[-x,-z,2.6],[-x,z,3.2]];
+ const k=4.2;
+ return [[-x,z-k,0],[-x+k,z,.13],[x-k,z,.87],[x,z-k,1],[x,-z+k,1.38],
+         [x-k,-z,1.51],[-x+k,-z,2.25],[-x,-z+k,2.38],[-x,z-k,2.76]]
+}
+function wall(parent,i,m,d,y0,y1,inside=false){
+ const pos=[],uv=[],faces=[];
+ for(const [x,z,u] of outline(i,d)){
+  const j=pos.length/3;
+  pos.push(x,y0,z,x,y1,z);uv.push(u,0,u,1);
+  if(j)faces.push(j-2,j,j-1,j,j+1,j-1)
+ }
+ let geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ geo.setIndex(faces);if(i!==1)geo=geo.toNonIndexed();geo.computeVertexNormals();
+ if(inside)m.side=T.BackSide;
+ return mesh(parent,geo,m)
+}
+function panel(p,i,m,d,y,h){
+ const shape=new T.Shape(outline(i,d).slice(0,-1).map(([x,z])=>new T.Vector2(x,-z)));
+ const o=mesh(p,new T.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false}),m,0,y,0);
+ o.rotation.x=-PI/2;return o
+}
+function stripe(p,m,x,y,z,w,h,d){
+ return mesh(p,new T.BoxGeometry(w,h,d),m,x,y,z)
+}
+function cord(p,knots,r,m){
+ return mesh(p,new T.TubeGeometry(new T.CatmullRomCurve3(knots.map(q=>new T.Vector3(...q))),32,r,7,false),m)
+}
+function badge(p,i,x,y,z){
+ const tag=group(p,x,y,z);tag.scale.x=styles[i].scale[1]/styles[i].scale[0];
+ const disk=(m,r,h)=>mesh(tag,new T.CylinderGeometry(r,r,.24,64),m,0,0,h).rotation.x=PI/2;
+ if(i===1){
+  for(let j=0;j<12;j++){
+   const a=j*PI/6;
+   bead(tag,pearl,3.8*sin(a),3.8*cos(a),.12,1.14,1.9,.41).rotation.z=-a
+  }
+ }else if(i===2){
+  const heart=new T.Shape();
+  heart.moveTo(0,-6.6);heart.bezierCurveTo(-13,2,-5.5,8.5,0,4.58);
+  heart.bezierCurveTo(5.5,8.5,13,2,0,-6.6);
+  const shape=new T.ExtrudeGeometry(heart,{depth:.22,bevelThickness:.05,bevelSize:.1,bevelSegments:2});
+  mesh(tag,shape,foil);mesh(tag,shape,mat('#ff3998'),0,0,.25).scale.set(.92,.92,1)
+ }
+ const r=[4.66,3.98,4.13][i];
+ disk(foil,r,.5);disk(shine,r-.22,.65);
+ const f=mesh(tag,new T.CircleGeometry(r-.34,80),new T.MeshBasicMaterial({map:seal(styles[i].tag,i)}),0,0,.8);
+ f.renderOrder=1;
+ return tag
+}
 function star(g,x,y,r,n=4){
  g.beginPath();
  for(let j=0;j<=2*n;j++){
@@ -15,15 +106,6 @@ function star(g,x,y,r,n=4){
   g.lineTo(x+d*sin(a),y-d*cos(a))
  }
  g.fill()
-}
-function snowflake(g,x,y,r){
- g.save();g.translate(x,y);g.scale(r,r);g.lineCap='round';g.lineWidth=.067;g.strokeStyle='#ffe5a5';
- g.beginPath();
- for(let j=0;j<6;j++){
-  g.rotate(PI/3);g.moveTo(0,0);g.lineTo(0,-1);
-  for(const d of [.32,.63]){g.moveTo(-.204,-d-.19);g.lineTo(0,-d);g.lineTo(.204,-d-.19)}
- }
- g.stroke();g.restore()
 }
 function finish(g,w,h){
  const a=g.getImageData(0,0,w,h),pixels=a.data,random=createPrng(2717);
@@ -33,65 +115,7 @@ function finish(g,w,h){
  }
  g.putImageData(a,0,0)
 }
-function printStock(colours,part){
- const [lit,base,shade]=colours;
- return tex(1024,part==='rim'?160:640,(g,w,h)=>{
-  const random=createPrng(102),r=g.createLinearGradient(0,0,w,h);
-  for(const [x,c] of [[0,lit],[.45,base],[1,shade]])r.addColorStop(x,c);
-  g.fillStyle=r;g.fillRect(0,0,w,h);
-  g.fillStyle='#ffe09c';
-  for(let i=0;i<155;i++){
-   const x=random()*w,y=random()*h;
-   g.globalAlpha=.36+random()*.58;
-   if(i%4===0)star(g,x,y,random()*10+6);
-   else{g.beginPath();g.arc(x,y,1.2+2.4*random(),0,PI*2);g.fill()}
-  }
-  g.globalAlpha=1;
-  if(part==='rim'){
-   for(let j=0;j<19;j++){
-    const x=j*57;g.fillStyle=j%2?'#ffcd74':'#fff0bd';
-    if(j%2)star(g,x,80,23,4);else snowflake(g,x,80,36);
-   }
-   for(let y of [9,22,h-25,h-12])g.fillRect(0,y,w,y===9||y===h-12?6:2)
-  }else{
-   for(let j=0;j<5;j++)for(let i=-1;i<6;i++){
-    const x=75+188*i+(j%2)*90,y=54+j*132;
-    if((i+j)%3){g.globalAlpha=.38+(j+i+1)%3*.18;snowflake(g,x,y,24+random()*26)}
-    else{g.fillStyle=gold;star(g,x,y,20,5)}
-   }
-   g.globalAlpha=1;
-   // Three nested silhouette strips, with cream die-cut windows in the skyline.
-   for(let layer=0;layer<3;layer++){
-    const y=h-124+layer*41;
-    g.fillStyle=[shade,'#182d45','#fff0c9'][layer];g.beginPath();g.moveTo(0,h);
-    for(let x=0;x<=w;x+=4)g.lineTo(x,y+19*sin(x*.014+layer*2));
-    g.lineTo(w,h);g.fill();
-    for(let x=12;x<w;x+=40+random()*24){
-     const a=y+19*sin(x*.014+layer*2)+8;
-     if(layer<2&&random()>.53){
-      const r=18+random()*10,H=44+random()*36;
-      g.fillStyle=layer?'#182d45':shade;
-      g.fillRect(x-r,a-H,2*r,H+8);g.beginPath();g.moveTo(x-r-6,a-H);g.lineTo(x,a-H-27);g.lineTo(x+r+6,a-H);g.fill();
-      g.lineWidth=5;g.strokeStyle=ivory;g.stroke();
-      g.fillStyle=gold;for(let j=0;j<2;j++)for(let k=0;k<2;k++)g.fillRect(x-12+15*j,a-H+9+k*17,8,11)
-     }else{
-      const H=layer===2?23+random()*54:51+random()*86;
-      g.fillStyle=[shade,'#182d45','#fff0c9'][layer];
-      for(let i=0;i<3;i++){
-       const y=a-H*(1-i*.24),r=H*(.145+.046*i);
-       g.beginPath();g.moveTo(x,y);g.lineTo(x-r,y+H*.5);g.lineTo(x+r,y+H*.5);g.fill()
-      }
-     }
-    }
-   }
-   g.fillStyle='#d39745';g.fillRect(0,h-18,w,6);
-   const shadow=g.createLinearGradient(0,0,0,h*.26);
-   shadow.addColorStop(0,'#310a27b5');shadow.addColorStop(1,'#310a2700');g.fillStyle=shadow;g.fillRect(0,0,w,h*.26)
-  }
-  finish(g,w,h)
- })
-}
-function seal(col){
+function seal(col,index){
  return tex(512,512,(g,w,h)=>{
   g.translate(256,256);
   for(const [r,c] of [[256,'#9f502c'],[251,'#ffe6a0'],[238,'#db9942'],[228,col],[207,'#ffcf65'],[202,col]]){
@@ -102,13 +126,13 @@ function seal(col){
    g.rotate(PI/24);g.fillRect(-2,-221,4,7)
   }
   for(const side of [-1,1]){
-   star(g,side*78,-93,14);star(g,side*119,-78,9);
+   g.fillStyle=index===2?"#91dcff":ivory;star(g,side*78,-93,14);star(g,side*119,-78,9);
    for(let i=0;i<6;i++){
     g.save();g.translate(side*(27+i*19),148-i*i*2.52);g.rotate(-side*i*.19);g.fillStyle=i%2?gold:ivory;
     g.beginPath();g.ellipse(0,0,6,14,-.66*side,0,PI*2);g.fill();g.restore()
    }
   }
-  g.fillStyle=gold;star(g,0,-116,55,5);star(g,0,149,14,4);
+  g.fillStyle=gold;star(g,0,-116,55,5);if(index===2)g.fillStyle="#91dcff";star(g,0,149,14,4);
   g.font='142px Berkshire';g.textAlign='center';g.fillStyle=ink;g.fillText('2027',0,68,356);
   g.fillStyle='#ffe298';g.fillText('2027',0,62,356);finish(g,w,h)
  })
@@ -117,7 +141,7 @@ function seal(col){
 function ribbon(parent,knots,width,twist,tone){
  const curve=new T.CatmullRomCurve3(knots.map(p=>new T.Vector3(...p)));
  const pos=[],index=[],hues=[],colour=new T.Color(),N=54;
- const bands=[[-.5,'#a74a17'],[-.465,'#fff1a3'],[-.435,'#c97a26'],[-.403,'#ffe282'],[0,tone],[.39,'#f4a52a'],[.44,'#ffdd6a'],[.48,'#fff6ae'],[.5,'#bc661f']];
+ const bands=[[-.5,'#a74a17'],[-.465,'#fff1a3'],[-.435,'#c97a26'],[-.403,tone],[-.22,tone],[0,tone],[.19,tone],[.39,tone],[.44,'#ffdd6a'],[.48,'#fff6ae'],[.5,'#bc661f']];
  for(let i=0;i<=N;i++){
   const u=i/N,p=curve.getPointAt(u),v=curve.getTangentAt(u);
   const side=new T.Vector3(...twist(u));
@@ -126,80 +150,121 @@ function ribbon(parent,knots,width,twist,tone){
   for(let j=0;j<bands.length;j++){
    const [f,hue]=bands[j],a=p.clone().addScaledVector(side,width*f).addScaledVector(out,.16*cos(PI*f));
    const id=pos.length/3;
-   pos.push(a.x,a.y,a.z);colour.set(hue).multiplyScalar(.94+.13*cos(PI*4*u+.3));
+   pos.push(a.x,a.y,a.z);colour.set(hue).multiplyScalar((.91+.19*cos(PI*4*u+.3))*(1+.24*cos(9*f+.4)));
    hues.push(colour.r,colour.g,colour.b);
    if(i&&j){const b=id-bands.length;index.push(b-1,b,id,id,id-1,b-1)}
   }
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  g.setAttribute('color',new T.Float32BufferAttribute(hues,3));g.setIndex(index);g.computeVertexNormals();
- parent.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.95,metalness:0,side:T.DoubleSide})))
+ parent.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.49,metalness:.06,side:T.DoubleSide})))
 }
-function makeBox(){
- const root=group(),lid=group(root),bow=group(lid,0,5.55,1.8),plate=group(root,0,-6.1,12.05);
- const mat=(color,map=null)=>new T.MeshStandardMaterial({color,map,roughness:1});
- const inside=mat('#f7ad57'),foil=mat('#ffca57'),shine=mat('#fff1ac'),rust=mat('#b65c1e');
- const coat=mat('#fff6ed'),edge=mat('#fff9ed'),stamp=new T.MeshBasicMaterial({color:'#fff9ef'});
- const block=(parent,m,x,y,z,w,h,d)=>put(parent,new T.Mesh(new T.BoxGeometry(w,h,d),m),x,y,z);
- const disk=(parent,m,x,y,z,r)=>put(parent,new T.Mesh(new T.CircleGeometry(r,80),m),x,y,z);
- const prints=colours.map(p=>[printStock(p,'body'),printStock(p,'rim'),seal(p[3])]);
- function belt(p,x,y,z,h){
-  block(p,rust,x,y,z,5.86,h,.17);block(p,foil,x,y,z+.11,5.58,h,.15);
-  for(const s of [-1,1]){
-   block(p,shine,x+s*2.59,y,z+.21,.14,h,.06);block(p,rust,x+s*2.3,y,z+.19,.07,h,.06)
+// Folded satin. Each loop is a continuous two-sided strip, pinched at its
+// roots. The two ends hang over the edge and move with the lid.
+function tie(bow,i){
+ const pink='#ff3989',blue='#7bddff',mint='#2deac8',lemon='#ffe237';
+ const tail=(s,hue,x,fall,wide,depth)=>{
+  const a=x*s,b=(x-1)*s;
+  ribbon(bow,[[0,1,1],[a*.5,1,4],[a*.86,.55,depth-1.9],[a,.1,depth],
+   [a,-1.23,depth+1.2],[b,-fall*.68,depth+1.65],[a+s*1.3,-fall,depth+2.65]],
+   wide,u=>[s,-.22,u<.54?-.24:.24],hue)
+ };
+ if(i===1){
+  // A round, multicoloured florist's rosette. The inner loops stand up;
+  // the long outer loops rest on the elliptical lid.
+  const hues=[pink,lemon,'#ff8935',mint,'#bd76ff','#ff639c',lemon,'#ff5736',blue,'#ff519a'];
+  for(let j=0;j<10;j++){
+   const a=2*PI*j/10,c=cos(a),s=sin(a);
+   const path=[[.4,.95],[7,4.6],[13,6.5],[16.9,4.6],[16.2,2.25],[11,1.08],[1,.72]];
+   ribbon(bow,path.map(([r,y])=>[r*c,y,.62*r*s]),4.6,u=>[-s,.3*cos(4*u),c],hues[j])
+  }
+  for(let j=0;j<6;j++){
+   const a=PI*(j+.26)/3,c=cos(a),s=sin(a);
+   ribbon(bow,[[.3,1.7],[3.5,8.45],[7.1,10],[9.7,8.57],[8.9,6.42],[4,4.23],[.2,2.4]].map(([r,y])=>[c*r,y,s*r*.73]),4,u=>[-s,.18*sin(5*u),c],hues[(3*j+2)%10])
+  }
+  for(const s of [-1,1])tail(s,s<0?pink:lemon,10.5,s<0?8.3:6.4,3.6,10.9);
+  bead(bow,foil,0,6.3,4,2.6);
+  return
+ }
+ for(const s of [-1,1]){
+  const span=i===0?1.19:s===-1?.91:1.39;
+  const pts=p=>p.map(([x,y,z])=>[x*s*span,y,z]);
+  ribbon(bow,pts([[.25,1,-1],[5,5.6,-2],[10.3,8.97,-2.3],[13.6,8,-1.8],
+   [14.35,5.35,-1],[11.7,2.1,0],[6,1.2,.6],[.2,1.7,.6]]),6.5,u=>[s*.17,.38+.53*cos(u*5),1],i?pink:gold);
+  ribbon(bow,pts([[.7,2,.8],[4,5.7,1.7],[7.9,6.5,2.4],[9.57,4.42,2.8],
+   [7.23,2.25,3.44],[.55,.8,2.36]]),4.5,u=>[s*.16,.56*cos(u*5),1],i?blue:'#ffe063');
+  if(!i){
+   tail(s,'#03a37a',13,6.9,3.2,10.96);tail(s,gold,9.1,8.84,4.96,11.53)
+  }else{
+   tail(s,s===1?pink:blue,s===1?13:6,s===1?10:7.35,4.7,11.85)
   }
  }
- // Four rigid walls with an interior, a loose lid and a raised rim.
- for(let i=0;i<4;i++){
-  const front=!(i%2),w=front?38:23,d=front?11.5:19;
-  const wall=group(root),rim=group(lid);wall.rotation.y=rim.rotation.y=i*PI/2;
-  block(wall,coat,0,-8,d,w,24,.32);
-  block(wall,inside,0,-8,d-.23,w,23.97,.17);
-  block(wall,shine,0,4,d,w+.28,.24,.63);
-  block(wall,rust,0,-19.95,d,w+.32,.29,.52);
-  belt(wall,0,-8,d+.21,23.96);
-  block(rim,edge,0,2.5,d+.57,w+1.43,5.2,.44);
-  for(const y of [.05,5.11])block(rim,foil,0,y,d+.56,w+1.57,.21,.62);
-  belt(rim,0,2.56,d+.89,5.19)
+ bead(bow,mat(i?'#ff4189':'#f59212'),0,2.57,2.88,2.84,2.54,3.18);
+ if(i===2){
+  for(let j=0;j<6;j++)bead(bow,pearl,1.66*sin(j*PI/3),2.58+1.66*cos(j*PI/3),5.9,1.04);
+  bead(bow,mat('#79ddff'),0,2.58,6.65,1.18)
+ }else{
+  for(const s of [-1,1])for(let j=0;j<2;j++){
+   bead(bow,mat(j?'#059568':'#016249'),s*(2.87+.37*j),2.77+1.35*j,5.36,2.43,.87,.5).rotation.z=s*(.48*j-.12)
+  }
+  const red=mat('#f41746',.22);
+  for(let j=0;j<3;j++)bead(bow,red,1.24*sin(2*j*PI/3),2.39+1.24*cos(2*j*PI/3),6.3,1.18)
  }
- block(root,inside,0,-19.8,0,37.9,.3,22.95);
- block(lid,edge,0,5.12,0,39.3,.41,24.28);block(lid,inside,0,4.88,0,39,.17,24);
- block(lid,foil,0,5.42,0,39.55,.18,5.78);block(lid,foil,0,5.52,0,5.79,.15,24.9);
- for(const s of [-1,1]){
-  block(lid,shine,2.49*s,5.614,0,.17,.06,24.9);block(lid,shine,0,5.528,2.49*s,39.45,.05,.14);
-  // Double loops and tails with independent creases.
-  const path=pts=>pts.map(([x,y,z])=>[x*s,y,z]);
-  ribbon(bow,path([[.8,1,-1],[5,6,-2],[10.3,9,-2.3],[13,8,-1.8],[13.8,5,-1],[10.7,2.1,0],[6,1.2,.6],[1,1.7,.6]]),4.9,u=>[s*.17,.4+.58*cos(u*5),1],gold);
-  ribbon(bow,path([[1,2,.8],[4,5.7,1.7],[7.3,6.2,2.4],[8.6,4.2,2.7],[6.63,2.2,2.93],[1,.8,2.36]]),3.7,u=>[s*.16,.56*cos(u*5),1],'#ffda5d');
-  ribbon(bow,path([[0,1,1],[4,.78,4],[7,.76,8],[9.4,.56,10.8],[10.7,-1.15,11.8],[10.35,-4.46,12.4],[12,-7.7,13.7]]),4.2,u=>[s,-.3,u<.5?-.26:.22],'#ffd04c')
+}
+function present(i){
+ const style=styles[i],root=group(),lid=group(root),x=[0,0,-5.4][i];
+ const bow=group(lid,x,5.55,i===1?0:1.56);
+ const lining=mat('#ffbf73'),rim=mat(style.lid),sash=mat(style.sash),accent=mat(style.accent);
+ const coat=wrapping(i);
+ wall(root,i,coat,0,-20,4);
+ wall(root,i,lining,-.2,-19.99,3.99,true);
+ panel(root,i,foil,.1,-20.06,.38);
+ wall(root,i,shine,.07,3.75,4.08);
+ wall(root,i,foil,.05,-19.8,-19.4);
+ wall(lid,i,rim,.69,.01,5.15);panel(lid,i,rim,.69,5.1,.25);
+ panel(lid,i,foil,.55,.02,.21);
+ for(const y of [.05,4.94])wall(lid,i,foil,.77,y,y+.29);
+ for(const y of [.48,4.58])wall(lid,i,shine,.79,y,y+.083);
+ wall(lid,i,accent,.74,1.03,4.12);
+ const beads=[pearl,foil,mat('#ff72ab'),mat('#8feeff'),mat('#ffde39')];
+ for(let j=-9;j<=9;j++){
+  const a=j*.147;
+  const X=i===1?19.94*sin(a):j*(i===0?2:1.61),Z=i===1?12.46*cos(a):12.39;
+  if(i===1){
+   bead(lid,beads[(j+10)%5],X,2.53,Z,.91);
+   bead(lid,pearl,X,.24,Z,.56)
+  }else{
+   bead(lid,j%2?pearl:foil,X,2.53,Z,j%2?.36:.62)
+  }
  }
- const knot=block(bow,foil,0,2.1,2.17,4.26,4,4.71);knot.rotation.z=.05;
- for(let j=-2;j<=2;j++)block(bow,j%2?foil:shine,j*.86,2.09,4.553,.12,3.86,.07);
- // Sprigs slotted behind the star-shaped clasp at the centre of the bow.
- const leaf=new T.Shape();
- leaf.moveTo(0,.01);leaf.quadraticCurveTo(.56,1.23,1.63,1.12);leaf.lineTo(1.47,1.52);
- leaf.quadraticCurveTo(2.12,1.76,2.84,1.44);leaf.lineTo(2.81,1.87);leaf.lineTo(4.34,1.58);
- leaf.lineTo(3.61,.62);leaf.lineTo(3.42,.9);leaf.quadraticCurveTo(2.88,.14,1.95,.34);
- leaf.lineTo(1.94,.05);leaf.quadraticCurveTo(.76,-.27,0,.01);
- const foliage=new T.ExtrudeGeometry(leaf,{depth:.12,bevelEnabled:false});
- for(const side of [-1,1])for(let j=0;j<2;j++){
-  const twig=put(bow,new T.Mesh(foliage,mat(j?'#126650':'#083f36')),0,2.3,4.7+.21*j);
-  twig.scale.x=side;twig.rotation.z=side*(j*.72-.51);
-  const line=block(twig,mat('#c6ba67'),2.12,.87,.127,3.5,.08,.03);line.rotation.z=.29
+ if(i!==1){
+  const w=i?4.85:5.96;
+  for(const [p,y,z,h] of [[root,-8,11.6,23.9],[lid,2.63,12.99,5.26]]){
+   stripe(p,sash,x,y,z,w,h,.23);
+   for(const s of [-1,1]){
+    stripe(p,foil,x+s*(w/2-.18),y,z+.15,.27,h,.12);
+    stripe(p,shine,x+s*(w/2-.52),y,z+.15,.09,h,.08)
+   }
+  }
+  stripe(lid,sash,x,5.42,0,w,.15,24.58);
+  stripe(lid,sash,0,5.56,0,39.27,.14,w)
+ }else{
+  stripe(lid,sash,0,5.49,0,5.7,.21,24.63)
  }
- const clasp=new T.Shape();
- for(let i=0;i<10;i++){
-  const a=PI*i/5,r=i%2?.97:2.16;clasp[i?'lineTo':'moveTo'](sin(a)*r,cos(a)*r)
- }
- put(bow,new T.Mesh(new T.ExtrudeGeometry(clasp,{depth:.34,bevelSize:.084,bevelThickness:.12,bevelSegments:1}),shine),0,2.1,5.12);
- for(const s of [-1,1])for(let j=0;j<3;j++){
-  const x=s*(2.16+.68*cos(j*2.1)),y=1.48+.72*sin(j*2.1);
-  disk(bow,mat(j?'#bf1636':'#e63345'),x,y,5.08+.05*j,.493);disk(bow,shine,x-.12,y+.19,5.28,.095)
- }
- disk(plate,mat(ink),0,-.28,.22,5.4);disk(plate,foil,0,0,.31,5.39);disk(plate,stamp,0,0,.38,5.26);
- return {root,lid,bow,plate,change(i){
-  [coat.map,edge.map,stamp.map]=prints[i];
-  coat.needsUpdate=edge.needsUpdate=stamp.needsUpdate=true
+ tie(bow,i);
+ const mount=group(root,x,1.46,12.19);
+ for(const s of [-1,1])cord(mount,[[s*.49,0,0],[s*.68,-1.7,.1],[s*1.74,-5,.25],[s*1.81,-6.5,.29]],.1,foil);
+ badge(mount,i,0,-10.2,.44);
+ root.scale.set(...style.scale);
+ return {root,lid,bow,plate:mount,style,lip:outline(i).filter(v=>v[2]<=1)}
+}
+function makeBox(){
+ const root=group(),sets=styles.map((_,i)=>present(i));
+ return {root,change(i){
+  for(const [j,p] of sets.entries()){
+   if(j===i)root.add(p.root);else p.root.removeFromParent()
+  }
+  this.current=sets[i]
  }}
 }
 export const launchAt=1.52,openTime=2.69;
@@ -214,7 +279,7 @@ function sources(){
  put(scene,new T.DirectionalLight('#fff3d6',2.14),-44,54,52);
  put(scene,new T.DirectionalLight('#f6deff',1.16),42,23,12);
  light=put(scene,new T.PointLight('#ffb227',0,58),0,12,2);
- model=makeBox();model.root.scale.setScalar(1.14);scene.add(model.root);
+ model=makeBox();scene.add(model.root);
  const flare=tex(256,256,g=>{
   const grad=g.createRadialGradient(128,128,0,128,128,126);
   grad.addColorStop(0,'white');grad.addColorStop(.25,'#ffffff9a');grad.addColorStop(.68,'#ffffff21');grad.addColorStop(1,'#ffffff00');
@@ -224,16 +289,16 @@ function sources(){
   const m=put(parent,new T.Sprite(new T.SpriteMaterial({map:flare,color,opacity,transparent:true,depthWrite:false,blending:normal?T.NormalBlending:T.AdditiveBlending})),x,y,z);
   m.scale.set(w,h,1);return m
  }
- contact=glow(scene,0,-24,-30,79,14,'#090718',.9,true);
- halo=glow(model.root,0,8,4,68,42,'#ffad31',0);
+ contact=glow(scene,0,-34,-30,103,13,'#090718',.9,true);
+ halo=glow(model.root,0,14,6,96,58,'#ffad31',0);
  const rnd=createPrng(927),spark=new T.Shape();
  for(let j=0;j<8;j++){const r=j%2?.245:1,a=j*PI/4;spark[j?'lineTo':'moveTo'](sin(a)*r,cos(a)*r)}
  const starMesh=new T.ExtrudeGeometry(spark,{depth:.091,bevelEnabled:false});
- stars=Array.from({length:61},(_,i)=>{
+ stars=Array.from({length:85},(_,i)=>{
   const a=rnd()*PI,h=14+rnd()*24,s=.26+.97*rnd();
-  const m=put(scene,new T.Mesh(starMesh,new T.MeshBasicMaterial({color:[0xffe680,0xffae35,0xfff9db,0xffedab][i%4]})));
+  const m=put(scene,new T.Mesh(starMesh,new T.MeshBasicMaterial({color:party[i%party.length]})));
   if(i%3===0)glow(m,0,0,-.1,8,8,'#ffa133',.68);
-  return {m,x:(rnd()-.5)*24,vx:cos(a)*(17+20*rnd()),vy:h+18*sin(a),delay:rnd()*.24,s,a}
+  return {m,x:(rnd()-.5)*49,vx:cos(a)*(20+25*rnd()),vy:h+18*sin(a),delay:rnd()*.24,s,a}
  })
 }
 let unavailable=false;
@@ -259,33 +324,39 @@ export function clearGift(){
 }
 export function drawGift(t){
  if(canvas.hidden)return;
- const {root,lid,bow,plate}=model;
+ const {root,lid,bow,plate,style,lip}=model.current;
  const land=ease(0,.51,t),lift=ease(1.06,1.47,t),flight=ease(1.27,2.02,t),drop=ease(1.84,2.58,t);
  const settle=Math.max(0,t-.435),bounce=2.84*Math.exp(-6.8*settle)*sin(16*settle);
  const pulse=ease(.83,1.18,t)*(1-lift);
- root.position.set(0,-78*(1-land)+bounce-58*drop,0);
- root.rotation.set(.255+.07*(1-land)+.055*drop,-.23+.49*(1-land)+.13*drop,.074*(1-land)+.032*pulse*sin(23*t));
- lid.position.set(-24*flight,2.42+7.4*lift+52*flight+58*drop+.61*pulse*sin(36*t),-5*flight);
- lid.rotation.set(-.14*lift-.41*flight,.4*flight,.115*lift+.52*flight+.034*pulse*sin(29*t));
- bow.rotation.z=.075*bounce-.09*lift;
- plate.rotation.z=-.08+.093*bounce;
+ const side=station===1?-1:1;
+ root.position.set(0,1.02-79*(1-land)+bounce-61*drop,0);
+ root.rotation.set(style.pitch+.06*(1-land)+.055*drop,style.yaw+side*(.42*(1-land)+.08*drop),.058*(1-land)+.02*pulse*sin(23*t));
+ // The cap leaves independently, even while the box drops below the prints.
+ lid.position.set(-side*21*flight,2.42+6.7*lift+38*flight+61*drop/style.scale[1]+.5*pulse*sin(36*t),-5*flight);
+ lid.rotation.set(-.14*lift-.41*flight,.4*flight,side*(.1*lift+.49*flight+.03*pulse*sin(29*t)));
+ bow.rotation.z=.034*bounce-.064*lift;
+ const tick=Math.max(0,Math.floor(12*(t-.43))/12);
+ plate.rotation.z=side*(-.055+.18*sin(14*tick)*Math.exp(-4.6*tick));
  contact.material.opacity=.88*land*(1-drop);
  const power=ease(1.11,1.54,t)*(1-ease(1.62,2.22,t));
- light.intensity=260*power;halo.material.opacity=1.17*power;
+ light.intensity=440*power;halo.material.opacity=1.17*power;
  for(const {m,x,vx,vy,delay,s,a} of stars){
   const u=t-1.16-delay;
   m.visible=u>0&&u<1.28;
   if(!m.visible)continue;
-  m.position.set(x+vx*u,3.4+vy*u-31*u*u,4+u*12);
+  m.position.set(x+vx*u,6.9+vy*u-31*u*u,7+u*20);
   m.scale.setScalar(s*ease(0,.12,u)*(1-ease(.55,1.26,u))*(.83+.17*cos(23*u+a)));
   m.rotation.set(0,u*4+a,a+u*4.8)
  }
  renderer.render(scene,camera);
  if(t>=launchAt){
   // Project the near wall into the full-frame DOM, masking the bottom of the prints.
-  const edge=x=>new T.Vector3(x,4.09,11.5).applyMatrix4(root.matrixWorld).project(camera);
-  const a=edge(-19),b=edge(19),y=x=>(1-a.y-(x-a.x)*(b.y-a.y)/(b.x-a.x))*37.5;
-  stock.style.clipPath='polygon(0 0,100% 0,100% '+y(1)+'cqw,0 '+y(-1)+'cqw)';
+  const rim=lip.map(([x,z])=>{
+   const p=new T.Vector3(x,4.06,z).applyMatrix4(root.matrixWorld).project(camera);
+   return [(p.x+1)*50,(1-p.y)*37.5]
+  });
+  const line=rim.reverse().map(([x,y])=>x.toFixed(2)+'% '+y.toFixed(2)+'cqw');
+  stock.style.clipPath='polygon(0 0,100% 0,100% '+rim[0][1]+'cqw,'+line.join(',')+',0 '+rim[rim.length-1][1]+'cqw)';
   stock.style.visibility='visible'
  }else stock.style.visibility='hidden'
 }
