@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from '../three/BufferGeometryUtils.js';
 import {createHarness} from '../lib/harness.js';
-import {makeCard,paperLights,paperMaterial,enableSoftShadows,fitShadow,PAPER_LIGHT,PaperPost} from '../lib/paperkit-3d.js';
+import {makeCard,setPrintScale,printScale,paperLights,paperMaterial,enableSoftShadows,fitShadow,PAPER_LIGHT,PaperPost} from '../lib/paperkit-3d.js';
 import {addSnow} from '../lib/snow.mjs';
 import {createPrng,createGlowTexture,smoothstep,bump} from '../lib/lights.js';
 import {view,ease,lastX,WIDEST,CARD} from './route.js';
@@ -9,6 +9,9 @@ import {passing,liesToward,awayFromRail,standing,crease,stack} from './pageturn.
 export {T,createPrng,bump};
 export const stage=document.querySelector('#stage'), query=new URLSearchParams(location.search), test=query.has('test'),small=matchMedia('(pointer:coarse)').matches;
 export const H=createHarness({aspect:'4:3',stock:'#fffffe',ground:'#0e1f47',roam:true,autoOpen:false,mood:'night',bounds:{x0:-60,x1:230,z0:-65,z1:39}});
+// A phone shows the cards at half the size of a desk screen: printed at seven tenths they look the same there, and are
+// ready sooner and take half the memory.
+if(small&&!query.has('export'))setPrintScale(.7*printScale());
 export const {scene,camera,renderer,paper,P2}=H,PI=Math.PI,rand=createPrng(2027);
 const canvas=renderer.domElement;canvas.id='world';stage.prepend(canvas);
 camera.near=1;camera.far=270;
@@ -49,7 +52,7 @@ export function resize(q=quality){
  quality=q;
  shape();
  // As many points as the screen has, up to as many as the picture always had (1920 by 1440), whatever its shape.
- const {w:W,h:H}=picture,k=query.has('export')?1:Math.min(Math.min(2.5,devicePixelRatio)*q,Math.sqrt(2764800/(W*H))*(q<1?q:1)),w=Math.max(2,Math.round(W*k/4)*4),h=Math.max(2,Math.round(H*k/2)*2);
+ const {w:W,h:H}=picture,k=query.has('export')?1:Math.min(Math.min(small?2:2.5,devicePixelRatio)*q,Math.sqrt(2764800/(W*H))*(q<1?q:1)),w=Math.max(2,Math.round(W*k/4)*4),h=Math.max(2,Math.round(H*k/2)*2);
  renderer.setSize(w,h,false);lens.setSize(w,h);lens.bandScale=LENS/Math.tan(camera.fov*PI/360);renderer.getDrawingBufferSize(res);
 }
 resize();window.addEventListener('resize',()=>resize());
@@ -272,10 +275,29 @@ export async function compile(){
  const old=renderer.getRenderTarget();renderer.setRenderTarget(lens.rtScene);
  try{await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,9000))])}catch{}finally{renderer.setRenderTarget(old)}
 }
-// A rehearsal draws the scene into a corner a few points wide: everything in it reaches the graphics
-// card, nothing of it is seen, and the next frame covers it.
-let small1=false;
-export function rehearse(draw){small1=true;try{draw()}finally{small1=false;lens.rtScene.viewport.set(0,0,lens.rtScene.width,lens.rtScene.height)}}
+/** Hands every sheet of the whole journey to the graphics card before the train leaves, a handful at a time, each drawn
+ *  once into a corner a few points wide. Between the handfuls step(0..1) is awaited. Nothing is left to stutter over later. */
+export async function warm(step,parts=14){
+ const all=[],hidden=[];let sum=0,had=0;
+ for(const root of [scene,overlay])root.traverse(o=>{
+  if(!o.visible){hidden.push(o);o.visible=true}
+  if(!(o.isMesh||o.isPoints||o.isSprite||o.isLine))return;
+  const n=400+(o.geometry?.attributes.position?.count||0);sum+=n;all.push({o,n,mask:o.layers.mask,cull:o.frustumCulled});o.layers.mask=0;o.frustumCulled=false
+ });
+ try{
+  for(let i=0;i<all.length;){
+   const now=[];let q=0;while(i<all.length&&q<sum/parts){q+=all[i].n;now.push(all[i++])}
+   for(const a of now)a.o.layers.mask=a.mask;
+   lens.rtScene.viewport.set(0,0,32,24);renderer.setRenderTarget(lens.rtScene);renderer.render(scene,camera);
+   const auto=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(null);renderer.setViewport(0,0,32,24);renderer.render(overlay,camera);renderer.setViewport(0,0,renderer.domElement.width,renderer.domElement.height);renderer.autoClear=auto;
+   for(const a of now)a.o.layers.mask=0;
+   had+=q;await step(Math.min(1,had/sum))
+  }
+ }finally{
+  for(const a of all){a.o.layers.mask=a.mask;a.o.frustumCulled=a.cull}for(const o of hidden)o.visible=false;
+  lens.rtScene.viewport.set(0,0,lens.rtScene.width,lens.rtScene.height)
+ }
+}
 export function render(t,clock,dt,update,foley){
  const v=view(t),x=v.x;if(look.at)closer(v);
  camera.position.set(...v.pos);camera.lookAt(...v.target);
@@ -307,10 +329,8 @@ export function render(t,clock,dt,update,foley){
  storm.step(dt,res.x,res.y,{wind:.29+v.air*.54+.18*Math.sin(clock*.41),focus:camera.position.distanceTo(lens.focus),amount:1,night:.78,zoom:-.65});
  storm.uniforms.clock.value=clock*.68;storm.uniforms.travel.value=.29*clock-.43*Math.cos(clock*.41)+x*.21;
  temp.set(x+5.26*Math.cos(v.heading),1.96+v.lift,v.z-5.26*Math.sin(v.heading));camera.updateMatrixWorld();temp.project(camera);storm.uniforms.warm.value.set(temp.x*.5+.5,temp.y*.5+.5);
- if(small1){
-  lens.rtScene.viewport.set(0,0,32,24);renderer.setRenderTarget(lens.rtScene);renderer.render(scene,camera);
- }else lens.render(clock);
+ lens.render(clock);
  // Writing in light goes on top of the finished picture, in the colours it is given.
  veilUniforms.tDepth.value=lens.rtScene.depthTexture;veilUniforms.seen.value.copy(res);
- if(overlay.children.some(m=>m.visible)){const auto=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(null);if(small1)renderer.setViewport(0,0,32,24);renderer.render(overlay,camera);if(small1)renderer.setViewport(0,0,renderer.domElement.width,renderer.domElement.height);renderer.autoClear=auto}
+ if(overlay.children.some(m=>m.visible)){const auto=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(null);renderer.render(overlay,camera);renderer.autoClear=auto}
 }

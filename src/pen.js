@@ -19,7 +19,8 @@ r:[stem,'M306 700 Q745 1110 770 805'],
 y:['M-50 930 Q270 1200 526 10','M835 975 C893 219 266 -680 -123 -312'],
 '!':['M375 1430 L375 395','M345 143 L383 127']
 };
-export function lettering(canvas){
+/** width: how many points wide the writing is drawn, no more than the screen shows. */
+export function lettering(canvas,width=2800){
  const g=canvas.getContext('2d'),txt=canvas.getAttribute('aria-label');
  let pos=0,duration=0,words=[];
  for(let c of txt){
@@ -31,9 +32,9 @@ export function lettering(canvas){
   }
   words.push({x:pos,c,path:new Path2D(path),steps,end:duration});pos+=w;duration+=c===' '?.105:c==='i'?.085:.012;
  }
- const s=2800/pos;canvas.width=2800;canvas.height=2250*s;
+ const s=width/pos;canvas.width=width;canvas.height=2250*s;
  let last=-1;
- return t=>{
+ const write=t=>{
   if(last>duration+.1&&t>duration+.1)return;last=t;
   g.resetTransform();g.clearRect(0,0,canvas.width,canvas.height);g.setTransform(s,0,0,-s,0,1640*s);
   g.fillStyle=g.strokeStyle='#ffda88';g.lineCap='round';g.lineJoin='round';
@@ -49,5 +50,6 @@ export function lettering(canvas){
     g.beginPath();for(let k=0;k<10;k++){const a=(2*k+1)*Math.PI/10,r=k%2?93:214;g.lineTo(273+r*Math.cos(a),1287+r*Math.sin(a))}g.fill();
    }g.restore()
   }
- }
+ };
+ write.end=duration;return write
 }

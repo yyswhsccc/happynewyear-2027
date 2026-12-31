@@ -9,7 +9,7 @@ const paper=P2.paperSheet({size:512,seed:4751,color:'#fffdf5',fibres:.68,mottle:
 stock.style.setProperty('--paper','url('+paper.toDataURL('image/jpeg',.92)+')');
 export function prepare(key){
  if(!key||images.has(key))return;
- const im=new Image();im.decoding='async';im.src='./photos/prints/'+key+'.jpg';images.set(key,im)
+ const im=new Image();im.decoding='async';im.src='./photos/prints/'+key+'.webp';images.set(key,im)
 }
 const captions={campus:'A visitor on the snowy campus',wanted:'A squirrel on a wanted poster',ice:'Blue ice along the wooded riverbank',street:'Snowy street at blue hour',gables:'A tower and lit gables',balcony:'Christmas lights on a balcony',river:'A winter river and golden reeds'};
 // Where each print comes to rest, in hundredths of the stage width, measured from its
@@ -92,7 +92,7 @@ export function openZoom(){
  large.src=photo.src;large.alt=photo.alt;viewer.hidden=false;
  // Keep the lightweight print visible while its uncropped original is decoding.
  original.onload=()=>{if(id===selection&&!viewer.hidden)large.src=original.src};
- original.src=photo.src.replace('/prints/','/view/').replace('.jpg','.webp');
+ original.src=photo.src.replace('/prints/','/view/');
  $('#exit').focus({preventScroll:true});reset();event('zoom-open')
 }
 

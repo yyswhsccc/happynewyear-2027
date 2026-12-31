@@ -5,7 +5,7 @@ import {load,breath,upload} from './plush.js';
 import {neighbourhood} from './neighbourhood.js';
 import {fetchPaper,warmGift,showGift,clearGift,drawGift,launchAt,openTime,liftAt,untieAt} from './gift.js';
 import {city} from './city.js';
-import {stage,render,look,rehearse,compile,query,resize,renderer,shine} from './paper.js';
+import {stage,render,look,warm,compile,query,resize,renderer,shine} from './paper.js';
 import {position,speed,legs,visits,end,ease,waterMix,gaze} from './route.js';
 import {lettering} from './pen.js';
 import {train} from './express.js';
@@ -72,7 +72,7 @@ function begin(){
  if(!window.__ready){eager=true;return}                // tapped on the first picture: off it goes as soon as it can
  started=true;stage.classList.add('running');stage.removeAttribute('tabindex');
  audio.unlock();audio.clearAudio();audio.greeting();ink.style.transition='opacity .42s .56s';ink.style.opacity=0;ink.setAttribute('aria-hidden','true');
- last=performance.now();depart(true);controls();progress();wake()
+ last=performance.now();depart(true);controls();progress();wake();setTimeout(()=>errands(),1500)
 }
 function arriving(){
  played=Math.max(played,leg);
@@ -165,29 +165,21 @@ function draw(dt,foley=true){
  if(sound)audio.flush(t);
  if(!started)pen(reduced?12:clock*2);
 }
-// Every part of the way is met once before it comes, unseen and one at a time between two frames
-// while the train is waiting, so nothing stutters on the journey and nobody waits for it.
-const ahead=[9,16,24,32,40,54,57,62,66,70,74,78,84,89,92,96,98,100,103,105,107,109,111,115,121,126,131,...[1.4,3.2,4.4,5.6,8].map(q=>end+q)];
-let met=0,calm=0,unseen=false;
-function meet(now){
- if(!ahead.length){calm++;return}
- if(state!=='opening'&&state!=='running'||now-met<(started?420:85))return;
- const q=ahead.shift(),was=[t,state,age];if(started&&q<t)return;
- t=Math.min(q,end);state=q>end?'end':'opening';age=Math.max(0,q-end);
- unseen=true;try{rehearse(()=>scenery(0,null))}finally{unseen=false;[t,state,age]=was;met=performance.now();calm=0}
-}
+// What is only needed further on is fetched when the invitation is written, or a moment after the train has left:
+// while the pen is moving the page does nothing else.
+let calm=0,errands=()=>{errands=()=>{};fetchPaper();audio.fetchTapes()};
 let lastRender=0,pre=0,quality=1;
 function tick(){
  requestAnimationFrame(tick);
  const now=performance.now(),dt=Math.max(0,(now-last)/1000);last=now;
  if(document.hidden||paused||drag||magnified())return;
- if(calm>3&&dt>0&&dt<.15&&state!=='reading')pre=pre*.96+dt*.04;
- if(pre>.026&&quality>.61&&!inspect){quality*=.84;pre=.015;resize(quality)}
+ if(++calm>20&&dt>0&&dt<.15&&state!=='reading')pre=pre*.96+dt*.04;
+ if(pre>.026&&quality>.75&&!inspect){quality*=.84;pre=.015;resize(quality)}
  if(!started){
-  audio.waiting();if(reduced&&lastRender>0)return;clock+=Math.min(dt,.05)
+  audio.waiting();if(clock*2>pen.end+.4)errands();if(reduced&&lastRender>0)return;clock+=Math.min(dt,.05)
  }else update(state==='reading'?dt:Math.min(dt,.08));
  if((state==='reading'||state==='end'&&age>fire.last+90)&&now-lastRender<50)return;
- meet(now);draw(Math.min(dt,.05));lastRender=now
+ draw(Math.min(dt,.05));lastRender=now
 }
 function scrub(){
  if(!drag){drag=true;audio.suspend(true);audio.clearAudio();hide();banner.hidden=true;again.hidden=true}
@@ -234,8 +226,8 @@ function frame(q){
 const rest=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>r();c.port2.postMessage(0)});
 async function init(){
  await Promise.all([document.fonts.load('126px Berkshire'),load(['./love.webp','./face.webp','./nap.webp'])]);
- pen=lettering(ink);engine=train();city();await rest();landscape();await rest();stations();works();await rest();{const found=landmarks(),game=arena(found.rogers);// The crowd is loudest beside the arena, sinks to a murmur before the bridge, runs along with the train and stays till the dragon comes.
-match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;if(!unseen)audio.crowd(state==='running'?ease(-25,-6,d)*(1-.62*ease(1,13,d))*(1-ease(gaze.to-1.6,gaze.to+1.4,t)):0);for(const f of found.live||[])f(clock,v)}}await rest();span=crossing();cross=river();await rest();magic=quarters();finale();await rest();sky=overRiver();fire=newYear();neighbourhood();await rest();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();wild=coyote();await rest();parade(field);hamlet(field);await rest();meadows(-46,30,52);grove(36,203,lots);await rest();
+ await rest();pen=lettering(ink,inspect?2800:Math.min(2800,Math.ceil(ink.clientWidth*Math.min(3,devicePixelRatio||1))));engine=train();city();await rest();landscape();await rest();stations();works();await rest();{const found=landmarks(),game=arena(found.rogers);// The crowd is loudest beside the arena, sinks to a murmur before the bridge, runs along with the train and stays till the dragon comes.
+match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;audio.crowd(state==='running'?ease(-25,-6,d)*(1-.62*ease(1,13,d))*(1-ease(gaze.to-1.6,gaze.to+1.4,t)):0);for(const f of found.live||[])f(clock,v)}}await rest();span=crossing();cross=river();await rest();magic=quarters();finale();await rest();sky=overRiver();fire=newYear();neighbourhood();await rest();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();wild=coyote();await rest();parade(field);hamlet(field);await rest();meadows(-46,30,52);grove(36,203,lots);await rest();
  for(const [a,b,sets,seed] of [
   [318,404,[[3,8,11,34,50],[8,4.6,7,9,34],[10,3,4.4,7,24],[8,2.6,3.6,-9,-20]],91],
   [446,503,[[3,9,13,16,40],[8,5,8,9,32],[12,3.2,4.8,7,26],[8,2.6,3.6,-9,-19]],92],
@@ -250,10 +242,9 @@ match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;if(!unseen)audi
   const W=Math.min(c.width,c.height*4/3);if(!started)g.drawImage(ink,c.width/2-W*.44,c.height/2-W*.375+W*.0825,W*.88,W*.88*ink.height/ink.width);
   return c.toDataURL('image/jpeg',quality||.95)
  }}else{
-  await compile();t=0;draw(0,false);
-  // The picture is there: now the sound, then the things that are only needed further on.
-  await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));
-  upload(renderer);audio.cover();fetchPaper();audio.fetchTapes();last=performance.now();requestAnimationFrame(tick)}
+  await rest();await compile();upload(renderer);await rest();
+  await warm(rest);t=0;draw(0,false);await rest();
+  audio.cover();last=performance.now();requestAnimationFrame(tick)}
  window.__ready=true;stage.classList.add('ready');if(eager)begin();
  setTimeout(()=>{document.body.style.backgroundImage='none'},900)
 }

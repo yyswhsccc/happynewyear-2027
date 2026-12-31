@@ -1,15 +1,15 @@
 // The coyote: how the two of them met. Folded from card after the owner's photograph (photos/campus.jpg): sitting
 // upright in the snow, big ears, pale chest, the full tail with its dark tip laid to one side. It waits at the
-// University and takes a short cut as the train leaves; it bursts out of a corner when the crowd starts to run and
-// leads it over the bridge right behind the train; and at the last station it has caught up. Nowhere in between: it
+// University, leaps on to the track as the train leaves and runs behind it, always in the picture, past the arena and
+// over the bridge, until the dragon carries the train away; and at the last station it has caught up. Nowhere else: it
 // is the one thing to be noticed. Acted like a model under a stop-motion camera (lemo-animi): a small move the other
 // way first, a little too far, then rest; the tail, the ears and the scarf always arrive last; twelve poses a second.
 import {T,PI,scene,group,Cut,spill,createPrng,lampLit} from './paper.js';
 import {onLine,mileage,railZ,view,ease,legs,end,total,distance,speed,gaze} from './route.js';
 const {sin,cos,max,min,abs,floor,hypot,atan2}=Math,D=PI/180,K=1.62;                                      // sitting, it is about half as high as the carriage
-const BACK=['#8b765f','#7c6853','#9a836a','#6a5847'],SIDE=['#c69c66','#b98d58','#d0a972','#ad8453'],RUST=['#c07f45','#b0713a','#cb8d53'],PALE=['#f6e8cd','#eedcbb','#fbf1dc'],DARK=['#2a2422','#352c28'],GREEN='#1c8a4d',GOLD='#ffcb2e';
+const BACK=['#51483f','#40382f','#645a4f','#352f29'],SIDE=['#7f7060','#71634f','#8d7d69','#665a4a'],RUST=['#775843','#684b38','#85654c'],PALE=['#dcd2c0','#cfc3ae','#e6ddcd'],WHITE=['#f6f0e4','#ece3d3','#fbf7ee'],NOSE=['#70502f','#624528','#7e5c3a'],DARK=['#1d1917','#262120'],GREEN='#1c8a4d',GOLD='#ffcb2e';
 const THIGH=.29,SHANK=.365,FOOT=.335;                                      // the three lengths of a hind leg
-const lift=(m,k=1.12,q=.17)=>{const a=m.geometry.attributes.color;for(let i=0;i<a.array.length;i++)a.array[i]*=k;m.material=lampLit(q);return m};
+const lift=(m,k=1.22,q=.3)=>{const a=m.geometry.attributes.color;for(let i=0;i<a.array.length;i++)a.array[i]*=k;m.material=lampLit(q);return m};
 /** Facets of one colour each, collected and cut in one go. */
 class Folds{
  constructor(p,seed){this.c=new Cut(p);this.bins=new Map();this.r=createPrng(seed)}
@@ -29,31 +29,48 @@ class Folds{
 function model(){
  const root=group(scene),body=group(root),fore=group(body),rear=group(body);root.scale.setScalar(K);
  const coat=(u,v)=>v>.55?BACK:v>-.35?SIDE:PALE;
- {const f=new Folds(fore,11);f.loft([[-.14,-.01,.19,.16],[.06,-.015,.225,.18],[.24,-.02,.25,.195],[.4,-.01,.25,.19],[.53,.02,.2,.16],[.62,.05,.12,.1]],(u,v)=>u>.62&&v<.35?PALE:coat(u,v));
+ {const f=new Folds(fore,11);f.loft([[-.14,.015,.165,.135],[.06,0,.2,.152],[.24,-.012,.228,.166],[.4,-.002,.232,.164],[.53,.025,.19,.142],[.62,.05,.115,.092]],(u,v)=>u>.62&&v<.35?PALE:coat(u,v));
   // The dark saddle over the shoulders and the pale bib, in loose locks.
-  const r=f.r;for(let i=0;i<46;i++){const x=.44-.6*r(),z=(r()-.5)*.24;f.tuft(r.pick(i%3?BACK:DARK),[x,.2-.9*z*z,z],[-.15-.06*r(),.05+.03*r(),z*.25],.032)}
+  const r=f.r;for(let i=0;i<78;i++){const x=.46-.62*r(),z=(r()-.5)*.24;f.tuft(r.pick(i%5<2?BACK:DARK),[x,.185-.9*z*z,z],[-.15-.07*r(),.045+.035*r(),z*.25],.03)}for(let i=0;i<30;i++){const x=.42-.5*r(),e=r()<.5?-1:1;f.tuft(r.pick(i%2?BACK:DARK),[x,.05+.09*r(),e*(.135+.012*r())],[-.13,.012,e*.012],.02)}
   for(let i=0;i<44;i++){const a=(r()-.5)*2.2,y=.12-.3*r();f.tuft(r.pick(i%5?PALE:SIDE),[.58-.1*abs(a)-.22*max(0,-y),y,.15*sin(a)],[.05,-.15-.05*r(),.03*a],.034)}f.seal()}
- {const f=new Folds(rear,12);f.loft([[.12,-.01,.2,.165],[-.08,-.015,.195,.16],[-.28,0,.205,.17],[-.44,.01,.2,.17],[-.57,.03,.14,.125],[-.65,.05,.06,.06]],(u,v)=>u>.75&&v<.2?RUST:coat(u,v));const r=f.r;for(let i=0;i<34;i++){const x=.1-.66*r(),z=(r()-.5)*.24;f.tuft(r.pick(i%4?BACK:DARK),[x,.18-.8*z*z,z],[-.14,.04,z*.2],.03)}f.seal()}
- const neck=group(fore,.46,.06,0);{const f=new Folds(neck,13);f.loft([[-.06,-.03,.2,.165],[.1,-.01,.185,.155],[.24,.01,.155,.135],[.37,.02,.12,.115]],(u,v)=>v>.3?BACK:v>-.2?SIDE:PALE);const r=f.r;for(let i=0;i<54;i++){const a=r()*2*PI,x=.02+.28*r(),q=.17-.12*x;f.tuft(r.pick(cos(a)>.2?(i%4?BACK:DARK):cos(a)>-.35?SIDE:PALE),[x,q*cos(a),q*.88*sin(a)],[-.14,.03*cos(a),.05*sin(a)],.036)}f.seal()}
+ {const f=new Folds(rear,12);f.loft([[.12,.015,.168,.138],[-.08,.03,.152,.132],[-.28,.03,.168,.148],[-.44,.02,.182,.152],[-.57,.035,.13,.112],[-.65,.05,.06,.06]],(u,v)=>u>.75&&v<.2?RUST:coat(u,v));const r=f.r;for(let i=0;i<58;i++){const x=.1-.66*r(),z=(r()-.5)*.22;f.tuft(r.pick(i%5<2?BACK:DARK),[x,.175-.8*z*z,z],[-.15,.035,z*.2],.028)}f.seal()}
+ const neck=group(fore,.46,.06,0);{const f=new Folds(neck,13);f.loft([[-.06,-.03,.2,.165],[.1,-.01,.185,.155],[.24,.01,.155,.135],[.37,.02,.12,.115]],(u,v)=>v>.3?BACK:v>-.2?SIDE:PALE);const r=f.r;for(let i=0;i<54;i++){const a=r()*2*PI,x=.02+.28*r(),q=.17-.12*x;f.tuft(r.pick(cos(a)>.1?(i%5<2?BACK:DARK):cos(a)>-.35?SIDE:PALE),[x,q*cos(a),q*.88*sin(a)],[-.14,.03*cos(a),.05*sin(a)],.036)}f.seal()}
  // The scarf in the University's colours, wound at the foot of the neck.
  const wrap=group(neck,.04,-.01,0);{const c=new Cut(wrap);for(const [x,q] of [[-.05,GREEN],[.015,GOLD],[.08,GREEN]])c.add(new T.TorusGeometry(.178,.05,7,20).scale(1,1,.9).rotateY(PI/2),q,x,0,0);c.add(new T.SphereGeometry(.075,9,7),GREEN,.03,-.06,.17);lift(c.seal(),1.2,.3)}
  const ends=[0,1].map(i=>{const a=group(wrap,.02,-.07,.19),b=group(a,-.24,0,0),mk=(p,k)=>{const c=new Cut(p);for(let j=0;j<3;j++)c.block((j+i+k)%2?GOLD:GREEN,-.04-.08*j,0,0,.082,.13-.012*i,.03);if(k)for(let j=-1;j<2;j++)c.block(GOLD,-.27,j*.04,0,.07,.02,.02);lift(c.seal(),1.2,.3)};mk(a,0);mk(b,1);return [a,b]});
- const head=group(neck,.34,.03,0);head.scale.setScalar(.95);
- {const f=new Folds(head,14);
-  f.loft([[-.14,.0,.09,.1],[-.05,.02,.155,.165],[.07,.025,.165,.17],[.17,0,.135,.14],[.25,-.03,.09,.095],[.36,-.05,.07,.072],[.47,-.06,.056,.058],[.54,-.062,.04,.042]],(u,v)=>u>.55?(v>.35?RUST:v>-.1?SIDE:PALE):v>.45?BACK:v>-.15?SIDE:PALE,12);
-  const c=f.c,r=f.r;c.add(new T.SphereGeometry(.043,10,8).scale(.9,.85,1.1),'#16131a',.555,-.04,0);
+ // The head, measured on photographs and a skull (183 mm long, 95 wide): from the eye to the tip of the nose it is less
+ // than half of the head and no longer than an ear; brow and muzzle run down in nearly one line; the corner of the mouth
+ // lies under the eye. One unit here is about 440 mm.
+ const head=group(neck,.34,.03,0);
+ {const f=new Folds(head,14),r=f.r,X=[-.15,-.11,-.04,.05,.13,.2,.24,.29,.35,.385],C=[.02,.03,.045,.052,.045,.027,-.004,-.029,-.05,-.054],H=[.06,.1,.135,.138,.12,.087,.066,.049,.033,.025],W=[.066,.11,.145,.148,.131,.103,.08,.06,.048,.04];
+  f.loft(X.map((x,k)=>[x,C[k],H[k],W[k]]),(u,v)=>u>.6?(v>.22?NOSE:v>-.12?SIDE:WHITE):u>.5?(v>.35?NOSE:v>-.3?SIDE:WHITE):v>.42?BACK:v>-.2?SIDE:PALE,14);
+  const at=(x,k,a)=>{let n=0;while(n<X.length-2&&X[n+1]<x)n++;const q=(x-X[n])/(X[n+1]-X[n]),m=A=>A[n]+(A[n+1]-A[n])*q;return [x,m(C)+m(H)*cos(a),k*m(W)*sin(a)]},out=(p,k,d)=>[p[0]+d*.3,p[1],p[2]+k*d];
+  const c=f.c;c.add(new T.SphereGeometry(.031,12,9).scale(.74,.72,1),'#14111a',.39,-.043,0);
   for(const e of [-1,1]){
-   // White cheeks and brows, and between them the amber eye in its dark rim.
-   for(let i=0;i<13;i++){const a=i/12;f.tuft(r.pick(PALE),[.16-.16*a,-.03-.07*r(),e*(.13+.02*r())],[-.12,-.05-.04*r(),e*.06],.034)}for(let i=0;i<4;i++)f.tuft(PALE[i%3],[.19-.03*i,.105,e*(.075+.018*i)],[-.05,.035,e*.012],.022);
-   c.add(new T.SphereGeometry(.043,12,8).scale(1.15,.72,.6),'#231a18',.185,.06,e*.115,0,-e*.55,.18);c.add(new T.SphereGeometry(.036,12,8).scale(1,.84,.6),'#ffb52e',.199,.063,e*.1255,0,-e*.55,.12);c.add(new T.SphereGeometry(.0185,9,7).scale(.9,1.15,.6),'#120e12',.217,.063,e*.134,0,-e*.55,0);c.add(new T.SphereGeometry(.0085,6,5),'#ffffff',.23,.077,e*.137);
-   for(let j=0;j<3;j++)c.add(new T.SphereGeometry(.006,5,4),'#2a2422',.43-.035*j,-.065-.012*(j%2),e*.062)}
-  f.seal(1.12,.2)}
- const ears=[-1,1].map(e=>{const g=group(head,-.035,.135,e*.095),f=new Folds(g,20+e),H=.3,w=.086,q=[[.012,H,e*.035],[-.05,0,-w],[-.05,0,w],[.05,.02,0]];f.tri(RUST[0],q[1],q[2],q[0]);f.tri(RUST[1],q[2],q[1],q[0]);
-  // Folded forward along both edges, pale inside.
-  const inn=[[.03,.03,-w*.62],[.03,.03,w*.62],[.022,H*.84,e*.03]];f.tri(PALE[0],inn[0],inn[2],inn[1]);f.tri(PALE[1],inn[0],inn[1],inn[2]);for(const s of [-1,1]){f.tri(BACK[s>0?0:2],[-.05,0,s*w],[.045,.01,s*w*.72],q[0]);f.tri(RUST[2],[.045,.01,s*w*.72],[-.05,0,s*w],q[0])}f.tri(DARK[0],[.012,H+.012,e*.035],[-.012,H*.8,e*.03-.024],[-.004,H*.8,e*.03+.026]);f.tri(DARK[0],[-.004,H*.8,e*.03+.026],[-.012,H*.8,e*.03-.024],[.012,H+.012,e*.035]);f.seal(1.12,.2);return g});
- const jaw=group(head,.17,-.075,0);{const f=new Folds(jaw,31);f.loft([[-.03,-.02,.045,.09],[.1,-.022,.034,.062],[.22,-.02,.026,.048],[.33,-.012,.016,.03]],()=>PALE,8);f.c.add(new T.SphereGeometry(.04,10,6).scale(3,.32,1),'#f0707f',.17,.012,0);f.seal(1.12,.2)}
+   // The dark line of the mouth, back to under the eye, between white lips.
+   const L=[.178,.22,.265,.31,.355,.388].map((x,k)=>[out(at(x,e,1.98+.05*k),e,.004),out(at(x,e,2.1+.05*k),e,.004)]);for(let k=0;k+1<L.length;k++){const [a,b]=L[k],[p,q]=L[k+1];e>0?(f.tri(DARK[0],a,b,p),f.tri(DARK[0],b,q,p)):(f.tri(DARK[0],a,p,b),f.tri(DARK[0],b,p,q))}
+   // The ruff of the cheeks, well behind the eye, and the pale fur round it.
+   for(let k=0;k<20;k++){const a=1.5+.95*r(),x=.12-.16*r(),p=at(x,e,a);f.tuft(r.pick(a>1.95?WHITE:a>1.7?PALE:SIDE),p,[-.1,-.035-.03*r(),e*.045],.03)}
+   for(let k=0;k<6;k++){const p=at(.06-.014*k,e,.95+.4*r());f.tuft(r.pick(SIDE),p,[-.08,.004,e*.02],.024)}
+   for(const [x,a,col] of [[.15,1.3,PALE[0]],[.176,1.6,WHITE[1]],[.208,1.66,WHITE[0]]]){const p=out(at(x,e,a),e,.002);f.tuft(col,p,[-.034,-.012,e*.008],.016)}
+   // Black-rimmed, amber, looking forward and out: seen from in front as well as from the side.
+   const g=group(head,.2165,.0535,e*.069);g.rotation.set(0,-e*.74,.3,'YZX');const eye=new Cut(g),shell=(q,k)=>new T.SphereGeometry(q,18,12).scale(.34,k,1),slant=e*.24;
+   eye.add(shell(.032,.66),'#17110f',0,0,0,slant);eye.add(shell(.0232,.82),'#f0a42c',.0036,-.0004,0,slant);eye.add(shell(.0112,1.08),'#0d0a0c',.0082,-.0002,0);eye.add(new T.SphereGeometry(.0052,8,6),'#ffffff',.0112,.0075,-e*.0062);
+   // The lid cuts the round of the eye off above, as on every wild dog.
+   {const a=new T.SphereGeometry(.0335,16,8,0,2*PI,0,1.02).scale(.44,.76,1.02);eye.add(a,BACK[1],.0012,.0012,0,slant+e*.06)}
+   f.tri(DARK[0],...(e>0?[at(.232,e,1.02),at(.246,e,1.2),at(.222,e,1.12)]:[at(.232,e,1.02),at(.222,e,1.12),at(.246,e,1.2)]).map(p=>out(p,e,.003)));
+   const m=eye.seal();m.castShadow=false;lift(m,1.12,.5);
+   for(let j=0;j<3;j++)c.add(new T.SphereGeometry(.0033,5,4),'#4a3b31',...out(at(.345-.022*j,e,1.62+.12*(j%2)),e,.001))}
+  f.seal(1.2,.32)}
+ // Ears as long as the muzzle, broad, round at the tip, leaning a little outwards; dark rim, cream inside.
+ const ears=[-1,1].map(e=>{const g=group(head,.03,.135,e*.088),f=new Folds(g,20+e),N=5,wide=[.88,1,.88,.56,.1],w=.079,H=.285,P=(k,q,d)=>{const y=k===N-1?1:k/(N-1)*.95,a=q*w*wide[k];return [.012*y-.04*(1-(q*q))*(1-.55*y)+d,y*H,a+e*.05*y]},Q=[-1,-.5,0,.5,1];
+  for(let k=0;k+1<N;k++)for(let j=0;j<4;j++){const a=P(k,Q[j],0),b=P(k,Q[j+1],0),c=P(k+1,Q[j],0),d=P(k+1,Q[j+1],0),ink=k===N-2?DARK[1]:f.r.pick(j===0||j===3?BACK:RUST);f.tri(ink,a,c,b);f.tri(ink,b,c,d);
+   const i=[a,b,c,d].map(p=>[p[0]+.006,p[1],p[2]]),pale=j===0||j===3?RUST[2]:k===0&&j===(e>0?1:2)?'#6d5a4c':f.r.pick(PALE);f.tri(pale,i[0],i[1],i[2]);f.tri(pale,i[1],i[3],i[2])}
+  for(let k=0;k<5;k++)f.tuft(PALE[k%3],[-.012,.008+.01*k,(k%2?1:-1)*.03],[.012,.06,(k%2?-.008:.008)],.013);
+  f.seal(1.2,.32).rotation.y=-e*.44;return g});
+ const jaw=group(head,.12,-.066,0);{const f=new Folds(jaw,31);f.loft([[-.03,-.006,.032,.09],[.07,-.013,.027,.066],[.14,-.017,.021,.049],[.2,-.014,.012,.032]],()=>WHITE,10);f.c.add(new T.SphereGeometry(.03,10,6).scale(2.7,.3,1),'#f0707f',.105,.01,0);f.seal(1.2,.32)}
  // Tail in three lengths, thin at the root, full, and dark at the tip.
- const tail=[];let at=group(rear,-.6,.08,0);for(const [i,rings] of [[0,[[.03,0,.05,.05],[-.12,0,.085,.08],[-.25,0,.115,.105]]],[1,[[.03,0,.11,.1],[-.12,0,.13,.12],[-.26,0,.135,.125]]],[2,[[.03,0,.13,.12],[-.1,0,.125,.115],[-.22,0,.085,.08],[-.34,0,.01,.01]]]]){const f=new Folds(at,40+i),r=f.r;f.loft(rings,(u,v)=>i===2&&u>.5?DARK:v>.35?BACK:v>-.45?SIDE:PALE,9);for(let j=0;j<26;j++){const a=r()*2*PI,x=.02-.24*r(),q=[.08,.12,.105][i];f.tuft(r.pick(i===2&&x<-.08?DARK:cos(a)>.3?BACK:cos(a)>-.4?SIDE:PALE),[x,q*cos(a),q*.92*sin(a)],[-.13,.035*cos(a),.045*sin(a)],.034)}f.seal();tail.push(at);if(i<2)at=group(at,-.25,0,0)}
+ const tail=[];let at=group(rear,-.6,.08,0);for(const [i,rings] of [[0,[[.03,0,.052,.05],[-.12,0,.098,.09],[-.25,0,.135,.122]]],[1,[[.03,0,.128,.116],[-.12,0,.152,.138],[-.26,0,.158,.144]]],[2,[[.03,0,.152,.138],[-.1,0,.146,.132],[-.22,0,.1,.092],[-.36,0,.01,.01]]]]){const f=new Folds(at,40+i),r=f.r;f.loft(rings,(u,v)=>i===2&&u>.34||i===0&&u<.5&&v>.3?DARK:v>.2?BACK:v>-.55?SIDE:PALE,9);for(let j=0;j<34;j++){const a=r()*2*PI,x=.02-.24*r(),q=[.092,.142,.124][i];f.tuft(r.pick(i===2&&x<-.05?DARK:cos(a)>.2?(j%3?BACK:DARK):cos(a)>-.5?SIDE:PALE),[x,q*cos(a),q*.92*sin(a)],[-.13,.035*cos(a),.045*sin(a)],.034)}f.seal();tail.push(at);if(i<2)at=group(at,-.25,0,0)}
  const limb=(p,seed,rings,ink)=>{const f=new Folds(p,seed);f.loft(rings.map(([y,rx,rz,x=0])=>[x,y,0,rz,rx]),ink,8);f.seal();return p};
  // Legs hang straight down when every angle is nought. A ring here lies flat: x and z radius at a height.
  const flat=(p,seed,rings,ink)=>{const f=new Folds(p,seed),n=8,P=([y,rx,rz,x=0],k)=>{const a=k/n*2*PI;return [x+rx*sin(a),y,rz*cos(a)]};for(let i=0;i+1<rings.length;i++)for(let k=0;k<n;k++){const A=P(rings[i],k),B=P(rings[i],k+1),E=P(rings[i+1],k),F=P(rings[i+1],k+1),q=()=>f.r.pick(ink((i+.5)/(rings.length-1),sin((k+.5)/n*2*PI)));f.tri(q(),A,F,B);f.tri(q(),A,E,F)}return f};
@@ -68,17 +85,17 @@ function model(){
 // p tilt of the back, bend of the spine, n neck, m muzzle, j jaw, e ears (0 up, 1 laid back), t tail (0 level, 90 hanging),
 // u its curl, w its swing, f and h: upper and lower fore legs, thigh, shank and foot behind, s: how much it sits.
 const SIT={p:46,b:0,n:66,m:-7,j:0,e:0,t:4,u:3,w:52,f:[0,-1,0,-1],h:[99,-61,87,99,-61,87],s:1};
-const STAND={p:0,b:0,n:50,m:-6,j:0,e:0,t:62,u:-6,w:0,f:[5,-2,1,-4],h:[38,-54,3,29,-60,-5],s:0};
+const STAND={p:0,b:0,n:50,m:-6,j:0,e:0,t:70,u:-7,w:0,f:[5,-2,1,-4],h:[38,-54,3,29,-60,-5],s:0};
 const CROUCH={p:-3,b:9,n:16,m:-3,j:0,e:.75,t:38,u:-8,w:0,f:[36,-34,28,-38],h:[70,-62,16,64,-66,10],s:0};
 const BOW={p:-25,b:-7,n:38,m:4,j:13,e:.1,t:-38,u:-14,w:0,f:[58,66,54,64],h:[30,-50,3,23,-53,-2],s:0};
 const BRAKE={p:15,b:8,n:44,m:-9,j:6,e:.55,t:26,u:-10,w:0,f:[42,30,34,24],h:[84,-50,34,78,-54,30],s:.15};
 const HOWL={...SIT,p:48,n:84,m:60,j:23,e:.85,t:8,w:38};
-const LEAP={p:9,b:-13,n:26,m:0,j:9,e:.5,t:2,u:-6,w:0,f:[66,52,58,40],h:[-16,-66,-44,-25,-74,-54],s:0};
+const LEAP={p:9,b:-13,n:26,m:0,j:9,e:.5,t:24,u:-8,w:0,f:[66,52,58,40],h:[-16,-66,-44,-25,-74,-54],s:0};
 const mix=(a,b,w)=>{if(w<=0)return a;if(w>=1)return b;const o={};for(const k in a)o[k]=Array.isArray(a[k])?a[k].map((v,i)=>v+(b[k][i]-v)*w):a[k]+(b[k]-a[k])*w;return o};
 /** The gallop: gathered under itself at q = 0, stretched out over the snow at one half. */
 function gallop(q){
  const C=u=>cos(2*PI*u),S=u=>sin(2*PI*u),F=u=>{const a=9-49*C(u);return [a,a-8-82*max(0,S(u))**1.15]},H=u=>{const x=max(0,-S(u))**1.1;return [26+34*C(u)+6*x,-36+15*C(u)-40*x,-1+33*C(u)+10*x]};                    // reaching under the belly, pushing off behind, folded on the way forward
- return {p:5.5*S(q+.08),b:2+10*C(q),n:27+6*S(q+.2),m:-3,j:15+3*S(q*2),e:.72,t:13+15*S(q-.22),u:15*S(q-.42),w:7*S(q-.3),f:[...F(q),...F(q-.11)],h:[...H(q),...H(q-.1)],s:0,air:.05+.13*max(0,-C(q+.04))}
+ return {p:5.5*S(q+.08),b:2+10*C(q),n:27+6*S(q+.2),m:-3,j:15+3*S(q*2),e:.72,t:43+11*S(q-.22),u:13*S(q-.42)-5,w:7*S(q-.3),f:[...F(q),...F(q-.11)],h:[...H(q),...H(q-.1)],s:0,air:.05+.13*max(0,-C(q+.04))}
 }
 /** Sets every joint and puts the lowest paw, or the rump, on the ground. more: turn of the head, wind in the scarf. */
 function pose(o,P,{turn=0,roll=0,wind=0,clock=0,shake=0,breath=0}={}){
@@ -114,12 +131,13 @@ const brakes=(left,a=17)=>left<=.02?0:Math.sqrt(2*a*left),toward=(v,w,a)=>v+max(
 // 1. The University. It waits to the left of the train as the picture stands at the stop, well inside even a narrow
 // window, exactly as on the photograph; asks the train to play, and is off across the foreground: it knows a short cut.
 const T0=legs[0].end,GO=T0+2.05,SEAT=(()=>{const v=view(T0),s=sin(v.yaw),c=cos(v.yaw),l=-5.7,e=7.4;return [v.x+l*c+e*s,v.z-l*s+e*c]})();
-const away=trail(bend(SEAT,[SEAT[0]+7,SEAT[1]+.6],[SEAT[0]+15,SEAT[1]+5],[SEAT[0]+32,SEAT[1]+20])),dash=sprint(away,GO,GO+5,(t,s,v)=>toward(v,13,30));
-// 2. The bridge. As the crowd starts to run two ears come up behind the Garneau Theatre; then it is out, over the snow
-// and on to the deck between the train and the letters.
-const HIDE=[204,6.7],JOIN=212.6,LAG=8.6,OUT=T0+8.45,PEEK=OUT-1.15,Sj=mileage(JOIN),REST=distance(gaze.from+1)-9.7;
-const cut=(()=>{const a=bend(HIDE,[HIDE[0]+4.4,HIDE[1]-1.6],[JOIN-6.5,railZ(JOIN)],[JOIN,railZ(JOIN)]),n=a.length;for(let S=Sj+.5;S<REST+8;S+=.5){const p=onLine(S);a.push([p.x,p.z])}const b=trail(a.slice(0,n)).length;return {way:trail(a),b}})();
-const chase=sprint(cut.way,OUT,OUT+12,(t,s,v)=>{const slot=cut.b+distance(t)-LAG-Sj,want=max(4,speed(t)+1.15*(slot-s));return toward(v,min(12.6,want,brakes(cut.b+REST-Sj-s)),t<OUT+1?26:20)});
+// 2. The run, in one piece from the University to the middle of the bridge: across the snow, a leap over the rail, and
+// then on the track itself, a carriage length behind the train, where nothing ever stands and nothing hides it. The
+// crowd falls in behind it.
+const LAG=8.6,REST=distance(gaze.from+1)-9.7,JOIN=SEAT[0]+17,Sj=mileage(JOIN);
+const cut=(()=>{const a=bend(SEAT,[SEAT[0]+6,SEAT[1]+.3],[JOIN-7.5,railZ(JOIN-7.5)+.7],[JOIN,railZ(JOIN)]),n=a.length;for(let S=Sj+.5;S<REST+8;S+=.5){const p=onLine(S);a.push([p.x,p.z])}const b=trail(a.slice(0,n)).length;return {way:trail(a),b}})();
+const chase=sprint(cut.way,GO,gaze.from+9,(t,s,v)=>{const slot=cut.b+distance(t)-LAG-Sj,want=max(4,speed(t)+1.15*(slot-s));return toward(v,min(12.6,want,brakes(cut.b+REST-Sj-s)),t<GO+1?26:20)});
+const HOP=(()=>{let t=GO;while(t<chase.stop&&chase.S(t)<cut.b-6.4)t+=STEP;return t})();
 // 3. The last station. It has caught up.
 const LAST=total-9,IN=end-4.4,home=(()=>{const a=[];for(let S=LAST-54;S<LAST+6;S+=.6){const p=onLine(S);a.push([p.x,p.z])}return trail(a)})(),RUNUP=54;
 const finish=sprint(home,IN,end+4,(t,s,v)=>toward(v,min(10.4,brakes(RUNUP-s,13)),24));
@@ -143,20 +161,21 @@ export function coyote(){
   clods.count=k;clods.visible=k>0;clods.instanceMatrix.needsUpdate=true
  }
  return (t,clock,age,view)=>{
-  const z=t<end?t:end+age,scene1=t>T0-9&&t<GO+4.4,scene2=t>PEEK-.1&&t<gaze.to+9,scene3=z>IN;o.root.visible=pool.visible=scene1||scene2||scene3;if(!o.root.visible){clods.visible=false;return}
-  const run=scene1?dash:scene2?chase:finish,b=twos(z),c=twos(clock),v=run.V(z),p=run.at(z),tan=p.yaw,eye=atan2(-(view.pos[2]-p.z),view.pos[0]-p.x),train=onLine(view.travel+3),him=atan2(-(train.z-p.z),train.x-p.x),up3=view.lift||0;
-  let P,yaw=tan,y=0,ground=scene3||scene2&&p.x>212?-.03:-.17,more={clock:c,breath:sin(c*2.3)};const wag=(k,s=9.5)=>k*sin(c*s),look=a=>max(-1.2,min(1.2,near(yaw,a))),flick=(c*.31%1)>.955?.5*sin(c*40):0;
+  const z=t<end?t:end+age,scene1=t>T0-9&&t<GO,scene2=t>=GO&&t<gaze.to+9,scene3=z>IN;o.root.visible=pool.visible=scene1||scene2||scene3;if(!o.root.visible){clods.visible=false;return}
+  const run=scene3?finish:chase,b=twos(z),c=twos(clock),v=run.V(z),p=run.at(z),tan=p.yaw,eye=atan2(-(view.pos[2]-p.z),view.pos[0]-p.x),train=onLine(view.travel+3),him=atan2(-(train.z-p.z),train.x-p.x),up3=view.lift||0;
+  let P,yaw=tan,y=0,ground=scene3?-.03:-.17+.14*ease(cut.b-3,cut.b-1.4,run.S(z)),more={clock:c,breath:sin(c*2.3)};const wag=(k,s=9.5)=>k*sin(c*s),look=a=>max(-1.2,min(1.2,near(yaw,a))),flick=(c*.31%1)>.955?.5*sin(c*40):0;
   if(scene1&&z<GO){
    // The head follows the train in; while it stands, the eyes go from the train to the one who is watching.
-   const up=ease(T0+.12,T0+.5,b),bow=ease(T0+.52,T0+.86,b)*(1-ease(T0+1.5,T0+1.78,b)),low=ease(T0+1.5,T0+1.86,b),line=onLine(view.travel),to=line.yaw,sitting=eye+near(eye,to)*.4;P=mix(mix(mix(SIT,STAND,up),BOW,bow),CROUCH,low);
-   yaw=sitting+near(sitting,to)*up*(1-low);yaw+=near(yaw,tan)*low;const you=ease(T0-1.6,T0-.4,b)*(.5+.5*Math.tanh(4*sin(c*.52+.9)))*(1-up);more.turn=(look(him)*(1-you)+look(eye)*you)*(1-low);more.roll=.16*you*sin(c*.7);
+   const up=ease(T0+.12,T0+.5,b),bow=ease(T0+.52,T0+.86,b)*(1-ease(T0+1.5,T0+1.78,b)),low=ease(T0+1.5,T0+1.86,b),line=onLine(view.travel),to=line.yaw,sitting=eye+near(eye,to)*.3;P=mix(mix(mix(SIT,STAND,up),BOW,bow),CROUCH,low);
+   yaw=sitting+near(sitting,to)*up*(1-low);yaw+=near(yaw,tan)*low;const you=ease(T0-5.6,T0-4.2,b)*(.66+.34*Math.tanh(4*sin(c*.52+.9)))*(1-up);more.turn=(look(him)*(1-you)+look(eye)*you)*(1-low);more.roll=.16*you*sin(c*.7);
    P={...P,w:P.w+wag(9*(1-up)*ease(T0-5,T0-3,b),6.5)+wag(34*bow,17)+wag(12*up*(1-low),12)};more.shake=flick*(1-up)
-  }else if(scene2&&z<OUT){
-   // Up on its hind legs behind the roof: two ears, a look, down again, and out.
-   const a=ease(PEEK,PEEK+.3,b)*(1-ease(OUT-.32,OUT-.06,b));P=mix(CROUCH,{...STAND,n:62,m:2,e:0},a);y=-2.4*(1-ease(PEEK-.05,PEEK+.35,b))+.95*a;more.turn=look(him)*a;more.shake=.3*sin(c*30)*a
   }else if(z<run.stop){
-   P=mix(z<run.from+1?CROUCH:STAND,gallop(run.Q(b)),ease(.8,5.2,v));const slow=z>run.stop-1.2?1-ease(3,8.5,v):0;P=mix(P,BRAKE,.85*slow*ease(.4,2.5,v));more.wind=max(.12,min(1,v/8));more.turn=scene2?look(him)*.4:0;
-   if(scene2){const j=(z-OUT)/.62;if(j<1){const w=ease(0,.25,j)*(1-ease(.8,1,j));P=mix(P,LEAP,w);y=.95*4*j*(1-j)}}
+   P=mix(z<run.from+1?CROUCH:STAND,gallop(run.Q(b)),ease(.8,5.2,v));const slow=z>run.stop-1.2?1-ease(3,8.5,v):0;P=mix(P,BRAKE,.85*slow*ease(.4,2.5,v));more.wind=max(.12,min(1,v/8));more.turn=0;
+   if(scene2){
+    // Now and then a look at whoever is watching: come on!
+    const you=ease(.45,.8,sin((b-GO)*1.55-1.1))*(1-slow);more.turn=look(him)*.35*(1-you)+look(eye)*.62*you;
+    const j=(z-HOP)/.56;if(j>0&&j<1){const w=ease(0,.25,j)*(1-ease(.8,1,j));P=mix(P,LEAP,w);y=.78*4*j*(1-j)}
+   }
   }else{
    // Still at last: the weight comes forward, it sits, gets its breath back, looks up; and then it calls.
    const s=b-run.stop,call=scene2?howls.bridge:end+howls.station,a=b-call,sit=ease(.12,.6,s),up=ease(-.12,.22,a)*(1-ease(CALL-.25,CALL+.35,a)),dip=ease(-.5,-.2,a)*(1-ease(-.14,.06,a)),puff=ease(.2,.6,s)*(1-ease(scene2?.5:2.4,scene2?.8:3.2,s)),sitting=tan+near(tan,eye)*.46,k=floor((z-call)*12),mouth=k>=0&&k<SONG.length?SONG[k]:0;
@@ -170,4 +189,4 @@ export function coyote(){
  }
 }
 /** Half strides made so far, for the sound of the paws. */
-export const paws=z=>z>GO&&z<GO+1.8?floor(dash.Q(z)*2):z>OUT&&z<chase.stop?floor(chase.Q(z)*2):z>IN&&z<finish.stop?floor(finish.Q(z)*2):0;
+export const paws=z=>z>GO&&z<chase.stop&&!(z>HOP&&z<HOP+.56)?floor(chase.Q(z)*2):z>IN&&z<finish.stop?floor(finish.Q(z)*2):0;
