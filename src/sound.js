@@ -126,7 +126,10 @@ export function waiting(){
  const now=ctx.currentTime;if(beat===null||beat<now-.3){beat=now+.06;if(step%BAR>5)step+=BAR-step%BAR}
  while(beat<now+.14){platform(beat,step++);beat+=BEAT}
 }
-export function cover(){step=0;beat=null;unlock()}
+// Opening the sound device can hold the whole page for seconds. Asked for the list of devices first (no
+// permission needed, nothing is read from it), the browser wakes it up on the side and the page runs on.
+const device=Promise.race([Promise.resolve().then(()=>navigator.mediaDevices?.enumerateDevices()).catch(()=>{}),new Promise(r=>setTimeout(r,6000))]);
+export function cover(){device.then(()=>{if(ctx)return;step=0;beat=null;unlock();if(document.hidden)suspend(true)})}
 /** Leaving: steam and one long whistle, every time the journey begins. */
 export function greeting(){
  if(!ctx)return;
@@ -270,11 +273,14 @@ export function bellFinished(){return bellDone!==null&&ctx.currentTime-bellDone>
 export function monitoring(){return ctx&&{ctx,master:paper.chain.master}}
 // The owner's own recordings, run in a ring: silence at the ends is gone and the tail runs over into
 // the next pass, so there is no seam; a third of a second more at either end for the decoder.
+const reels=[];
+/** Fetch the recordings that are only heard on the way. */
+export const fetchTapes=()=>reels.forEach(r=>r());
 function ring(file,length,gain,curve,glide){
- const tape=fetch(new URL(file,import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);let live=null,owner=null;
+ let tape=null,live=null,owner=null;const reel=()=>tape??=fetch(new URL(file,import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);reels.push(reel);
  function begin(){
   const mine=ctx,to=bus;owner=to;live=null;
-  tape.then(b=>b&&mine.decodeAudioData(b.slice(0))).then(b=>{if(!b||ctx!==mine||owner!==to)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=.2;s.loopEnd=.2+length;g.gain.value=0;s.connect(g);g.connect(to);clean(s,()=>g.disconnect());s.start(ctx.currentTime,.2);live=g}).catch(()=>{})
+  reel().then(b=>b&&mine.decodeAudioData(b.slice(0))).then(b=>{if(!b||ctx!==mine||owner!==to)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=.2;s.loopEnd=.2+length;g.gain.value=0;s.connect(g);g.connect(to);clean(s,()=>g.disconnect());s.start(ctx.currentTime,.2);live=g}).catch(()=>{})
  }
  return strength=>{if(!ctx)return;if(owner!==bus&&strength>.001)begin();if(live&&owner===bus)level(live.gain,gain*Math.pow(strength,curve),glide)}
 }

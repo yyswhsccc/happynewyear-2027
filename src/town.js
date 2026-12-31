@@ -183,8 +183,8 @@ function classic(x,campus){
   d.drum(gold,0,5.801,0,.037,.735);k.dot(0,6.17,0,.059)
  }d.seal();k.seal(start+.14)
 }
-function greenhouse(){
- for(let [x,z,r] of [[122.83,-8.5,2.61],[126.94,-10.23,3.71],[131.73,-9.23,2.829],[129.143,-5.237,2.015]]){
+function greenhouse(k=1){
+ for(let [x,z,r] of [[122.83,-8.5,2.61],[126.94,-10.23,3.71],[131.73,-9.23,2.829],[129.143,-5.237,2.015]].map(([x,z,r])=>[127.5+(x-127.5)*k,-8.3+(z+8.3)*k,r*k])){
   const p=group(),l=new Garland(p);
   for(let i=0;i<4;i++){
    const f=group(p);f.rotation.y=i*PI/2;
@@ -212,7 +212,8 @@ function cottages(){
 }
 export function landmarks(){
  cottages();square();campus();
- inDistrict(207-127,rail(207).z-8.5,greenhouse);
+ // The Muttart pyramids, on the north bank under the dragon's flight. Rogers Place has their old lot by the bridge.
+ inDistrict(381-127.5,-46+8.3,()=>greenhouse(1.75));
  inDistrict(328-48,-70,()=>classic(47.975,false));
  pine(lastX-7.6,-4.9,7.97,2);pine(lastX-10.1,-5.3,3.5,true);
 }

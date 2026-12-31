@@ -2,10 +2,11 @@ import {hill,palette} from './lanterns.js';
 import {inGarden,shores} from './neighbourhood.js';
 import {T,PI,pieces,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,P2,fold,zone,createPrng} from './paper.js';
 import {crossCard} from '../lib/paperkit-3d.js';
+import {standard} from './lamps.js';
 import {bank,wreath,plume} from './express.js';
 import {taken} from './landmarks/landmarks.js';
 import {clearOf} from './ride.js';
-import {bridge,ride,passTimeForX,ease,rail,mileage,onLine,ua,sq,gb,lastX,cut} from './route.js';
+import {bridge,ride,passTimeForX,ease,rail,railZ,mileage,onLine,ua,sq,gb,lastX,cut} from './route.js';
 const {sin,cos}=Math;
 function track(c,w,bridge){
  for(let s of [-1,1]){
@@ -92,21 +93,6 @@ export function pine(x,z,h,lit=false,base=-.19){
   l.seal(start)
  }
  return trunk
-}
-function lamp(x,z){
- const p=group(),b=new Cut(p),l=new Garland(p);
- b.drum(dark,0,1.35,0,.084,2.72,.052);b.drum('#253453',0,.35,0,.161,.702,.11);
- for(let [y,r] of [[.073,.209],[.657,.15],[2.419,.104],[2.529,.26],[3.15,.33]])b.drum(gold,0,y,0,r,.083);
- b.drum('#ffb65f',0,2.839,0,.173,.566,.247);b.drum(dark,0,3.226,0,.379,.227,.152);b.drum(snow,0,3.28,0,.361,.226,.145);
- b.drum(gold,0,3.459,0,.064,.185,.039);
- for(let v of [-1,1])b.line(dark,.138*v,2.53,.202*v,3.14,.154,.049);
- wreath(b,0,2.116,.105,.264);b.seal();
- l.dot(0,2.851,.245,.17,'#ffbc4a');l.dot(0,2.928,.249,.128,'#ffc84e');
- const sw=spill(p,0,2.831,.25,2.36,2.65,.79);
- p.userData.follow=u=>sw.material.opacity=.68*ease(.56,1,u);
- let at=fold(p,x,z,3.56,{y:-.166,kind:'lamp'});l.seal(at);
- const glow=spill(scene,x,-.162,z,4.14,4,.32,'#ff9049',true);
- p.userData.follow=u=>{glow.material.opacity=.5*ease(.86,1,u);sw.material.opacity=.73*ease(.72,1,u)}
 }
 function grass(p,x,y,z,golden){
  const c=new Cut(p);
@@ -198,8 +184,8 @@ export function landscape(){
   const edge=zone(group(scene,x,-.19,z),x,64);drift(edge,0,0,-2.35,11.7,rand.range(1.1,2.7));
   for(const offset of [-1.22,1.17])pine(x+offset,z+rand.range(-1,1),rand.range(2.64,5.87),rand()>.86,-.19)
  }
- for(let i of [-6.98,6.92,11,18,39,66,82,93,111,136,151,172,204,323,339,356,380,398,...[514,530,577,590,610,696,711,722,737,752,764,776,786,802].map(x=>x-cut)]){
-  if(i>664&&i<716)continue;const {z,yaw}=rail(i);lamp(i-2.66*sin(yaw),z-2.66*cos(yaw))
+ for(let i of [-6.98,6.92,11,18,39,66,82,93,111,136,151,172,323,339,356,380,398,...[514,530,577,590,610,696,711,722,737,752,764,776,786,802].map(x=>x-cut)]){
+  if(i>664&&i<716)continue;const {z,yaw}=rail(i);standard(i-2.66*sin(yaw),z-2.66*cos(yaw))
  }
  for(let x=-11;x<lastX+6;x+=rand.range(1.57,3.44)){
   if(x>664.5&&x<715.5)continue;                       // the station has a platform
@@ -220,9 +206,9 @@ export function field(from,to){
   if(o.far>o.near)return [o.x,o.z,o.e+.4,(o.far-o.near)/2+.6];if(o.e<2.4||!o.node)return [o.x,o.z,o.e+.4,.9];
   // A folded house or hall: its own walls, as it stands.
   room.setFromObject(o.node);return room.isEmpty()?[o.x,o.z,o.e+.4,.9]:[(room.min.x+room.max.x)/2,(room.min.z+room.max.z)/2,(room.max.x-room.min.x)/2+.3,(room.max.z-room.min.z)/2+.3]});
- const off=(x,z)=>{let d=1e9;for(let k=-26;k<=26;k+=1.5)d=min(d,hypot(k,rail(x+k).z-z));return d};
- const wet=(x,z)=>x>400&&x<479&&z>-9||x>331&&x<371&&z<-24&&z>-62; // the water at Gold Bar, and the ground round the skeleton
- const wide=(x,z,w,gap)=>{const n=ceil(w/1.5);for(let i=0;i<=n;i++){const X=x+(i/n-.5)*w*.9;if(X>to||X<from-8||off(X,z)<gap||taken(X,z,.6)||inGarden(X,z))return false;for(const [a,b,e,d] of busy)if(abs(X-a)<e&&abs(z-b)<d)return false}return true};
+ const off=(x,z)=>{let d=1e18;for(let k=-26;k<=26;k+=1.5){const q=railZ(x+k)-z;d=min(d,k*k+q*q)}return Math.sqrt(d)};
+ const wet=(x,z)=>x>400&&x<479&&z>-9||x>331&&x<371&&z<-24&&z>-62||x>190&&x<217&&z<-9&&z>-34; // the water at Gold Bar, the ground round the skeleton, the crowd before the arena
+ const wide=(x,z,w,gap)=>{const n=ceil(w/1.5);for(let i=0;i<=n;i++){const X=x+(i/n-.5)*w*.9;if(X>to||X<from-8)return false;for(const [a,b,e,d] of busy)if(abs(X-a)<e&&abs(z-b)<d)return false;if(taken(X,z,.6)||inGarden(X,z)||off(X,z)<gap)return false}return true};
  const round=(x,z,r)=>!wet(x,z-r)&&!wet(x,z+r)&&!taken(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>!inGarden(x+a,z+b))&&!busy.some(([a,b,e,d])=>abs(x-a)<e+r&&abs(z-b)<d+r);
  return {off,wide,round,rail}
 }
@@ -230,10 +216,10 @@ export function field(from,to){
  *  one behind the other, folding up with the houses as the train comes by. They take the room that is
  *  left, never the line, a house, a tree or one another. */
 export function meadows(from=-46,to=203,most=128,seed=5150){
- const r=createPrng(seed),done=[],{max,abs}=Math,{wide}=field(from,to),clear=(x,z,w,gap)=>wide(x,z,w,gap)&&!done.some(o=>abs(o.x-x)<(o.w+w)*.4&&abs(o.z-z)<2.6);
+ const r=createPrng(seed),done=[],{max,abs}=Math,{wide}=field(from,to),clear=(x,z,w,gap)=>!done.some(o=>abs(o.x-x)<(o.w+w)*.4&&abs(o.z-z)<2.6)&&wide(x,z,w,gap);
  let n=0;for(let i=0;i<14000&&n<most;i++){
-  const x=from+(to-from)*r(),front=r()<.55,d=front?8.3+11*r():6.6+50*r()**1.3,z=rail(x).z+(front?d:-d),w=front?7.5+8*r():8+7*r()+d*.22,h=front?1.15+1.05*r()+max(0,d-11)*.06:1.9+d*.07+1.9*r(),gap=front?7.6:6;
-  if(x>330&&x<370&&z<-25)continue;                      // the skeleton is seen from head to foot
+  const x=from+(to-from)*r(),front=r()<.55,d=front?8.3+11*r():6.6+50*r()**1.3,z=railZ(x)+(front?d:-d),w=front?7.5+8*r():8+7*r()+d*.22,h=front?1.15+1.05*r()+max(0,d-11)*.06:1.9+d*.07+1.9*r(),gap=front?7.6:6;
+  if(x>330&&x<370&&z<-25||x>366&&x<397&&z<-19)continue; // the skeleton is seen from head to foot, and so are the pyramids
   if(!clear(x,z,w,gap))continue;const node=group(),c=new Cut(node),k=n*5+(n>>2);hill(c,0,0,0,w,h,k,h<1.8);done.push({x,z,w});let top=h;
   // The sails behind stand higher or lower and to the side, each in another colour.
   for(let j=1;j<=(front?1:2);j++){const u=(j%2?1:-1)*w*(.3+.18*r()),v=-1.15*j,W=w*(.72+.3*r()),H=h*(front?.85+.3*r():1.02+.34*r());if(clear(x+u,z+v-1.6,W,gap)||W<8){hill(c,u,0,v,W,H,k+j*2+1,true);top=max(top,H);done.push({x:x+u,z:z+v,w:W})}}

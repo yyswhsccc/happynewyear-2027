@@ -3,13 +3,14 @@ import {carrier} from './carrier.js';
 import {hearth} from './hearth.js';
 import {load,breath,upload} from './plush.js';
 import {neighbourhood} from './neighbourhood.js';
-import {warmGift,showGift,clearGift,drawGift,launchAt,openTime,liftAt,untieAt} from './gift.js';
+import {fetchPaper,warmGift,showGift,clearGift,drawGift,launchAt,openTime,liftAt,untieAt} from './gift.js';
 import {city} from './city.js';
-import {stage,render,query,resize,renderer,shine} from './paper.js';
-import {position,speed,legs,visits,end,ease,waterMix} from './route.js';
+import {stage,render,rehearse,compile,query,resize,renderer,shine} from './paper.js';
+import {position,speed,legs,visits,end,ease,waterMix,gaze} from './route.js';
 import {lettering} from './pen.js';
 import {train} from './express.js';
-import {landscape,meadows} from './winter.js';
+import {landscape,meadows,field} from './winter.js';
+import {parade,lampLife} from './lamps.js';
 import {landmarks as stations,works} from './town.js';
 import {landmarks} from './landmarks/landmarks.js';
 import {crossing} from './crossing.js';
@@ -59,8 +60,10 @@ function mode(next){state=next;age=0;audio.event(next,{leg,t,speed:speed(t)})}
 function depart(first=false){
  mode('running');braking=false;if(!first)audio.steam();if(leg<3)visits[leg].photos.forEach(prepare)
 }
+let eager=false;
 function begin(){
  if(started)return;
+ if(!window.__ready){eager=true;return}                // tapped on the first picture: off it goes as soon as it can
  started=true;stage.classList.add('running');stage.removeAttribute('tabindex');
  audio.unlock();audio.clearAudio();audio.greeting();ink.style.transition='opacity .42s .56s';ink.style.opacity=0;ink.setAttribute('aria-hidden','true');
  last=performance.now();depart(true);controls();progress();wake()
@@ -142,27 +145,41 @@ function update(dt){
   if(age>=fire.last-1)again.hidden=false
  }
 }
+function scenery(dt,sound){
+ breath.value=clock;
+ render(t,clock,dt,v=>{engine(v,clock,t,state==='running');onRoof(t,clock,engine,v);flight(t,v);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v,t);lampLife(clock,v);const px=renderer.domElement.height;magic(t,clock,v,px);shine(Math.max(sky(t,px),fire(state==='end'?age+.06:-9,px)))},sound)
+}
 function draw(dt,foley=true){
  let sound=foley&&state==='running'?audio.rustle:null;
- breath.value=clock;
- render(t,clock,dt,v=>{engine(v,clock,t,state==='running');onRoof(t,clock,engine,v);flight(t,v);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v);const px=renderer.domElement.height;magic(t,clock,v,px);shine(Math.max(sky(t,px),fire(state==='end'?age+.06:-9,px)))},sound);
+ scenery(dt,sound);
  if(state==='gift')drawGift(reduced?(age<liftAt(leg)?.6:launchAt(leg)-.09):age);
  if(state==='unfold'&&!reduced)drawGift(launchAt(leg)+age);
  if(sound)audio.flush(t);
  if(!started)pen(reduced?12:clock*2);
+}
+// Every part of the way is met once before it comes, unseen and one at a time between two frames
+// while the train is waiting, so nothing stutters on the journey and nobody waits for it.
+const ahead=[9,16,24,32,40,54,57,62,66,70,74,78,84,89,92,96,98,100,103,105,107,109,111,115,121,126,131,...[1.4,3.2,4.4,5.6,8].map(q=>end+q)];
+let met=0,calm=0,unseen=false;
+function meet(now){
+ if(!ahead.length){calm++;return}
+ if(state!=='opening'&&state!=='running'||now-met<(started?420:85))return;
+ const q=ahead.shift(),was=[t,state,age];if(started&&q<t)return;
+ t=Math.min(q,end);state=q>end?'end':'opening';age=Math.max(0,q-end);
+ unseen=true;try{rehearse(()=>scenery(0,null))}finally{unseen=false;[t,state,age]=was;met=performance.now();calm=0}
 }
 let lastRender=0,pre=0,quality=1;
 function tick(){
  requestAnimationFrame(tick);
  const now=performance.now(),dt=Math.max(0,(now-last)/1000);last=now;
  if(document.hidden||paused||drag||magnified())return;
- if(dt>0&&dt<.15&&state!=='reading')pre=pre*.96+dt*.04;
+ if(calm>3&&dt>0&&dt<.15&&state!=='reading')pre=pre*.96+dt*.04;
  if(pre>.026&&quality>.61&&!inspect){quality*=.84;pre=.015;resize(quality)}
  if(!started){
   audio.waiting();if(reduced&&lastRender>0)return;clock+=Math.min(dt,.05)
  }else update(state==='reading'?dt:Math.min(dt,.08));
  if((state==='reading'||state==='end'&&age>fire.last+90)&&now-lastRender<50)return;
- draw(Math.min(dt,.05));lastRender=now
+ meet(now);draw(Math.min(dt,.05));lastRender=now
 }
 function scrub(){
  if(!drag){drag=true;audio.suspend(true);audio.clearAudio();hide();banner.hidden=true;again.hidden=true}
@@ -205,9 +222,12 @@ function frame(q){
  started=q>0;ink.hidden=started;state=t===end?'end':started?'running':'opening';age=Math.max(0,q-end);
  draw(1/60,false)
 }
+/** Let the browser draw, listen and fetch for a moment between two steps of the building. */
+const rest=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>r();c.port2.postMessage(0)});
 async function init(){
  await Promise.all([document.fonts.load('126px Berkshire'),load(['./love.webp','./face.webp','./nap.webp'])]);
- pen=lettering(ink);engine=train();city();landscape();stations();works();{const found=landmarks(),game=arena(found.rogers);match=(clock,v)=>{game(clock,v);audio.crowd(state==='running'||state==='reading'?ease(-46,-8,v.far-found.rogers.x)*(1-ease(8,40,v.far-found.rogers.x)):0);for(const f of found.live||[])f(clock,v)}}span=crossing();cross=river();magic=quarters();finale();sky=overRiver();fire=newYear();neighbourhood();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();meadows(-46,30,52);grove(36,203,lots);
+ pen=lettering(ink);engine=train();city();await rest();landscape();await rest();stations();works();await rest();{const found=landmarks(),game=arena(found.rogers);// The crowd is loudest beside the arena, sinks to a murmur before the bridge, runs along with the train and stays till the dragon comes.
+match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;if(!unseen)audio.crowd(state==='running'?ease(-25,-6,d)*(1-.62*ease(1,13,d))*(1-ease(gaze.to-1.6,gaze.to+1.4,t)):0);for(const f of found.live||[])f(clock,v)}}await rest();span=crossing();cross=river();await rest();magic=quarters();finale();await rest();sky=overRiver();fire=newYear();neighbourhood();await rest();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();await rest();parade(field);await rest();meadows(-46,30,52);grove(36,203,lots);await rest();
  for(const [a,b,sets,seed] of [
   [318,404,[[3,8,11,34,50],[8,4.6,7,9,34],[10,3,4.4,7,24],[8,2.6,3.6,-9,-20]],91],
   [446,503,[[3,9,13,16,40],[8,5,8,9,32],[12,3.2,4.8,7,26],[8,2.6,3.6,-9,-19]],92],
@@ -218,13 +238,14 @@ async function init(){
  if(inspect){window.frame=frame;frame(0);window.captureFrame=(q,quality)=>{
   frame(q);const c=document.createElement('canvas'),src=renderer.domElement;
   c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.drawImage(src,0,0);
-  if(!started)g.drawImage(ink,c.width*.06,c.height*.11,c.width*.88,c.width*.88*ink.height/ink.width);
+  const W=Math.min(c.width,c.height*4/3);if(!started)g.drawImage(ink,c.width/2-W*.44,c.height/2-W*.375+W*.0825,W*.88,W*.88*ink.height/ink.width);
   return c.toDataURL('image/jpeg',quality||.95)
  }}else{
-  // Meet every material once before the curtain, so nothing stutters on the way.
-  upload(renderer);for(const q of [9,16,24,32,40,54,57,62,66,70,74,78,84,89,92,96,98,100,103,105,107,109,111,115,121,126,131]){t=q;draw(0,false)}
-  t=end;state='end';for(const q of [3,6.4,12,14.6,17,19.5]){age=q;draw(0,false)}state='opening';age=0;
-  t=0;draw(0,false);audio.cover();last=performance.now();requestAnimationFrame(tick)}
- window.__ready=true
+  await compile();t=0;draw(0,false);
+  // The picture is there: now the sound, then the things that are only needed further on.
+  await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));
+  upload(renderer);audio.cover();fetchPaper();audio.fetchTapes();last=performance.now();requestAnimationFrame(tick)}
+ window.__ready=true;stage.classList.add('ready');if(eager)begin();
+ setTimeout(()=>{document.body.style.backgroundImage='none'},900)
 }
 init().catch(e=>{window.__err=String(e);console.error(e)})

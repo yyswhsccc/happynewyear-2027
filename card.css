@@ -1,9 +1,15 @@
 @font-face{font-family:Berkshire;src:url(./fonts/BerkshireSwash-Regular.ttf)}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-body{background:#070e22;color:#ffe8be;margin:0;height:100vh;height:100dvh;display:grid;place-content:center;overflow:hidden}
-#stage{position:relative;width:min(100vw,133.3333vh);width:min(100vw,133.3333dvh);aspect-ratio:4/3;overflow:hidden;touch-action:none;cursor:pointer;isolation:isolate;container-type:inline-size}
-#world,#mail,#zoom{position:absolute;inset:0;width:100%;height:100%}
-#world{z-index:-1;transition:filter .6s}
+/* Until the train is ready to leave, its picture stands on the page: the first frame of the card itself. */
+body{background:#070e22 url(./first.webp) center/cover no-repeat;color:#ffe8be;margin:0;height:100vh;height:100dvh;display:grid;place-content:center;overflow:hidden}
+#stage{position:relative;width:min(100vw,133.3333vh);width:min(100vw,133.3333dvh);aspect-ratio:4/3;touch-action:none;--edge:max(0px,calc((100vh - 75vw)/2));cursor:pointer;isolation:isolate;container-type:inline-size}
+/* The stage is the 4:3 middle of the window: writing, cards and controls keep their places in it. The picture and
+   the photo viewer reach out of it to every edge of the window. */
+#mail{position:absolute;inset:0;width:100%;height:100%}
+#world,#zoom{position:absolute;left:calc(50% - 50vw);width:100vw;top:calc(50% - 50vh);height:100vh;top:calc(50% - 50dvh);height:100dvh}
+@media(max-aspect-ratio:4/3){body{background-size:auto 75vw}}
+#world{z-index:-1;transition:filter .6s,opacity .4s}
+#stage:not(.ready) #world{opacity:0}
 #ink{position:absolute;top:11%;width:88%;left:6%;pointer-events:none;filter:drop-shadow(0 2px 5px #391322aa) drop-shadow(0 0 7px #ffc04538)}
 [hidden]{display:none!important}
 #stage.running{cursor:default}
@@ -11,7 +17,7 @@ nav,button{color:#ffe3a1;background:rgba(10,21,46,.84);box-shadow:inset 0 0 0 1p
 button{width:clamp(32px,5cqw,45px);aspect-ratio:1;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0;touch-action:manipulation}
 button svg{pointer-events:none;width:54%;height:54%}
 button:hover,button:focus-visible{color:#fff8db;background:#394769}
-nav{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);border-radius:45px;display:flex;align-items:center;gap:clamp(2px,.6cqw,9px);width:min(78%,585px);padding:3px 7px;transition:opacity .38s ease;z-index:5}
+nav{position:absolute;bottom:calc(2.2cqw - var(--edge));left:50%;transform:translateX(-50%);border-radius:45px;display:flex;align-items:center;gap:clamp(2px,.6cqw,9px);width:min(78%,585px);padding:3px 7px;transition:opacity .38s ease;z-index:5}
 nav.sleep{opacity:0;pointer-events:none}
 nav button{box-shadow:none;background:none;flex-shrink:0}
 #scrub{flex:1;min-width:0;height:32px;position:relative;margin:0 1.35cqw}
@@ -26,7 +32,7 @@ input::-moz-range-thumb{background:#fff2bd;border:0}
 .stop:disabled{pointer-events:none;opacity:.48}
 .stop:not(:disabled):after{background:#ffcb69;box-shadow:0 0 6px #ff9f34}
 #again{position:absolute;bottom:13%;left:9%;transform:translateX(-50%);width:clamp(44px,6cqw,64px)}
-#mail{display:grid;place-items:center;perspective:160cqw;z-index:3;background:#09143052}
+#mail{display:grid;place-items:center;perspective:160cqw;z-index:3;background:#09143052;box-shadow:0 0 0 100vmax #09143052}
 #stage.reading #world{filter:blur(4px) brightness(.64)}
 #parcel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #stock{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d}
@@ -44,11 +50,11 @@ input::-moz-range-thumb{background:#fff2bd;border:0}
 /* The button takes the place of the control bar while the cards are out. */
 #stage.reading nav{opacity:0;pointer-events:none}
 @media(max-width:600px){.print{top:42.4%}}
-#zoom{position:fixed;display:grid;place-items:center;z-index:12;background:#060c1bf7;touch-action:none;cursor:grab;overflow:hidden}
+#zoom{display:grid;place-items:center;z-index:12;background:#060c1bf7;touch-action:none;cursor:grab;overflow:hidden}
 #zoom img{pointer-events:none;width:100%;height:100%;position:absolute;object-fit:contain;transform-origin:50% 50%;will-change:transform}
 #zoom button{width:44px;margin:8px}
 #zoom:active{cursor:grabbing}
-@media(max-width:660px){nav{width:91%;bottom:2%}#stage.reading nav{bottom:.4%;padding:0 6px}}
+@media(max-width:660px){nav{width:91%;bottom:calc(2cqw - var(--edge))}#stage.reading nav{bottom:.4%;padding:0 6px}}
 #banner{position:absolute;left:3%;top:50%;margin-top:-7.35cqw;width:94%;aspect-ratio:1200/236;pointer-events:none;z-index:2;filter:drop-shadow(0 .9cqw .85cqw #240c27ad);transform-origin:50% 40%}
 #banner svg{display:block;position:absolute;inset:0;width:100%;height:100%}
 .tail{transform-origin:171px 129px;transform:perspective(380px) rotateY(var(--tuck,0deg))}
@@ -58,3 +64,5 @@ input::-moz-range-thumb{background:#fff2bd;border:0}
 #banner:after{content:"";position:absolute;inset:12% 10% 35%;opacity:.09;pointer-events:none;background-image:repeating-linear-gradient(63deg,#fff9cd 0 .07cqw,transparent .07cqw .18cqw);clip-path:ellipse(50% 50%)}
 #credits{position:absolute;right:2.5%;bottom:3%;color:#fff4d7;font:12px/1.5 system-ui;text-shadow:0 1px 3px #101e3f;background:#102544ab;padding:2px 8px;border-radius:12px}
 #again[hidden]+#credits,nav:not(.sleep)~#credits{display:none}
+/* An upright phone: the gift must not end in a straight line where the 4:3 middle ends. */
+@media(max-aspect-ratio:4/3){#parcel{-webkit-mask-image:linear-gradient(#000 91%,transparent);mask-image:linear-gradient(#000 91%,transparent)}}

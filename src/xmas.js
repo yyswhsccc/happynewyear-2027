@@ -10,7 +10,7 @@ const sheet=(cut,colour,tris)=>{const g=new T.BufferGeometry();g.setAttribute('p
 const hem=t=>3.75*(1-t/(TIERS+.42)),low=t=>1.15+t*1.4,tall=t=>2.75-t*.13;
 /** Point on skirt t, u from its top (0) to its hem (1), turned by a, standing off the card by o. */
 const on=(t,u,a,o=0)=>{const r=hem(t)*(.2+.8*u)+o;return [r*sin(a),low(t)+tall(t)*(1-u),r*cos(a)]};
-const ornaments={
+export const ornaments={
  cane(c,p,a,s){const R=.26*s,q=[];for(let i=0;i<=5;i++)q.push([R,-.78*s+i*.2*s]);for(let i=1;i<=6;i++){const b=i/6*PI;q.push([R*cos(b),.22*s+R*sin(b)])}q.push([-R,.1*s]);
   for(let i=1;i<q.length;i++){const [x,y]=q[i-1],[X,Y]=q[i],l=Math.hypot(X-x,Y-y)+.04*s;part(c,new T.CylinderGeometry(.095*s,.095*s,l,7),i%2?'#f2303f':'#ffffff',(x+X)/2,(y+Y)/2,.1*s,p,a,Math.atan2(-(X-x),Y-y))}},
  ginger(c,p,a,s){const B='#b9733b',W='#fff7ea',d=(r,x,y,sx=1,sy=1,q=0,k=B,z=.06,h=.12)=>part(c,new T.CylinderGeometry(r*s,r*s,h*s,14).rotateX(PI/2).scale(sx,sy,1).rotateZ(q),k,x*s,y*s,z*s,p,a);

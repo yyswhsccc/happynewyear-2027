@@ -15,7 +15,7 @@ export function landmarks(){
   skin.figures?.(node,s*k,v*k,found,x);const p=group(scene,x,-.196,z);p.add(node);node.rotation.y=yaw;
   const poly=outline.map(([a,b])=>[x+a*cos(yaw)+b*sin(yaw),z-a*sin(yaw)+b*cos(yaw)]);
   const o=block(p,x,z,height,poly,{pace:1.8});o.name=key;if(key==='stonebear')o.up=Math.min(o.up,26.4);          // the bear is up as soon as the bend comes into view
-  lights.seal(o.up+.45*o.pace);if(key==='rogers')found[key]={node,s:s*k,v:v*k,x}
+  lights.seal(o.up+.45*o.pace);if(key==='rogers')found[key]={node,s:s*k,v:v*k,x,z,yaw,up:o.up}
  }
  return found
 }

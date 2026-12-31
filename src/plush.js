@@ -21,10 +21,16 @@ function texture(f){
  return textures.get(f)
 }
 const probe=document.createElement('canvas'),pen=probe.getContext('2d',{willReadFrequently:true});
+// Unpacked once for measuring: a compressed picture would be unpacked again for every pose cut from it.
+const opened=new Map();
+function open(f){
+ if(!opened.has(f)){const im=pictures.get(f),c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0);opened.set(f,c)}
+ return opened.get(f)
+}
 const FINE=4;
 /** Thickness over a picture, in units of its height. region: [x, y, w, h] in 0..1. */
 function film(f,region,n){
- const im=pictures.get(f),[rx,ry,rw,rh]=region,W=im.width*rw,H=im.height*rh;
+ const im=open(f),[rx,ry,rw,rh]=region,W=im.width*rw,H=im.height*rh;
  const ny=n,nx=max(12,round(n*W/H)),w=nx+3,h=ny+3,P=nx*FINE+1,Q=ny*FINE+1;
  probe.width=P;probe.height=Q;pen.clearRect(0,0,P,Q);
  pen.drawImage(im,im.width*rx,im.height*ry,W,H,0,0,P,Q);
@@ -33,9 +39,8 @@ function film(f,region,n){
  const solid=(i,j)=>{const a=round(i*FINE),b=round(j*FINE);return a>=0&&b>=0&&a<P&&b<Q&&px[4*(b*P+a)+3]>150};
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)on[(j+1)*w+i+1]=solid(i,j)?1:0;
  // Over-relaxed solve of the film, then its square root: a disc gives a sphere.
- for(let k=0;k<210;k++)for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){
-  const a=j*w+i;if(on[a])u[a]+=1.86*((u[a-1]+u[a+1]+u[a-w]+u[a+w]+4)*.25-u[a])
- }
+ const cells=[];for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++)if(on[j*w+i])cells.push(j*w+i);
+ const L=Int32Array.from(cells);for(let k=0;k<210;k++)for(let q=0;q<L.length;q++){const a=L[q];u[a]+=1.86*((u[a-1]+u[a+1]+u[a-w]+u[a+w]+4)*.25-u[a])}
  return {nx,ny,aspect:W/H,solid,at:(i,j)=>sqrt(max(0,u[(j+1)*w+i+1]))/ny,on:(i,j)=>i>=0&&j>=0&&i<=nx&&j<=ny&&on[(j+1)*w+i+1]===1}
 }
 /** cap: greatest half thickness, height units. swell: 1 is as round as it is wide.
@@ -81,7 +86,7 @@ const rand=createPrng(4471),wool=(()=>{
 // One plain shadow for everything stuffed: its shape is the cushion, not the picture.
 export const umbra=new T.MeshDepthMaterial({side:T.FrontSide});
 export const breath={value:0};
-export const upload=r=>textures.forEach(t=>r.initTexture(t));
+export const upload=r=>{opened.clear();textures.forEach(t=>r.initTexture(t))};
 // The bend is shared by skin and pile: a tail that sweeps, a head that nods.
 const bend=`uniform float clock;uniform vec4 life;
  vec3 alive(vec3 p){float t=max(0.,-p.x-life.z);p.z+=life.x*t*t*sin(clock*2.3);p.y+=life.x*.42*t*t*(1.+sin(clock*2.3+1.2));
@@ -111,16 +116,20 @@ function shells(g,k){
  const s=new T.InstancedBufferGeometry();s.index=g.index;for(const n of ['position','normal','uv'])s.setAttribute(n,g.attributes[n]);
  s.setAttribute('shell',new T.InstancedBufferAttribute(new Float32Array(Array.from({length:k},(_,i)=>(i+1)/k)),1));s.instanceCount=k;return s
 }
+// The same picture sits on several roofs: each pose is cut once and shared.
+const made=new Map(),coats=new Map();
+function cut(f,r,o){const k=f+r+JSON.stringify(o);if(!made.has(k))made.set(k,cushion(f,r,o));return made.get(k)}
+function coat1(g,k){if(!coats.has(g))coats.set(g,{});return coats.get(g)[k]??=shells(g,k)}
 /** A stuffed picture standing on y = 0. The mesh is scaled by its height. */
 export function plush(parent,file,height,{region=[0,0,1,1],cells=null,light=null,self=.16,fur=.012,layers=6,density=15,life=[0,0,9,9],cast=true,...shape}={}){
- const cuts=(cells||[region]).map(r=>cushion(file,r,shape)),k=small?max(2,layers>>1):layers;
+ const cuts=(cells||[region]).map(r=>cut(file,r,shape)),k=small?max(2,layers>>1):layers;
  const uniforms={clock:breath,life:{value:new T.Vector4(...life)},self:{value:self},reach:{value:fur},density:{value:density}};
  const map=texture(file),lit=light?{emissiveMap:texture(light),emissive:0xffffff,emissiveIntensity:0}:{};
  const skin=live(new T.MeshStandardMaterial({map,roughness:1,...lit}),uniforms);
  const body=put(parent,new T.Mesh(cuts[0],skin));body.scale.setScalar(height);body.castShadow=cast;body.customDepthMaterial=umbra;body.receiveShadow=true;
  let coat;
  if(fur){
-  const hairs=cuts.map(g=>shells(g,k));
+  const hairs=cuts.map(g=>coat1(g,k));
   coat=put(body,new T.Mesh(hairs[0],pile(new T.MeshStandardMaterial({map,transparent:true,depthWrite:false,roughness:1,...lit}),uniforms,k)));
   coat.frustumCulled=false;coat.receiveShadow=true;coat.renderOrder=1;
   body.userData.cell=i=>{if(body.geometry!==cuts[i]){body.geometry=cuts[i];coat.geometry=hairs[i]}}

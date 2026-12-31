@@ -141,7 +141,7 @@ export function hillside(){
  const r=createPrng(7751),matrix=new T.Object3D(),world=new T.Matrix4(),v=new T.Vector3();
  const lots=[],banks=new Map();
  function add(x,z,scale,yaw,k){
-  if(Math.abs(z-rail(x).z)<6.1||taken(x,z,2.2*scale)||goldbarHas(x,z)||x>214&&x<317||x>612-cut&&x<694-cut&&z>-67)return;
+  if(Math.abs(z-rail(x).z)<6.1||taken(x,z,2.2*scale)||goldbarHas(x,z)||x>187&&x<217&&z>-27||x>214&&x<317||x>612-cut&&x<694-cut&&z>-67)return;
   const id=Math.floor(x/42);
   if(!banks.has(id))banks.set(id,[]);
   banks.get(id).push({x,z,scale,yaw,k});lots.push([x,z])

@@ -87,3 +87,12 @@ This section overrides anything above it. The animated ticket for link previews 
 - Christmas trees: on the campus instead of hills, and on open ground all along the later stretches, `src/xmas.js` (`grove`), 2.6 to 21 units tall, with lights, candy canes, gingerbread people, stockings, balls, bows, presents.
 - Credits page opens only from the small link after the end, in a new tab.
 
+## Loading, full window, calm camera (31 December, afternoon)
+- Loading was slow because of computing, not size. `first.webp` (the card's own first frame, 2.4:1) is on the page at once; export it again when the opening changes. `index.html` lists every module as `modulepreload`: add new ones.
+- `await rest()` between the building steps; `compile()` prepares materials in parallel; `meet()` in `main.js` rehearses the rest of the way unseen between two frames of the opening. Never call `new AudioContext` before `enumerateDevices()` has answered (`device` in `sound.js`): it can hold the page for seconds.
+- `three/*.js` are the r187 files without comments and indentation, nothing else changed. The viewer loads `photos/view/*.webp`; the originals stay in `photos/`.
+- The picture fills the window: `picture`, `shape()` in `paper.js`. `#stage` stays the 4:3 middle for writing and cards. `pageturn.js` counts everything out to `WIDEST` as in the picture. Test wide windows with `?export&w=..&h=..`.
+- Camera: `follow()` is the composed path, `view()` the steadied one (`steady.js`). The owner got motion sick from the old one: do not follow the bends again.
+- Rogers Place, crowd and lynx stand before the bridge, the Muttart pyramids in their old place. About 300 fans and the seven letters run after the train onto the bridge and stay until the dragon comes (`chase` in `arena.js`, all from the train's position). Crowd sound: loud at the arena, a murmur from before the bridge.
+- `lamps.js`: eight small street lamps, six big ones (snowmen, presents, snow globe, candle, bells, ornament), twelve poses a second.
+- Ending: "Welcome to 2027!" appears exactly once. The sparks of five shells become the letters (`newyear.js`).

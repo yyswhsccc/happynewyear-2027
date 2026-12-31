@@ -5,10 +5,11 @@ const PI=Math.PI,{cos,sin,max,min}=Math,ink='#451721',ivory='#fff4c9',gold='#ffc
 function swatch(name){
  const img=new Image();
  img.decoding='async';
- img.src=new URL(name,import.meta.url).href;
- return img
+ return Object.assign(img,{fetch(){if(!img.src)img.src=new URL(name,import.meta.url).href}})
 }
 const winter=swatch('./gift-winter.webp'),rainbows=swatch('./gift-rainbows.webp');
+/** The wrapping papers are only needed at the first station: they come once the journey can begin. */
+export function fetchPaper(){winter.fetch();rainbows.fetch()}
 const styles=[
  {base:'#df1531',lid:'#be102f',sash:'#ffbb1d',accent:'#008c69',tag:'#005044',
   scale:[1.97,1.65,1.52],yaw:-.18,pitch:.185},
@@ -38,7 +39,7 @@ function wrapping(i){
   coat.color.set(0xffffff);coat.map=image;coat.bumpMap=image;coat.bumpScale=.055;
   coat.emissiveMap=image;coat.emissive.set('#686868');coat.needsUpdate=true
  }
- if(paper.complete)dress();else paper.addEventListener('load',dress,{once:true});
+ if(paper.naturalWidth)dress();else paper.addEventListener('load',dress,{once:true});
  return coat
 }
 // One profile drives the sides, piping, lid, ribbon, and the postcard mask.
@@ -347,6 +348,7 @@ function sources(){
 let unavailable=false;
 export function warmGift(){
  if(unavailable)return false;
+ fetchPaper();
  try{
   if(!scene){sources();model.change(0);station=0;renderer.compile(scene,camera)}
   return !renderer.getContext().isContextLost()

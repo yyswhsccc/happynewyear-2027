@@ -4,14 +4,24 @@ import {createHarness} from '../lib/harness.js';
 import {makeCard,paperLights,paperMaterial,enableSoftShadows,fitShadow,PAPER_LIGHT,PaperPost} from '../lib/paperkit-3d.js';
 import {addSnow} from '../lib/snow.mjs';
 import {createPrng,createGlowTexture,smoothstep,bump} from '../lib/lights.js';
-import {view,ease,lastX} from './route.js';
+import {view,ease,lastX,WIDEST,CARD} from './route.js';
 import {passing,liesToward,awayFromRail,standing,crease,stack} from './pageturn.js';
 export {T,createPrng,bump};
 export const stage=document.querySelector('#stage'), query=new URLSearchParams(location.search), test=query.has('test'),small=matchMedia('(pointer:coarse)').matches;
 export const H=createHarness({aspect:'4:3',stock:'#fffffe',ground:'#0e1f47',roam:true,autoOpen:false,mood:'night',bounds:{x0:-60,x1:230,z0:-65,z1:39}});
 export const {scene,camera,renderer,paper,P2}=H,PI=Math.PI,rand=createPrng(2027);
 const canvas=renderer.domElement;canvas.id='world';stage.prepend(canvas);
-camera.near=1;camera.far=270;camera.aspect=4/3;camera.fov=27;camera.updateProjectionMatrix();
+camera.near=1;camera.far=270;
+const LENS=Math.tan(13.5*PI/180);
+/** The shape of the picture: all of the window. The journey is composed for 4:3; a wider window sees more on
+ *  either side, a taller one more above and below, and nothing is ever stretched. */
+export const picture={w:4,h:3,aspect:CARD};
+function shape(){
+ const x=query.has('export'),w=x?Number(query.get('w'))||1024:document.documentElement.clientWidth||4,h=x?Number(query.get('h'))||w*.75:document.documentElement.clientHeight||3,a=w/h;
+ picture.w=w;picture.h=h;picture.aspect=a;camera.aspect=a;
+ camera.fov=2*Math.atan(LENS*(a>WIDEST?WIDEST/a:a<CARD?CARD/a:1))*180/PI;camera.updateProjectionMatrix()
+}
+shape();
 const lights=paperLights(scene,{key:'#fff1da',keyDir:[-.8,1,.55],keyIntensity:2.02,fill:'#a3bcff',fillIntensity:.71,sky:'#9fbbff',ground:'#927cba',skyIntensity:.65,shadowExtent:18,mapSize:small?1024:2048});
 enableSoftShadows(lights.key,{blockerSamples:5,filterSamples:9,softness:.19,maxPenumbra:.75});
 PAPER_LIGHT.leak.value.set('#38488e');PAPER_LIGHT.trans.value=.08;PAPER_LIGHT.transTint.value.set('#baceff');
@@ -37,8 +47,10 @@ snowMat.fragmentShader='uniform vec2 warm; uniform vec2 resolution;\n'+snowMat.f
 const res=new T.Vector2();let quality=1;
 export function resize(q=quality){
  quality=q;
- const w=query.has('export')?Number(query.get('w'))||1024:Math.round(Math.min(1920,stage.clientWidth*Math.min(2.5,devicePixelRatio)*q)/4)*4;
- renderer.setSize(w,w*.75,false);lens.setSize(w,w*.75);renderer.getDrawingBufferSize(res);
+ shape();
+ // As many points as the screen has, up to as many as the picture always had (1920 by 1440), whatever its shape.
+ const {w:W,h:H}=picture,k=query.has('export')?1:Math.min(Math.min(2.5,devicePixelRatio)*q,Math.sqrt(2764800/(W*H))*(q<1?q:1)),w=Math.max(2,Math.round(W*k/4)*4),h=Math.max(2,Math.round(H*k/2)*2);
+ renderer.setSize(w,h,false);lens.setSize(w,h);lens.bandScale=LENS/Math.tan(camera.fov*PI/360);renderer.getDrawingBufferSize(res);
 }
 resize();window.addEventListener('resize',()=>resize());
 export const snow='#d1e2ff',blue='#809bce',dark='#171e38',gold='#f5b854',red='#b82939',fir='#105052';
@@ -63,24 +75,29 @@ export function lampLit(k){
  m.onBeforeCompile=q=>{base(q);q.fragmentShader=q.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight+=diffuseColor.rgb*${k.toFixed(3)};\n#include <opaque_fragment>`)};
  m.customProgramCacheKey=()=>'papercraft-lamp-'+k;lamps.set(k,m);return m
 }
-const co=new T.Color(),temp=new T.Vector3();
+const co=new T.Color(),temp=new T.Vector3(),BOX=(()=>{const b=new T.BoxGeometry(1,1,1).toNonIndexed();return {p:b.attributes.position.array,n:b.attributes.normal.array}})();
 // One indexed batch per rigid sheet assembly. UVs are measured on the stock, independent of screen scale.
 export class Cut{
  constructor(p){this.p=p;this.parts=[]}
  add(g,c,x,y,z,rx=0,ry=0,rz=0){
   const geo=g.index?g.toNonIndexed():g;
-  geo.deleteAttribute('uv1');const {position:v,normal:n}=geo.attributes,N=v.count,cols=new Float32Array(N*3),uv=new Float32Array(N*2);
+  geo.deleteAttribute('uv1');const v=geo.attributes.position.array,n=geo.attributes.normal.array,N=v.length/3,cols=new Float32Array(N*3),uv=new Float32Array(N*2),die=g.type==='ExtrudeGeometry';
   co.set(c);for(let i=0;i<N;i++){
-   const a=Math.abs(n.getY(i)),b=Math.abs(n.getX(i));
-   uv[2*i]=(b>.7?v.getZ(i):v.getX(i))+x;uv[2*i+1]=(a>.7?v.getZ(i):v.getY(i))+y;
-   const edge=(b>.95||a>.95)&&g.type==='ExtrudeGeometry'?.62:1;
+   const a=Math.abs(n[3*i+1]),b=Math.abs(n[3*i]);
+   uv[2*i]=(b>.7?v[3*i+2]:v[3*i])+x;uv[2*i+1]=(a>.7?v[3*i+2]:v[3*i+1])+y;
+   const edge=die&&(b>.95||a>.95)?.62:1;
    cols[3*i]=co.r*edge;cols[3*i+1]=co.g*edge;cols[3*i+2]=co.b*edge;
   }
   geo.setAttribute('uv',new T.BufferAttribute(uv,2));geo.setAttribute('color',new T.BufferAttribute(cols,3));
   if(rx||ry||rz)geo.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(rx,ry,rz)));
-  geo.translate(x,y,z);this.parts.push(geo);return this
+  if(x||y||z){const q=geo.attributes.position.array;for(let i=0;i<q.length;i+=3){q[i]+=x;q[i+1]+=y;q[i+2]+=z}}
+  this.parts.push(geo);return this
  }
- block(c,x,y,z,w,h,d,rx,ry,rz){return this.add(new T.BoxGeometry(w,h,d),c,x,y,z,rx,ry,rz)}
+ // Most of the page is made of boxes: cut from one pattern instead of being modelled anew each time.
+ block(c,x,y,z,w,h,d,rx,ry,rz){
+  const g=new T.BufferGeometry(),p=new Float32Array(108);for(let i=0;i<108;i+=3){p[i]=BOX.p[i]*w;p[i+1]=BOX.p[i+1]*h;p[i+2]=BOX.p[i+2]*d}
+  g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(BOX.n.slice(),3));return this.add(g,c,x,y,z,rx,ry,rz)
+ }
  die(c,x,y,z,pts,d=.04,rx=0,ry=0,rz=0){
   const path=new T.Shape(pts.map(([a,b])=>new T.Vector2(a,b)));
   return this.add(new T.ExtrudeGeometry(path,{depth:d,bevelEnabled:false}).translate(0,0,-d/2),c,x,y,z,rx,ry,rz)
@@ -242,6 +259,15 @@ function inPicture(s,slack=6){
  return frustum.intersectsSphere(margin)&&s.center.distanceTo(camera.position)-s.radius<REACH
 }
 let settled=false;
+/** Start preparing every material in the background, all at once, while the page goes on building. */
+export async function compile(){
+ const old=renderer.getRenderTarget();renderer.setRenderTarget(lens.rtScene);
+ try{await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,9000))])}catch{}finally{renderer.setRenderTarget(old)}
+}
+// A rehearsal draws the scene into a corner a few points wide: everything in it reaches the graphics
+// card, nothing of it is seen, and the next frame covers it.
+let small1=false;
+export function rehearse(draw){small1=true;try{draw()}finally{small1=false;lens.rtScene.viewport.set(0,0,lens.rtScene.width,lens.rtScene.height)}}
 export function render(t,clock,dt,update,foley){
  const v=view(t),x=v.x;
  camera.position.set(...v.pos);camera.lookAt(...v.target);
@@ -273,8 +299,10 @@ export function render(t,clock,dt,update,foley){
  storm.step(dt,res.x,res.y,{wind:.29+v.air*.54+.18*Math.sin(clock*.41),focus:camera.position.distanceTo(lens.focus),amount:1,night:.78,zoom:-.65});
  storm.uniforms.clock.value=clock*.68;storm.uniforms.travel.value=.29*clock-.43*Math.cos(clock*.41)+x*.21;
  temp.set(x+5.26*Math.cos(v.heading),1.96+v.lift,v.z-5.26*Math.sin(v.heading));camera.updateMatrixWorld();temp.project(camera);storm.uniforms.warm.value.set(temp.x*.5+.5,temp.y*.5+.5);
- lens.render(clock);
+ if(small1){
+  lens.rtScene.viewport.set(0,0,32,24);renderer.setRenderTarget(lens.rtScene);renderer.render(scene,camera);
+ }else lens.render(clock);
  // Writing in light goes on top of the finished picture, in the colours it is given.
  veilUniforms.tDepth.value=lens.rtScene.depthTexture;veilUniforms.seen.value.copy(res);
- if(overlay.children.some(m=>m.visible)){const auto=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(null);renderer.render(overlay,camera);renderer.autoClear=auto}
+ if(overlay.children.some(m=>m.visible)){const auto=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(null);if(small1)renderer.setViewport(0,0,32,24);renderer.render(overlay,camera);if(small1)renderer.setViewport(0,0,renderer.domElement.width,renderer.domElement.height);renderer.autoClear=auto}
 }

@@ -1,8 +1,8 @@
 // Match night at Rogers Place: the outdoor rink on the plaza, a crowd in blue and orange, and
 // over them all, taller than the arena, the Oilers' lynx leading the chant.
-import {T,PI,group,put,tex,Cut,Garland,spill,createPrng,lampLit} from './paper.js';
-import {ease} from './route.js';
-const {sin,cos,max,min,abs}=Math;
+import {T,PI,scene,group,put,tex,Cut,Garland,spill,createPrng,lampLit,small} from './paper.js';
+import {ease,bridge,gaze,railZ} from './route.js';
+const {sin,cos,max,min,abs}=Math,HEAD=210.4,DECK=railZ(240),RUN=small?170:310;
 export const RINK={x:-36,z:66,w:92,d:42},NOSE={x:75,z:78,yaw:.4},HUNTER={x:126,z:44,h:84};
 const lift=(m,k)=>{const a=m.geometry.attributes.color;for(let i=0;i<a.array.length;i++)a.array[i]*=k;m.material=lampLit(.5);return m};
 const ball=(r,a=1,b=1,c=1)=>new T.SphereGeometry(r,18,13).scale(a,b,c);
@@ -67,33 +67,54 @@ function lynx(p){
  const arms=[-1,1].map(e=>{const g=group(body,e*.56,.9,0),c=new Cut(g);c.add(new T.CapsuleGeometry(.2,.32,6,14),BLUE,0,.2,0);lift(c.seal(),L);const f=group(g,0,.44,0),d=new Cut(f);for(const [y,q] of [[.03,WHITE],[.095,ORANGE],[.16,BLUE],[.225,WHITE]])d.drum(q,0,y,0,.202,.068,.2,0,0,18);d.drum(ORANGE,0,.42,0,.2,.34,.2,0,0,18);d.add(ball(.23,1,1.05,.95),FUR,0,.7,0);for(let k=0;k<4;k++)d.add(ball(.085,1,1.35,1),k%2?PALE:FUR,(k-1.5)*.105,.89,.03);d.add(ball(.08,1.3,1,1),FUR,-e*.22,.72,.06);for(let k=0;k<8;k++){const a=k/4*PI;d.add(ball(.07,1,1.5,1),k%2?SHADE:PALE,.19*cos(a),.58,.19*sin(a))}lift(d.seal(),L);g.userData.fore=f;return g});
  return {root,body,head,jaw,arms,hips}
 }
-/** One supporter as a single small card figure, feet at 0, about 1 high; arms up or down. */
+/** One supporter as a single small card figure, feet at 0, about 1 high; arms up or down. Kept to a few folds: there are hundreds. */
 function fan(jersey,trim,hat,up){
- const g=group(),c=new Cut(g);for(const e of [-1,1]){c.drum('#22315f',e*.09,.14,0,.07,.28,.085,0,0,7);c.block('#1a1c26',e*.09,.03,.03,.11,.06,.18);if(up)c.line(jersey,e*.17,.56,e*.3,.86,0,.1,.1),c.add(ball(.055),'#f0c49a',e*.31,.9,0);else c.line(jersey,e*.18,.58,e*.27,.34,.03,.1,.1),c.add(ball(.05),'#f0c49a',e*.275,.3,.03)}
- c.drum(jersey,0,.46,0,.21,.36,.15,0,0,11);for(const [y,q] of [[.315,WHITE],[.36,trim],[.405,WHITE]])c.drum(q,0,y,0,.214-.04*(y-.3),.034,.212-.04*(y-.3),0,0,11);c.disk('#ffffff',0,.53,.165,.075,.03,12);c.disk('#12307c',0,.53,.182,.05,.02,12);c.add(new T.SphereGeometry(.135,10,8),'#f0c49a',0,.76,0);c.add(new T.SphereGeometry(.148,10,6,0,7,0,1.45),hat,0,.78,-.01);c.add(ball(.045),WHITE,0,.94,0);const m=lift(c.seal(),1.35);m.parent.remove(m);return m
+ const g=group(),c=new Cut(g),skin='#f0c49a';for(const e of [-1,1]){c.block('#22315f',e*.09,.15,0,.13,.28,.15);c.block('#1a1c26',e*.09,.03,.03,.12,.07,.2);if(up){c.line(jersey,e*.17,.56,e*.3,.86,0,.1,.1);c.block(skin,e*.31,.91,0,.1,.1,.1)}else{c.line(jersey,e*.18,.58,e*.27,.34,.03,.1,.1);c.block(skin,e*.275,.29,.03,.09,.1,.09)}}
+ c.drum(jersey,0,.46,0,.21,.36,.15,0,0,7);for(const [y,q] of [[.33,WHITE],[.385,trim]])c.drum(q,0,y,0,.215-.05*(y-.3),.05,.212-.05*(y-.3),0,0,7);c.disk('#ffffff',0,.54,.165,.075,.03,8);c.disk('#12307c',0,.54,.182,.05,.02,6);c.add(new T.SphereGeometry(.135,7,5),skin,0,.76,0);c.add(new T.SphereGeometry(.15,7,3,0,2*PI,0,1.45),hat,0,.78,-.01);c.add(new T.OctahedronGeometry(.055),WHITE,0,.95,0);const m=lift(c.seal(),1.35);m.parent.remove(m);return m
 }
-/** The match-night plaza. Everybody keeps moving; every shout is OI-LERS, two beats and a breath. */
+/** The match-night plaza. Everybody keeps moving; every shout is OI-LERS, two beats and a breath. The crowd
+ *  between the arena and the line runs after the train as it passes, on to the bridge with their letters held
+ *  high, stops where it stops and watches the fireworks with it until the dragon carries it off. */
 export function arena(found){
- if(!found)return ()=>{};const {node,s,v,x:X}=found,ice=rink(node,s);
+ if(!found)return ()=>{};const {node,s,v,x:X,z:Z0,yaw,up}=found,ice=rink(node,s),world=(x,z)=>[X+x*cos(yaw)+z*sin(yaw),Z0-x*sin(yaw)+z*cos(yaw)];
  // The curved screen over the doors shows the crest between the club's stripes.
  {const map=tex(768,352,(c,a,b)=>{c.fillStyle='#17399a';c.fillRect(0,0,a,b);for(const e of [0,1])for(const [y,h,q] of [[.3,.09,'#ffffff'],[.41,.18,'#ff5a14'],[.61,.09,'#ffffff']]){c.fillStyle=q;c.fillRect(e?a*.74:0,b*y,a*.26,b*h)}c.save();c.translate(a/2-b*.48,b*.02);roundel(c,b*.96);c.restore()});
   const m=put(node,new T.Mesh(new T.PlaneGeometry(56*s,1.02*25*s,20,1),new T.MeshBasicMaterial({map,color:new T.Color(1.2,1.2,1.2)})),NOSE.x*s,25*v,NOSE.z*s);m.rotation.y=NOSE.yaw;const q=m.geometry.attributes.position;for(let i=0;i<q.count;i++)q.setZ(i,-.13*q.getX(i)**2);const back=m.clone();back.material=new T.MeshStandardMaterial({color:'#22304f',side:T.BackSide,roughness:1});node.add(back)}
  const him=lynx(node),H=HUNTER.h*v/3.7,hx=HUNTER.x*s,hz=HUNTER.z*s;him.root.position.set(hx,0,hz);spill(node,hx,H*1.6,hz-H*.9,H*5,H*5,.4,'#ff9a4a');spill(node,hx,.12,hz+H*.3,H*3.6,H*2.6,.5,'#ffb060',true);
  // Skaters on the ice, all in the sweater.
- const kinds=[[BLUE,ORANGE,ORANGE],[ORANGE,BLUE,BLUE],[WHITE,ORANGE,BLUE],[BLUE,ORANGE,WHITE]],W=RINK.w*s,D=RINK.d*s,R=createPrng(72);
+ const kinds=[[BLUE,ORANGE,ORANGE],[ORANGE,BLUE,BLUE],[WHITE,ORANGE,BLUE],[BLUE,ORANGE,WHITE],['#12307c',WHITE,ORANGE]],W=RINK.w*s,D=RINK.d*s,R=createPrng(72);
  const crews=kinds.flatMap(([a,b,c])=>[fan(a,b,c,true),fan(a,b,c,false)]).map(m=>({m,list:[]}));
- const add=o=>crews[Math.floor(R()*8)].list.push(o);
+ const add=o=>crews[Math.floor(R()*crews.length)].list.push(o);
  for(let i=0;i<9;i++)add({skate:true,a:R()*6.3,w:.34+R()*.3,r:.55+R()*.42,k:.95+R()*.2,x:ice.position.x,z:ice.position.z});
  // Rings of people round his feet, streams across the plaza, more along the boards.
- for(let i=0;i<46;i++)add({ring:true,a:R()*6.3,w:(R()<.5?-1:1)*(.13+R()*.16),r:H*(.95+R()*1.05),k:1.05+R()*.4,x:hx,z:hz,o:R()*6});
- for(let i=0;i<44;i++){const y=R()<.5;add({walk:true,u:R(),w:(R()<.5?-1:1)*(.018+R()*.03),k:1.05+R()*.4,z:(y?93+R()*7:102+R()*9)*s,o:R()*6})}
+ for(let i=0;i<64;i++)add({ring:true,a:R()*6.3,w:(R()<.5?-1:1)*(.13+R()*.16),r:H*(.95+R()*1.05),k:1.05+R()*.4,x:hx,z:hz,o:R()*6});
+ for(let i=0;i<72;i++){const y=R()<.5;add({walk:true,u:R(),w:(R()<.5?-1:1)*(.018+R()*.03),k:1.05+R()*.4,z:(y?93+R()*7:102+R()*9)*s,o:R()*6})}
  for(const c of crews){const m=new T.InstancedMesh(c.m.geometry,c.m.material,c.list.length);m.castShadow=false;m.receiveShadow=true;m.frustumCulled=false;c.mesh=m;node.add(m)}
- // Seven of them carry the chant, one letter each.
- const cards=[...'OILERS!'].map((l,i)=>{const g=group(node,(24+i*20.5)*s,0,116*s),c=new Cut(g),w=17*s,h=w*1.24;c.block('#c98f52',0,h*.62,0,.09,h*1.1,.07);c.block(i%2?ORANGE:'#17399a',0,h*1.32,0,w*1.06,h*1.05,.1);lift(c.seal(),1.25);
+ // Where each runner waits, his place behind the train and his way there: over the snow to the bridgehead,
+ // then along the deck. All of it follows from where the train is, so the slider finds the same picture.
+ const path=(x,z,lane,gap)=>({x,z,lane,gap,d:Math.hypot(HEAD-x,DECK+lane-z)}),runners=kinds.flatMap(([a,b,c])=>[fan(a,b,c,true),fan(a,b,c,true),fan(a,b,c,false)]).map(m=>({m,list:[]}));
+ for(let i=0;i<RUN;i++){const u=i/RUN,x=HEAD-.6-15*Math.pow(R(),.8)*(.35+.65*u),z=-12.4-8.6*R();runners[Math.floor(R()*runners.length)].list.push({...path(x,z,-1.28+2.3*R(),7.4+37*Math.pow(u,.92)+R()*.5),k:1.08+R()*.36,o:R()*6.3,late:R(),turn:(R()-.5)*1.1,face:(R()-.5)*1.2})}
+ for(const c of runners){const m=new T.InstancedMesh(c.m.geometry,c.m.material,Math.max(1,c.list.length));m.count=c.list.length;m.castShadow=false;m.receiveShadow=true;m.frustumCulled=false;c.mesh=m;scene.add(m)}
+ // Seven of them carry the chant, one letter each, wherever the crowd goes.
+ const cards=[...'OILERS!'].map((l,i)=>{const g=group(scene),c=new Cut(g),w=17*s,h=w*1.24;c.block('#c98f52',0,h*.62,0,.09,h*1.1,.07);c.block(i%2?ORANGE:'#17399a',0,h*1.32,0,w*1.06,h*1.05,.1);lift(c.seal(),1.25);
   const map=tex(220,272,(q,a,b)=>{q.fillStyle=i%2?'#ff5a14':'#17399a';q.fillRect(0,0,a,b);q.strokeStyle='#ffffff';q.lineWidth=12;q.strokeRect(10,10,a-20,b-20);q.fillStyle='#ffffff';q.textAlign='center';q.textBaseline='middle';q.font='900 226px "Arial Narrow",Impact,Arial,sans-serif';q.fillText(l,a/2,b*.54)});put(g,new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,color:new T.Color(1.12,1.12,1.12)})),0,h*1.32,.07);
-  const f=fan(...kinds[i%3],true);f.scale.setScalar(1.5);f.position.set(0,0,-.16);g.add(f);return g});
+  const f=fan(...kinds[i%3],true);f.scale.setScalar(1.5);f.position.set(0,0,-.16);g.add(f);g.scale.setScalar(1.15);const [x,z]=world((24+i*20.5)*s,112*s);return Object.assign({g},path(x,z,1.12,8.9+(6-i)*2.2))});
  const M=new T.Object3D(),front=u=>(-104+u*268)*s;
- return (clock,view)=>{
+ const at={x:0,z:0,dir:0,go:0,deck:false};
+ function place(o,q){const a=q-o.gap,u=(a-HEAD)/o.d+1;at.deck=a>=HEAD;if(at.deck){at.x=a;at.z=DECK+o.lane;at.dir=PI/2;at.go=1}else if(u<=0){at.x=o.x;at.z=o.z;at.dir=o.face||0;at.go=0}else{at.x=o.x+(HEAD-o.x)*u;at.z=o.z+(DECK+o.lane-o.z)*u;at.dir=Math.atan2(HEAD-o.x,DECK+o.lane-o.z);at.go=min(1,u*o.d/1.2)}return a}
+ /** t: travel time. The run is over where the train rests in the middle of the bridge. */
+ function chase(clock,far,t,shout){
+  const on=t>up&&far<430;for(const c of runners)c.mesh.visible=on;for(const {g} of cards)g.visible=on;if(!on)return;
+  const q=min(far,bridge.mid),still=ease(bridge.mid-1.6,bridge.mid-.02,q),bye=ease(gaze.to-1.6,gaze.to-.4,t);M.rotation.order='YXZ';
+  for(const {mesh,list} of runners){list.forEach((o,i)=>{
+   const a=place(o,q),p=ease(up+.25+.6*o.late,up+.85+.6*o.late,t),run=at.go*(1-still),step=a*1.5+o.o,jump=(1-run)*(max(0,sin(clock*(2*PI/.75)+o.o*.35))*(.13+.1*shout+.1*bye));
+   M.scale.setScalar(o.k);M.position.set(at.x,(at.deck?-.13:-.19)+.2*run*abs(sin(step))+jump,at.z);
+   M.rotation.set(-(1-p)*PI/2+.2*run-.12*still*at.go,at.dir+(at.deck?still*(PI/2+o.turn):0),.11*run*sin(step)+(1-run)*(.07+.08*bye)*sin(clock*3.1+o.o));M.updateMatrix();mesh.setMatrixAt(i,M.matrix)});mesh.instanceMatrix.needsUpdate=true}
+  M.rotation.order='XYZ';
+  cards.forEach((o,i)=>{const a=place(o,q),p=ease(up+.5+.07*i,up+1.1+.07*i,t),run=at.go*(1-still),w=max(0,sin(clock*2*PI/1.5-i*.42));o.g.position.set(at.x,(at.deck?-.13:-.19)+.17*run*abs(sin(a*1.5+i))+(.5-.25*run)*w*w,at.z);o.g.rotation.set(-(1-p)*PI/2,.05*sin(clock+i),.07*sin(clock*2.1+i)+.05*run*sin(a*1.5+i))})
+ }
+ return (clock,view,trip=0)=>{
+  const beat=clock%1.5;chase(clock,view.far,trip,beat<.42||beat>.44&&beat<1?1:0);
   const seen=abs(view.far-X)<80;for(const c of crews)c.mesh.visible=seen;if(!seen)return;
   const T0=1.5,n=Math.floor(clock/T0),t=clock-n*T0,on=(a,b)=>ease(a,b,t),shout=on(.02,.14)-on(.3,.42)+(on(.44,.56)-on(.86,1.02)),dip=on(1.12,1.4)*(1-on(1.42,1.5)),pump=on(.02,.16)-.55*(on(.28,.42)-on(.44,.56))-on(1.02,1.36)*.95,{root,body,head,jaw,arms}=him;
   // Crouch, spring, shout with both fists in the air, settle, and again.
@@ -106,6 +127,5 @@ export function arena(found){
     else if(o.ring){const a=o.a+clock*o.w;x=o.x+o.r*1.12*cos(a);z=o.z+o.r*.72*sin(a);ry=o.w>0?-a:PI-a;y=.16*abs(sin(step*.5))*o.k;rz=.13*sin(step*.5)}
     else{let u=(o.u+clock*o.w)%1;if(u<0)u+=1;x=front(u);z=o.z;ry=o.w>0?PI/2:-PI/2;y=.13*abs(sin(step*.5))*o.k;rz=.13*sin(step*.5);const q=min(1,min(u,1-u)*24);M.scale.setScalar(o.k*q+.001)}
     if(!o.walk)M.scale.setScalar(o.k);M.position.set(x,y,z);M.rotation.set(0,ry,rz);M.updateMatrix();mesh.setMatrixAt(i,M.matrix)});mesh.instanceMatrix.needsUpdate=true}
-  cards.forEach((g,i)=>{const q=clock*(1/T0)*2*PI-i*.42,b=max(0,sin(q));g.position.y=.55*b*b;g.rotation.z=.1*sin(q*.5+i);g.rotation.y=-.1})
  }
 }

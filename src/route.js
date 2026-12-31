@@ -1,5 +1,6 @@
 import {glideSchedule,smootherstep as ease} from '../lib/paper-motion.js';
 import {streetRide,poseAt} from './ride.js';
+import {ruler,stiffness,between} from './steady.js';
 export {ease};
 // City open data, EPSG:3776 with 31000 E and 5932000 N removed.
 // Each district is a rigid rotation and a single horizontal scale. Inter-district
@@ -38,14 +39,18 @@ const align=[
  ...[[704,-26,.79],[721,1,1.08],[730,4,-.38],[738,-.86,-.52],[744,-3.2,-.1],[748,-3.24,.04],
  [752,-2.49,.44],[760,4,.46],[772,7,0],[795,0,0],[845,0,0]].map(([x,z,m])=>[x-closer,z,m])
 ];
+/** The picture fills the window. Up to this shape it only shows more to the left and right; a longer one is cropped above and below. */
+export const WIDEST=2.4,CARD=4/3;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+const bends=align.slice(1).map(([bx,bz,n],i)=>{const [ax,az,m]=align[i],w=bx-ax,a=m*w;return {ax,az,bx,w,a,b:3*(bz-az)-2*a-n*w,c:2*(az-bz)+a+n*w}});
+const WEST=align[0][0],firstBend=Array.from({length:Math.ceil(align[align.length-1][0]-WEST)+1},(_,k)=>{let j=0;while(j<bends.length-1&&bends[j].bx<WEST+k)j++;return j});
+function bendAt(x){let j=x<=WEST?0:firstBend[Math.min(firstBend.length-1,Math.floor(x-WEST))]??0;while(j<bends.length-1&&bends[j].bx<x)j++;return bends[j]}
 export function rail(x){
- let j=1;while(j<align.length-1&&align[j][0]<x)j++;
- const [ax,az,m]=align[j-1],[bx,bz,n]=align[j],w=bx-ax,u=clamp((x-ax)/w,0,1);
- const a=m*w,b=3*(bz-az)-2*a-n*w,c=2*(az-bz)+a+n*w;
- const z=az+u*(a+u*(b+c*u)),yaw=-Math.atan((a+u*(2*b+3*u*c))/w);
- return {x,z,yaw}
+ const {ax,az,w,a,b,c}=bendAt(x),u=clamp((x-ax)/w,0,1);
+ return {x,z:az+u*(a+u*(b+c*u)),yaw:-Math.atan((a+u*(2*b+3*u*c))/w)}
 }
+/** Only the depth of the line at x, for the many places that ask nothing else. */
+export function railZ(x){const {ax,az,w,a,b,c}=bendAt(x),u=clamp((x-ax)/w,0,1);return az+u*(a+u*(b+c*u))}
 // Distance, not world X, turns both axles and drives the sound scheduler.
 const steps=64,plain=[0];
 for(let i=1,z=0;i<=(lastX+32)*steps;i++){
@@ -147,7 +152,7 @@ const rideViews=(L=>[[-24,-4,15,50,4],[0,8,12,60,7],[24,30,9,68,12],[42,10,5,112
 function rideShot(d){let i=1;while(i<rideViews.length-1&&rideViews[i][0]<d)i++;const at=k=>rideViews[Math.max(0,Math.min(rideViews.length-1,k))],[p,a,b,q]=[at(i-2),at(i-1),at(i),at(i+1)],w=b[0]-a[0],u=clamp((d-a[0])/w,0,1);
  // Hermite between the views, so the camera never stops at one.
  return [1,2,3,4].map(k=>{const m0=(b[k]-p[k])/(b[0]-p[0]||1)*w,m1=(q[k]-a[k])/(q[0]-a[0]||1)*w;return (2*u**3-3*u*u+1)*a[k]+(u**3-2*u*u+u)*m0+(3*u*u-2*u**3)*b[k]+(u**3-u*u)*m1})}
-export function view(t){
+function follow(t){
  const travel=distance(t),place=onLine(travel),{x,z,yaw:heading}=place,far=abscissa(travel);
  let j=1;while(j<shots.length-1&&shots[j][0]<far)j++;
  const a=shots[j-1],b=shots[j],u=ease(a[0],b[0],far);
@@ -186,4 +191,18 @@ export function view(t){
  const pos=[target[0]+boom*Math.cos(p)*si,y+boom*Math.sin(p),target[2]+boom*Math.cos(p)*co];
  const stop=Math.max(...visits.slice(0,3).map(v=>1-ease(0,14,Math.abs(far-v.x))));
  return {x,z,far,heading,roof,travel,sky,air,lift,fly,watch,thrill,flightYaw,wheel,target,pos,dist:boom,pitchDeg,yaw,open:ease(.5,5.8,t),stop,quad:ease(135,152,x)-ease(168,182,x),delta:waterMix(far)}
+}
+// What the camera does with it: see steady.js. Turning is held back most, coming closer and rising less, and the
+// middle of the picture may trail the train by a carriage length in a bend.
+const TICKS=20,frames=Array.from({length:Math.ceil(end*TICKS)+1},(_,i)=>follow(Math.min(end,i/TICKS))),calm=(()=>{
+ const still=[[0,2.6],...legs.slice(0,3).map(l=>[l.end-1.3,l.end+1.4]),[gaze.from-.6,gaze.to-1.4],[end-2.2,end]];
+ const firm=(k,soft)=>frames.map((_,i)=>{const t=i/TICKS;let w=soft;for(const [a,b] of still)w=Math.max(w,k*ease(a-.9,a,t)*(1-ease(b,b+.9,t)));return w});
+ const tight=firm(4000,1),free=firm(4000,.35),S=q=>stiffness(q,TICKS),pick=(f,w,q)=>ruler(frames.map(f),w,S(q));
+ return {yaw:pick(v=>v.yaw,free,19),pitch:pick(v=>Math.asin((v.pos[1]-v.target[1])/v.dist),free,11),dist:pick(v=>v.dist,tight,8),
+  x:pick(v=>v.target[0],tight,3.4),y:pick(v=>v.target[1],tight,4.6),z:pick(v=>v.target[2],tight,4.2)}
+})();
+export function view(t){
+ const v=follow(t),q=Math.max(0,Math.min(end,t))*TICKS,at=k=>between(calm[k],q),yaw=at('yaw'),p=at('pitch'),dist=at('dist'),target=[at('x'),at('y'),at('z')];
+ v.pos=[target[0]+dist*Math.cos(p)*Math.sin(yaw),target[1]+dist*Math.sin(p),target[2]+dist*Math.cos(p)*Math.cos(yaw)];
+ v.yaw=yaw;v.dist=dist;v.target=target;v.pitchDeg=p/rad;return v
 }

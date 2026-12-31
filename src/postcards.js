@@ -92,7 +92,7 @@ export function openZoom(){
  large.src=photo.src;large.alt=photo.alt;viewer.hidden=false;
  // Keep the lightweight print visible while its uncropped original is decoding.
  original.onload=()=>{if(id===selection&&!viewer.hidden)large.src=original.src};
- original.src=photo.src.replace('/prints/','/').replace('/wanted.jpg','/wanted.png');
+ original.src=photo.src.replace('/prints/','/view/').replace('.jpg','.webp');
  $('#exit').focus({preventScroll:true});reset();event('zoom-open')
 }
 

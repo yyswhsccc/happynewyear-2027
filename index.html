@@ -13,9 +13,75 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="On a navy ticket above a steam train, the words “A Magical Train to 2027” scatter into gold dust. A quill writes them again.">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" as="image" fetchpriority="high" href="./first.webp">
 <link rel="preload" as="font" type="font/ttf" crossorigin href="./fonts/BerkshireSwash-Regular.ttf">
 <link rel="license" href="./credits.html"><link rel="stylesheet" href="./card.css">
 <script type="importmap">{"imports":{"three":"./three/three.module.js","papercraft/":"./"}}</script>
+<!-- Everything the first picture needs is asked for at once, not one after the other. A new module belongs in this list. -->
+<link rel="modulepreload" href="./three/three.core.js">
+<link rel="modulepreload" href="./three/three.module.js">
+<link rel="modulepreload" href="./three/BufferGeometryUtils.js">
+<link rel="modulepreload" href="./lib/paperkit-3d.js">
+<link rel="modulepreload" href="./lib/harness.js">
+<link rel="modulepreload" href="./lib/paperkit-2d.js">
+<link rel="modulepreload" href="./lib/paper-sound.js">
+<link rel="modulepreload" href="./lib/paper-motion.js">
+<link rel="modulepreload" href="./lib/snow.mjs">
+<link rel="modulepreload" href="./lib/lights.js">
+<link rel="modulepreload" href="./src/landmarks/skins.js">
+<link rel="modulepreload" href="./src/blocks.js">
+<link rel="modulepreload" href="./src/landmarks/models.js">
+<link rel="modulepreload" href="./src/streets.js">
+<link rel="modulepreload" href="./src/gift.js">
+<link rel="modulepreload" href="./src/magic/terminal.js">
+<link rel="modulepreload" href="./src/paper.js">
+<link rel="modulepreload" href="./src/landmarks/build.js">
+<link rel="modulepreload" href="./src/architecture.js">
+<link rel="modulepreload" href="./src/magic/isles.js">
+<link rel="modulepreload" href="./src/express.js">
+<link rel="modulepreload" href="./src/sound.js">
+<link rel="modulepreload" href="./src/shapes.js">
+<link rel="modulepreload" href="./src/neighbourhood.js">
+<link rel="modulepreload" href="./src/magic/towers.js">
+<link rel="modulepreload" href="./src/magic/houses.js">
+<link rel="modulepreload" href="./src/arena.js">
+<link rel="modulepreload" href="./src/town.js">
+<link rel="modulepreload" href="./src/winter.js">
+<link rel="modulepreload" href="./src/newyear.js">
+<link rel="modulepreload" href="./src/magic/kit.js">
+<link rel="modulepreload" href="./src/main.js">
+<link rel="modulepreload" href="./src/river.js">
+<link rel="modulepreload" href="./src/route.js">
+<link rel="modulepreload" href="./src/pageturn.js">
+<link rel="modulepreload" href="./src/landmarks/fossils.js">
+<link rel="modulepreload" href="./src/magic/falls.js">
+<link rel="modulepreload" href="./src/crossing.js">
+<link rel="modulepreload" href="./src/lanterns.js">
+<link rel="modulepreload" href="./src/plush.js">
+<link rel="modulepreload" href="./src/firework.js">
+<link rel="modulepreload" href="./src/carrier.js">
+<link rel="modulepreload" href="./src/goldbar.js">
+<link rel="modulepreload" href="./src/magic/quarter.js">
+<link rel="modulepreload" href="./src/landmarks/figures.js">
+<link rel="modulepreload" href="./src/xmas.js">
+<link rel="modulepreload" href="./src/lamps.js">
+<link rel="modulepreload" href="./src/steady.js">
+<link rel="modulepreload" href="./src/hearth.js">
+<link rel="modulepreload" href="./src/city.js">
+<link rel="modulepreload" href="./src/ride.js">
+<link rel="modulepreload" href="./src/postcards.js">
+<link rel="modulepreload" href="./src/magic/plan.js">
+<link rel="modulepreload" href="./src/magic/clock.js">
+<link rel="modulepreload" href="./src/landmarks/lots.js">
+<link rel="modulepreload" href="./src/pen.js">
+<link rel="modulepreload" href="./src/roost.js">
+<link rel="modulepreload" href="./src/landmarks/landmarks.js">
+<link rel="modulepreload" href="./src/shows.js">
+<link rel="modulepreload" href="./src/finale.js">
+<link rel="modulepreload" href="./src/portraits.js">
+<link rel="preload" as="image" href="./src/love.webp">
+<link rel="preload" as="image" href="./src/nap.webp">
+<link rel="preload" as="image" href="./src/face.webp">
 </head><body><main id="stage">
 <canvas id="ink" role="img" aria-label="tap to begin the magical journey!"></canvas>
 <section id="mail" hidden><canvas id="parcel" aria-hidden="true" hidden></canvas><div id="stock" role="group" aria-label="Postcards"></div>
