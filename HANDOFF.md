@@ -98,6 +98,11 @@ This section overrides anything above it. The animated ticket for link previews 
 - Ending: "Welcome to 2027!" appears exactly once. The sparks of five shells become the letters (`newyear.js`).
 - `cottages.js`: low cottages and half-size lamps on the reader's side of Queen Mary Park in place of the long sheds; the nearer the rails, the lower. The brick of the North Campus sign carries the navy arms with the motto (`armsOnBrick`), the glass keeps its own shield; no lamp may stand before the sign.
 
+## The coyote (31 December)
+- `src/coyote.js`, after the owner's photograph; the most important figure of the card (it is how the two friends met). Keep it natural in size: sitting, about half as high as the carriage. Three scenes and nowhere in between: waits at the University, plays, dashes off; comes up behind the Garneau Theatre when the crowd starts and leads the letters over the bridge right behind the train; has caught up at the last station.
+- It calls twice (`howls`), with one phrase of the owner's recording (`sounds/howl.mp3`), the mouth following its loudness; everything else is turned down meanwhile. `regard()` brings the lens closer and back (`look` in `paper.js`). The second call comes after the words stand; the replay button waits for it.
+- At the end the control bar is gone for good. In the lower left corner: replay, and above it the credits as a round button (new tab, never by itself).
+
 ## The line over the islands (31 December, evening)
 This section overrides every "steel looping coaster" above. No loops, no rolls: a sightseeing line, and every bend, climb and dive is there for something to look at. What has nothing to show is not built.
 
@@ -120,4 +125,3 @@ This section overrides every "steel looping coaster" above. No loops, no rolls: 
 - `magic/plan.js`: `arches` are gates across the line ([mark, distance]). `settle()` and `island()` in `isles.js` keep a `lane` free: tall houses behind the train, one cottage at most before it. The garden and the meadow island went lower, so that the lens never looks through them.
 - Camera: `rideViews` in `route.js`. The horizon is level, it turns one way only from the first climb on, 42 degrees in all on this leg, under 2.5 a second. The dragon still flies along the street line (`fore` in `follow()`), so nothing before Gold Bar has changed.
 - Under the ride and round the gate nothing folds up: the town stands (`HIGH`, `open` in `pageturn.js`). The town is still laid out along the old street line (`street()`); if that is touched, every tree at Gold Bar moves. For the same reason `quarters()` has dice of its own and then moves the common ones on by `THROWS`.
-

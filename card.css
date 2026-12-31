@@ -31,7 +31,11 @@ input::-moz-range-thumb{background:#fff2bd;border:0}
 .stop:after{content:'';width:7px;height:7px;background:#132140;border:1px solid #ffd88a;transform:rotate(45deg)}
 .stop:disabled{pointer-events:none;opacity:.48}
 .stop:not(:disabled):after{background:#ffcb69;box-shadow:0 0 6px #ff9f34}
-#again{position:absolute;bottom:13%;left:9%;transform:translateX(-50%);width:clamp(44px,6cqw,64px)}
+/* In the snow at the lower left corner of the window, clear of the station: play again, and above it where the city comes from. */
+#corner{position:absolute;left:calc(50% - 50vw + max(18px,env(safe-area-inset-left)));bottom:calc(50% - 50vh + 18px);bottom:calc(50% - 50dvh + max(18px,env(safe-area-inset-bottom)));display:flex;flex-direction:column-reverse;align-items:center;gap:12px;z-index:5}
+#corner>*{width:clamp(46px,5.6cqw,58px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;color:#ffe3a1;background:rgba(10,21,46,.94);box-shadow:inset 0 0 0 1.5px #ffd98a,0 0 0 4px #ffffff3d,0 4px 18px #030d22b0}
+#corner>:hover,#corner>:focus-visible{color:#fff8db;background:#394769}
+#corner svg{width:54%;height:54%;pointer-events:none}
 #mail{display:grid;place-items:center;perspective:160cqw;z-index:3;background:#09143052;box-shadow:0 0 0 100vmax #09143052}
 #stage.reading #world{filter:blur(4px) brightness(.64)}
 #parcel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -62,7 +66,6 @@ input::-moz-range-thumb{background:#fff2bd;border:0}
 #banner strong{color:#fff0b9;font:normal 5.35cqw/1.18 Berkshire;text-align:center;display:block;white-space:nowrap;text-shadow:0 .18cqw .18cqw #420824,0 .07cqw #6c1220}
 #banner.long strong{font-size:3.76cqw}
 #banner:after{content:"";position:absolute;inset:12% 10% 35%;opacity:.09;pointer-events:none;background-image:repeating-linear-gradient(63deg,#fff9cd 0 .07cqw,transparent .07cqw .18cqw);clip-path:ellipse(50% 50%)}
-#credits{position:absolute;right:2.5%;bottom:3%;color:#fff4d7;font:12px/1.5 system-ui;text-shadow:0 1px 3px #101e3f;background:#102544ab;padding:2px 8px;border-radius:12px}
-#again[hidden]+#credits,nav:not(.sleep)~#credits{display:none}
+#corner>[hidden],#again[hidden]+#credits{display:none}
 /* An upright phone: the gift must not end in a straight line where the 4:3 middle ends. */
 @media(max-aspect-ratio:4/3){#parcel{-webkit-mask-image:linear-gradient(#000 91%,transparent);mask-image:linear-gradient(#000 91%,transparent)}}

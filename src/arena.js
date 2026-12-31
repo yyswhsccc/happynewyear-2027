@@ -93,12 +93,12 @@ export function arena(found){
  // Where each runner waits, his place behind the train and his way there: over the snow to the bridgehead,
  // then along the deck. All of it follows from where the train is, so the slider finds the same picture.
  const path=(x,z,lane,gap)=>({x,z,lane,gap,d:Math.hypot(HEAD-x,DECK+lane-z)}),runners=kinds.flatMap(([a,b,c])=>[fan(a,b,c,true),fan(a,b,c,true),fan(a,b,c,false)]).map(m=>({m,list:[]}));
- for(let i=0;i<RUN;i++){const u=i/RUN,x=HEAD-.6-15*Math.pow(R(),.8)*(.35+.65*u),z=-12.4-8.6*R();runners[Math.floor(R()*runners.length)].list.push({...path(x,z,-1.28+2.3*R(),7.4+37*Math.pow(u,.92)+R()*.5),k:1.08+R()*.36,o:R()*6.3,late:R(),turn:(R()-.5)*1.1,face:(R()-.5)*1.2})}
+ for(let i=0;i<RUN;i++){const u=i/RUN,x=HEAD-.6-15*Math.pow(R(),.8)*(.35+.65*u),z=-12.4-8.6*R();runners[Math.floor(R()*runners.length)].list.push({...path(x,z,-1.28+2.3*R(),11.9+35*Math.pow(u,.92)+R()*.5),k:1.08+R()*.36,o:R()*6.3,late:R(),turn:(R()-.5)*1.1,face:(R()-.5)*1.2})}
  for(const c of runners){const m=new T.InstancedMesh(c.m.geometry,c.m.material,Math.max(1,c.list.length));m.count=c.list.length;m.castShadow=false;m.receiveShadow=true;m.frustumCulled=false;c.mesh=m;scene.add(m)}
  // Seven of them carry the chant, one letter each, wherever the crowd goes.
  const cards=[...'OILERS!'].map((l,i)=>{const g=group(scene),c=new Cut(g),w=17*s,h=w*1.24;c.block('#c98f52',0,h*.62,0,.09,h*1.1,.07);c.block(i%2?ORANGE:'#17399a',0,h*1.32,0,w*1.06,h*1.05,.1);lift(c.seal(),1.25);
   const map=tex(220,272,(q,a,b)=>{q.fillStyle=i%2?'#ff5a14':'#17399a';q.fillRect(0,0,a,b);q.strokeStyle='#ffffff';q.lineWidth=12;q.strokeRect(10,10,a-20,b-20);q.fillStyle='#ffffff';q.textAlign='center';q.textBaseline='middle';q.font='900 226px "Arial Narrow",Impact,Arial,sans-serif';q.fillText(l,a/2,b*.54)});put(g,new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,color:new T.Color(1.12,1.12,1.12)})),0,h*1.32,.07);
-  const f=fan(...kinds[i%3],true);f.scale.setScalar(1.5);f.position.set(0,0,-.16);g.add(f);g.scale.setScalar(1.15);const [x,z]=world((24+i*20.5)*s,112*s);return Object.assign({g},path(x,z,1.12,8.9+(6-i)*2.2))});
+  const f=fan(...kinds[i%3],true);f.scale.setScalar(1.5);f.position.set(0,0,-.16);g.add(f);g.scale.setScalar(1.15);const [x,z]=world((24+i*20.5)*s,112*s);return Object.assign({g},path(x,z,1.12,12.9+(6-i)*2.2))});
  const M=new T.Object3D(),front=u=>(-104+u*268)*s;
  const at={x:0,z:0,dir:0,go:0,deck:false};
  function place(o,q){const a=q-o.gap,u=(a-HEAD)/o.d+1;at.deck=a>=HEAD;if(at.deck){at.x=a;at.z=DECK+o.lane;at.dir=PI/2;at.go=1}else if(u<=0){at.x=o.x;at.z=o.z;at.dir=o.face||0;at.go=0}else{at.x=o.x+(HEAD-o.x)*u;at.z=o.z+(DECK+o.lane-o.z)*u;at.dir=Math.atan2(HEAD-o.x,DECK+o.lane-o.z);at.go=min(1,u*o.d/1.2)}return a}

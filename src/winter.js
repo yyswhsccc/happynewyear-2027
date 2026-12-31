@@ -3,6 +3,7 @@ import {inGarden,shores} from './neighbourhood.js';
 import {T,PI,pieces,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,P2,fold,zone,createPrng,dice} from './paper.js';
 import {crossCard} from '../lib/paperkit-3d.js';
 import {standard} from './lamps.js';
+import {den,course} from './coyote.js';
 import {bank,wreath,plume} from './express.js';
 import {taken} from './landmarks/landmarks.js';
 import {clearOf,poseAt} from './ride.js';
@@ -90,7 +91,7 @@ export function pine(x,z,h,lit=false,base=-.19){
  const k=rand.int(0,4);const {pts,materials}=samples[k]??=pineVariant(k);
  const node=crossCard(pts,{paper,materials,thickness:.048,edgeWidth:.03}),trunk=group(),yaw=rand.range(-.55,-.15);
  trunk.add(node);node.scale.setScalar(h/4.54);trunk.userData.follow=node.userData.follow;
- if(inGarden(x,z)||!clearOf(ride,x,z,h*.25,h)||atGate(x,z))trunk.visible=false;
+ if(inGarden(x,z)||!clearOf(ride,x,z,h*.25,h)||atGate(x,z)||course(x,z))trunk.visible=false;
  const start=fold(trunk,x,z,h,{y:base,yaw,kind:'fir',pace:1.34});
  if(lit){
   const l=new Garland(node),len=lit===2?104:55;
@@ -216,7 +217,7 @@ export function field(from,to){
   // A folded house or hall: its own walls, as it stands.
   room.setFromObject(o.node);return room.isEmpty()?[o.x,o.z,o.e+.4,.9]:[(room.min.x+room.max.x)/2,(room.min.z+room.max.z)/2,(room.max.x-room.min.x)/2+.3,(room.max.z-room.min.z)/2+.3]});
  const off=(x,z)=>{let d=1e18;for(let k=-26;k<=26;k+=1.5){const q=railZ(x+k)-z;d=min(d,k*k+q*q)}return Math.sqrt(d)};
- const wet=(x,z)=>x>400&&x<479&&z>-9||x>331&&x<371&&z<-24&&z>-62||x>190&&x<217&&z<-9&&z>-34; // the water at Gold Bar, the ground round the skeleton, the crowd before the arena
+ const wet=(x,z)=>x>400&&x<479&&z>-9||x>331&&x<371&&z<-24&&z>-62||x>190&&x<217&&z<-9&&z>-34||den(x,z)||course(x,z); // the water at Gold Bar, the ground round the skeleton, the crowd before the arena, the coyote's snow
  const wide=(x,z,w,gap)=>{const n=ceil(w/1.5);for(let i=0;i<=n;i++){const X=x+(i/n-.5)*w*.9;if(X>to||X<from-8)return false;for(const [a,b,e,d] of busy)if(abs(X-a)<e&&abs(z-b)<d)return false;if(taken(X,z,.6)||inGarden(X,z)||off(X,z)<gap)return false}return true};
  const round=(x,z,r)=>!wet(x,z-r)&&!wet(x,z+r)&&!taken(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>!inGarden(x+a,z+b))&&!busy.some(([a,b,e,d])=>abs(x-a)<e+r&&abs(z-b)<d+r);
  return {off,wide,round,rail}
