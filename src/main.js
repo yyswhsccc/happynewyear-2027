@@ -11,6 +11,7 @@ import {lettering} from './pen.js';
 import {train} from './express.js';
 import {landscape,meadows,field} from './winter.js';
 import {parade,lampLife} from './lamps.js';
+import {hamlet} from './cottages.js';
 import {landmarks as stations,works} from './town.js';
 import {landmarks} from './landmarks/landmarks.js';
 import {crossing} from './crossing.js';
@@ -227,7 +228,7 @@ const rest=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()
 async function init(){
  await Promise.all([document.fonts.load('126px Berkshire'),load(['./love.webp','./face.webp','./nap.webp'])]);
  pen=lettering(ink);engine=train();city();await rest();landscape();await rest();stations();works();await rest();{const found=landmarks(),game=arena(found.rogers);// The crowd is loudest beside the arena, sinks to a murmur before the bridge, runs along with the train and stays till the dragon comes.
-match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;if(!unseen)audio.crowd(state==='running'?ease(-25,-6,d)*(1-.62*ease(1,13,d))*(1-ease(gaze.to-1.6,gaze.to+1.4,t)):0);for(const f of found.live||[])f(clock,v)}}await rest();span=crossing();cross=river();await rest();magic=quarters();finale();await rest();sky=overRiver();fire=newYear();neighbourhood();await rest();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();await rest();parade(field);await rest();meadows(-46,30,52);grove(36,203,lots);await rest();
+match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;if(!unseen)audio.crowd(state==='running'?ease(-25,-6,d)*(1-.62*ease(1,13,d))*(1-ease(gaze.to-1.6,gaze.to+1.4,t)):0);for(const f of found.live||[])f(clock,v)}}await rest();span=crossing();cross=river();await rest();magic=quarters();finale();await rest();sky=overRiver();fire=newYear();neighbourhood();await rest();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();await rest();parade(field);hamlet(field);await rest();meadows(-46,30,52);grove(36,203,lots);await rest();
  for(const [a,b,sets,seed] of [
   [318,404,[[3,8,11,34,50],[8,4.6,7,9,34],[10,3,4.4,7,24],[8,2.6,3.6,-9,-20]],91],
   [446,503,[[3,9,13,16,40],[8,5,8,9,32],[12,3.2,4.8,7,26],[8,2.6,3.6,-9,-19]],92],

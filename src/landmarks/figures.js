@@ -2,7 +2,7 @@
 // a panda in green and gold, the Sweetgrass Bear.
 import {T,PI,group,Cut,Garland,spill,lampLit} from '../paper.js';
 import {ease} from '../route.js';
-const {sin,cos,abs,max}=Math;
+const {sin,cos,abs,max,min}=Math;
 const ball=(r,a=1,b=1,c=1)=>new T.SphereGeometry(r,18,13).scale(a,b,c),pill=(r,l)=>new T.CapsuleGeometry(r,l,5,12);
 const lift=(m,k)=>{const a=m.geometry.attributes.color;for(let i=0;i<a.array.length;i++)a.array[i]*=k;m.material=lampLit(.16);return m};
 export const maple=q=>[[0,-1.5],[.12,-.35],[1.05,-.5],[.85,-.1],[1.75,.65],[1.35,.8],[1.5,1.4],[.95,1.25],[.8,1.55],[.35,1.05],[.55,2.1],[.25,1.95],[0,2.5]].map(([x,y])=>[x*q,(y+.5)*q]).concat([[0,2.5],[.25,1.95],[.55,2.1],[.35,1.05],[.8,1.55],[.95,1.25],[1.5,1.4],[1.35,.8],[1.75,.65],[.85,-.1],[1.05,-.5],[.12,-.35]].slice(1).map(([x,y])=>[-x*q,(y+.5)*q]));
@@ -12,6 +12,24 @@ export function crest(c,a,b){
  p();c.fillStyle='#0f4a33';c.fill();c.save();p();c.clip();c.fillStyle='#ffffff';c.beginPath();c.moveTo(a*.5,b*.14);c.quadraticCurveTo(a*.38,b*.08,a*.26,b*.13);c.lineTo(a*.26,b*.27);c.quadraticCurveTo(a*.38,b*.22,a*.5,b*.28);c.quadraticCurveTo(a*.62,b*.22,a*.74,b*.27);c.lineTo(a*.74,b*.13);c.quadraticCurveTo(a*.62,b*.08,a*.5,b*.14);c.fill();
  c.beginPath();c.moveTo(0,b*.52);for(const [x,y] of [[.16,.38],[.27,.45],[.42,.32],[.56,.45],[.7,.34],[.86,.46],[1,.4],[1,.54],[0,.54]])c.lineTo(a*x,b*y);c.fill();c.strokeStyle='#ffd326';c.lineWidth=b*.035;for(const y of [.6,.67]){c.beginPath();for(let x=0;x<=20;x++)c.lineTo(a*x/20,b*(y+.014*sin(x*1.3)));c.stroke()}
  c.fillStyle='#ffd326';for(const x of [.32,.5,.68])for(let j=0;j<4;j++)for(const e of [-1,1]){c.beginPath();c.ellipse(a*(x+e*.03),b*(.74+j*.045),a*.03,b*.026,e*.6,0,7);c.fill()}c.restore();p();c.strokeStyle='#ffd326';c.lineWidth=b*.035;c.stroke()
+}
+const NAVY='#141b3c',SILVER='#dfe5f5';
+/** On the brick of the North Campus sign, after the owner's photograph, unlike the shield on the glass: the older arms in navy and silver, book, four peaks, the river, seven rows of wheat, and the motto on a ribbon. */
+export function armsOnBrick(c,a,b){
+ const S=a/660,X=x=>(x-120)*S,Y=y=>(y-100)*S,to=(...q)=>q.forEach(([x,y],i)=>i?c.lineTo(X(x),Y(y)):c.moveTo(X(x),Y(y))),shield=()=>{c.beginPath();c.moveTo(X(250),Y(142));c.quadraticCurveTo(X(450),Y(66),X(648),Y(142));c.lineTo(X(648),Y(330));c.bezierCurveTo(X(642),Y(480),X(560),Y(585),X(456),Y(622));c.bezierCurveTo(X(345),Y(585),X(256),Y(480),X(250),Y(330));c.closePath()};
+ c.lineJoin='round';shield();c.strokeStyle=NAVY;c.lineWidth=34*S;c.stroke();c.fillStyle=NAVY;c.fill();c.save();shield();c.clip();
+ // The book lies open, its cover showing on both sides.
+ c.strokeStyle=SILVER;c.lineWidth=11*S;c.beginPath();to([386,150],[364,150],[364,238],[430,232],[450,244],[470,232],[540,238],[540,150],[518,150]);c.stroke();for(const e of [-1,1]){c.beginPath();c.moveTo(X(451),Y(150));c.quadraticCurveTo(X(451+e*30),Y(134),X(451+e*64),Y(142));c.lineTo(X(451+e*64),Y(212));c.quadraticCurveTo(X(451+e*30),Y(204),X(451),Y(220));c.closePath();c.stroke()}
+ c.fillStyle=SILVER;c.beginPath();to([240,322],[262,300],[304,258],[354,314],[405,258],[453,314],[502,258],[549,314],[596,262],[640,308],[660,322],[660,640],[240,640]);c.fill();
+ c.strokeStyle=NAVY;c.lineWidth=25*S;c.beginPath();for(let x=240;x<=660;x+=6)c.lineTo(X(x),Y(371-11*cos((x-306)/96*2*PI)));c.stroke();
+ c.fillStyle=NAVY;for(let k=0;k<7;k++){const x=304+k*49.5;for(let j=0;j<5;j++){const y=446+j*37;c.beginPath();to(...(j?[[x,y+4],[x+21,y-15],[x+21,y+12],[x,y+32],[x-21,y+12],[x-21,y-15]]:[[x,y-16],[x+21,y+2],[x,y+22],[x-21,y+2]]));c.fill()}}
+ c.restore();shield();c.strokeStyle=SILVER;c.lineWidth=15*S;c.stroke();
+ // Ribbon: two folded ends, then the band with the motto along its curve.
+ const O=[447,215],R=520,at=(r,u)=>[O[0]+r*sin(u),O[1]+r*cos(u)],U=.655,paint=(q,w=12)=>{c.beginPath();to(...q);c.closePath();c.fillStyle=NAVY;c.strokeStyle=NAVY;c.lineWidth=(w+20)*S;c.stroke();c.fill();c.strokeStyle=SILVER;c.lineWidth=w*S;c.stroke()};
+ for(const e of [-1,1]){const m=([x,y])=>[447+e*(x-447),y];paint([[708,506],[778,562],[744,610],[640,604],[626,566]].map(m))}
+ const arc=(r,p,q)=>Array.from({length:25},(_,i)=>at(r,p+(q-p)*i/24));paint([...arc(R+50,-U,U),...arc(R-42,U*1.02,-U*1.02)]);
+ c.fillStyle=SILVER;c.font='700 '+58*S+'px "Gill Sans","Trebuchet MS",Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';const text='QUAECUMQUE VERA',wide=[...text].map(l=>c.measureText(l).width/S+5),all=wide.reduce((p,q)=>p+q),k=min(1,2*U*R*.93/all);let run=-all/2;
+ [...text].forEach((l,i)=>{const u=(run+wide[i]/2)*k/R;run+=wide[i];const [x,y]=at(R+3,u);c.save();c.translate(X(x),Y(y));c.rotate(-u);c.scale(k,1);c.fillText(l,0,0);c.restore()})
 }
 const GREEN='#0f8a4c',GOLD='#ffc91f',CREAM='#fff3d8';
 /** A plump bear on two legs. Arms hang from the shoulder and are posed every frame. */

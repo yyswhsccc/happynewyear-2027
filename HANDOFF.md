@@ -96,3 +96,4 @@ This section overrides anything above it. The animated ticket for link previews 
 - Rogers Place, crowd and lynx stand before the bridge, the Muttart pyramids in their old place. About 300 fans and the seven letters run after the train onto the bridge and stay until the dragon comes (`chase` in `arena.js`, all from the train's position). Crowd sound: loud at the arena, a murmur from before the bridge.
 - `lamps.js`: eight small street lamps, six big ones (snowmen, presents, snow globe, candle, bells, ornament), twelve poses a second.
 - Ending: "Welcome to 2027!" appears exactly once. The sparks of five shells become the letters (`newyear.js`).
+- `cottages.js`: low cottages and half-size lamps on the reader's side of Queen Mary Park in place of the long sheds; the nearer the rails, the lower. The brick of the North Campus sign carries the navy arms with the motto (`armsOnBrick`), the glass keeps its own shield; no lamp may stand before the sign.

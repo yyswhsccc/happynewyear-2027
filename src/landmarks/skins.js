@@ -1,7 +1,7 @@
 // What each building is clad in, and the parts that make it recognisable.
 // face: which way its front looks (0 north, 90 east, 180 south, 270 west).
 // wall: c card, t trim, g glass, st how the windows run, f storey, b bay, in metres.
-import {bears,stoneBear,crest,maple} from './figures.js';
+import {bears,stoneBear,crest,armsOnBrick,maple} from './figures.js';
 const {sin,cos,abs,PI}=Math;
 const cream='#ead3a8',lime='#dfcfae',copper='#4f9a86',slate='#4a5470',zinc='#8d98a8',steel='#c4ced8',teal='#1d5f78';
 const brick={c:'#9a3c2f',t:cream,st:'punch',f:4,b:3.5,w:.46,h:.6,lit:.62},tan={c:'#c1905f',t:cream,st:'punch',f:4,b:3.6,w:.52,h:.55,lit:.55},brown={c:'#6f4034',t:'#c9a27c',st:'punch',f:4,b:3.6,w:.5,h:.55,lit:.55};
@@ -98,7 +98,7 @@ const skins={
   for(const [x,z,h] of [[-21.6,13.6,17],[22.6,12.6,15.4]]){k.drum('#5b3f33',x,0,z,.7,2.4,.6,8);for(let i=0;i<6;i++){const y=1.6+i*(h-3)/6,r=4.6*(1-i/6.6),H=h*.27;k.drum(i%2?'#23584a':'#2b6a56',x,y,z,r,H,.12,11,false);k.drum('#e6efff',x,y+H*.3,z,r*.74,H*.72,.1,11,false);for(let j=0;j<7;j++)k.dot(x+r*.97*sin(j*.9+i),y+.35,z+r*.97*cos(j*.9+i),.075,k.pal[(i+j)%k.pal.length])}k.dot(x,h+.6,z,.2,'#fff0b0')}}},
  /** Brick pillar, stone base, a lit pane of green glass: the way in to North Campus. */
  northsign:{face:180,z:1.2,lights:'green',keep:none,dims:[13,6,7],extra:k=>{
-  k.mark(-6.4,-2.2,6.6,3);const s='#d8c9a8';k.box(s,.2,0,0,12.4,2.1,1.7);for(let i=0;i<5;i++)k.box('#c3b491',-4+i*2.4,0,.88,.08,2.1,.06);k.box(k.snow,2,2.1,0,8.6,.16,1.7);k.box(s,-5.6,2.1,0,.7,4.7,1.8);k.box('#b8462d',-3.95,2.1,.02,2.8,4.7,1.8);for(let j=0;j<11;j++)k.box('#9c3823',-3.95,2.4+j*.42,.95,2.8,.05,.05);k.box('#2a2f42',-4.4,6.8,0,4,.22,2.1);k.box(k.snow,-4.4,7.02,0,3.8,.24,2);k.art(crest,-3.95,4.9,1.02,1.75,2.2,{glow:1.2});
+  k.mark(-6.4,-2.2,6.6,3);const s='#d8c9a8';k.box(s,.2,0,0,12.4,2.1,1.7);for(let i=0;i<5;i++)k.box('#c3b491',-4+i*2.4,0,.88,.08,2.1,.06);k.box(k.snow,2,2.1,0,8.6,.16,1.7);k.box(s,-5.6,2.1,0,.7,4.7,1.8);k.box('#b8462d',-3.95,2.1,.02,2.8,4.7,1.8);for(let j=0;j<11;j++)k.box('#9c3823',-3.95,2.4+j*.42,.95,2.8,.05,.05);k.box('#2a2f42',-4.4,6.8,0,4,.22,2.1);k.box(k.snow,-4.4,7.02,0,3.8,.24,2);k.art(armsOnBrick,-3.95,4.55,1.02,2.5,2.62,{glow:1.15});
   k.box('#e9fff2',2.1,2.5,.1,7.4,4,.5);k.sign(' ',2.1,4.5,.42,7.4,4,{bg:'#c9f2da',glow:1});k.art(crest,-.35,4.5,.5,1.7,2.2,{glow:1});k.sign('UNIVERSITY\nOF ALBERTA',3.15,4.5,.52,4.7,1.9,{c:'#0f3d2a',glow:.8});for(const x of [-1.4,2.1,5.6])for(const y of [2.8,6.2])k.dot(x,y,.6,.05,'#d6ffe6');k.box('#23232f',2.6,.75,.92,6.2,.85,.14);k.sign('North Campus',2.6,1.18,1.05,5.6,.62,{c:'#ffffff',font:'700 100px Arial,sans-serif',glow:1.4});k.string(-1.6,6.7,.4,5.8,6.7,.4,12,.05);
   for(const [x,h] of [[-6,1.1],[5.9,1.7],[6.2,1.2]])for(let i=0;i<7;i++)k.box('#d9a95c',x+i*.13-.4,0,1.5+(i%3)*.2,.05,h*(.8+.05*i),.05)}},
  bears:{face:180,z:1.3,lights:'gold',keep:none,dims:[9,6,6.4],figures:bears,extra:k=>{k.mark(-4.6,-2.6,4.6,3);k.box('#aab4c8',0,0,-.1,8.4,.55,4.6);k.box('#c6cfdf',0,.55,-.1,8,.12,4.2);k.box('#97a2b8',0,0,-2.4,9,2.4,.4);k.box(k.snow,0,2.4,-2.4,9,.18,.5);k.string(-4.4,2.75,-2.3,4.4,2.75,-2.3,14,.055)}},
