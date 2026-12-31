@@ -49,11 +49,15 @@ function plant(x,z,h,v){
  const l=new Garland(node),step=h<6?2:1,q=k*.066+.014;bulbs.forEach(([a,b,c,colour,late],i)=>{if(i%step===0)l.dot(a,b,c,q,colour,late*.9)});l.dot(0,top,.2,q*2.4,'#ffcf5a',.95);
  l.seal(fold(out,x,z,h,{y:-.19,yaw:-.3+.5*sin(x),kind:'fir',pace:1.55,delay:.08*(abs(round(x))%4)})+.55)
 }
-/** Plants the campus: the tallest first and at the back, never in front of a landmark or on the line. */
-export function grove(from,to,landmarks){
- const r=createPrng(2412),{round:room,off,rail}=field(from,to),done=[];let n=0;
+const CAMPUS=[[3,18,21,14,44],[7,13,16.5,12,46],[13,8.5,12,10.5,42],[26,5.4,8,8,36],[24,3.2,4.8,6.8,28],[18,2.6,3.6,-9,-18]];
+/**
+ * Plants the open ground: the tallest first and at the back, never in front of a landmark or on the
+ * line. sets: [how many, shortest, tallest, nearest, furthest from the rails]; minus is this side of them.
+ */
+export function grove(from,to,landmarks,sets=CAMPUS,seed=2412){
+ const r=createPrng(seed),{round:room,off,rail}=field(from,to),done=[];let n=0;
  const hides=(x,z,h,w)=>landmarks.some(([,X,Z,,,a,b])=>Z<z&&z-Z<b+h*1.15+3&&abs(X-x)<a*.8+w);
- for(const [count,lo,hi,near,far] of [[3,18,21,14,44],[7,13,16.5,12,46],[13,8.5,12,10.5,42],[26,5.4,8,8,36],[24,3.2,4.8,6.8,28],[18,2.6,3.6,-9,-18]]){
+ for(const [count,lo,hi,near,far] of sets){
   for(let i=0,c=0;i<3600&&c<count;i++){const x=from+(to-from)*r(),h=lo+(hi-lo)*r(),w=h*.36,z=rail(x).z-(near+(far-near)*r());
    if(off(x,z)<w+(near<0?6.2:4.4)||!room(x,z,w*.82)||h>5&&hides(x,z,h,w)||done.some(o=>Math.hypot(o.x-x,o.z-z)<(o.w+w)*.86))continue;
    plant(x,z,h,[0,2,1,3,0,2,3,1,0,2,4][n%11]);done.push({x,z,w});n++;c++}

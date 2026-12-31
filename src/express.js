@@ -322,10 +322,8 @@ export function train(){
   }
   const a=-v.wheel/.62,dx=.315*cos(a),dy=.315*sin(a);rod.position.set(dx,dy,0);
   shaft.position.set(3.13+dx,.62+dy,1.113);shaft.rotation.z=Math.asin((.142-dy)/1.532);
-  const leg=legs.find(k=>k.end>t);
-  const phase=t>0&&!leg?0:t>0&&leg?((t-leg.start)/(leg.end-leg.start)*Math.round((leg.end-leg.start)/10))%1:(clock%9.5)/9.5;
-  const f=Math.min(1,Math.max(0,(phase-.46)/.46));
-  scroll.offset.x=f-Math.sin(f*2*PI)*.08;
+  // The greeting glides past slowly and never stops.
+  scroll.offset.x=(clock/17)%1;
 
   const burst=t>=0&&running?Math.max(...legs.map(o=>Math.exp(-(((t-o.start-.56)/.48)**2)))):0;
   shine.material.opacity=.69+.055*sin(clock*3);smoke(clock,speed(t)*(1-v.air),burst+1.6*Math.exp(-(((t-78.57)/.29)**2)),4.811*v.quad)

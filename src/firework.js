@@ -3,10 +3,10 @@
 // the sparks fly out, lose two hundredths of their speed every frame and sink. Worked out
 // here in closed form on the graphics card, so a shell looks the same however one gets to
 // its moment, and given depth, shapes and trails.
-import {T,PI,put,scene,createPrng,small} from './paper.js';
+import {T,PI,put,overlay,veilUniforms,BEHIND,createPrng,small} from './paper.js';
 const {sin,cos,sqrt,abs,floor,max,min,pow,exp}=Math;
 const DRAG=1.212,FALL=.375;                          // .98 a frame at 60 fps; 90 to a top speed of 240
-const hues={red:'#ff3b3b',rose:'#ff5fa2',gold:'#ffc044',amber:'#ff8a2a',green:'#3cf08a',mint:'#7dffd6',blue:'#4aa8ff',violet:'#a86bff',white:'#fff4dc',silver:'#d6e8ff'};
+const hues={red:'#ff3b3b',rose:'#ff5fa2',gold:'#ffb020',amber:'#ff8a2a',green:'#3cf08a',mint:'#7dffd6',blue:'#4aa8ff',violet:'#a86bff',white:'#fff4dc',silver:'#d6e8ff'};
 export const glare={spots:{value:Array.from({length:10},()=>new T.Vector4(0,0,0,0))},tint:{value:Array.from({length:10},()=>new T.Vector3())}};
 // Every shape is a set of directions of unit size; the sparks keep the figure as they slow down.
 const ball=(r,n)=>Array.from({length:n},(_,i)=>{const z=1-2*(i+.5)/n,a=i*2.39996,s=sqrt(1-z*z);return [s*cos(a),z,s*sin(a)]});
@@ -50,25 +50,25 @@ export function fireworks(shells,seed=2027,dot=1){
    const late=kind==='waterfall'?r()*3.4:r()*.05,L=life*(.78+r()*.3);col.copy(i%3===0?b:a);
    // Glitter runs down from the written year.
    if(kind==='text')for(let j=0;j<3;j++){const w=.7+r()*4.4;spark([s.x+d[0]*R,s.y+d[1]*R-.012*R*w,s.z],[(r()-.5)*.8,-.4-r()*.8,(r()-.5)*.5],s.at+w,.7+r()*.9,.3,0,1.5,1.3,r()<.5?a:b,1)}
-   for(let j=0;j<tail;j++){const f=pow(1-j/tail,1.55);spark(o,v,s.at+late+j*gap,L,(s.bright||1)*f*(j?.86:1.25),j,fall*R,drag,col,kind==='waterfall'||i%5===0?1:.25)}
+   for(let j=0;j<tail;j++){const f=pow(1-j/tail,1.55);spark(o,v,s.at+late+j*gap,L,(s.bright||1)*f*(j?.86:1.25),j,fall*R,drag,col,kind==='text'?2:kind==='waterfall'||i%5===0?1:.25)}
   });
   if(kind!=='waterfall'){ // the climb: a rocket and its sparks
    const h=s.climb||s.y+5,T0=s.giant?1.3:1.05,m=s.giant?96:24,dx=(r()-.5)*3;for(let j=0;j<m;j++){const u=j/(m-1),q=1-pow(1-u,1.8);spark([s.x-dx*(1-u),s.y-h*(1-q),s.z],[(r()-.5)*.5,-.6-r()*.7,(r()-.5)*.5],s.at-T0+T0*u,(s.giant?.5:.32)+r()*.25,(s.giant?1.1:.5)+.4*u,0,.8,1.2,j>m*.8?a:new T.Color('#ffca7a'),1)}
   }
  }
  const g=new T.BufferGeometry();for(const [k,v,n] of [['position',P,3],['speed',V,3],['when',M,4],['how',K,4],['tint',C,3]])g.setAttribute(k,new T.Float32BufferAttribute(v,n));
- const mat=new T.ShaderMaterial({uniforms:{t:{value:-9},px:{value:1},gain:{value:1.4},dot:{value:dot}},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ const mat=new T.ShaderMaterial({uniforms:{t:{value:-9},px:{value:1},gain:{value:1.5},dot:{value:dot},...veilUniforms},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
   vertexShader:`attribute vec3 speed,tint;attribute vec4 when,how;uniform float t,px,dot;varying vec3 hue;varying float power;
   void main(){float a=t-when.x,k=how.y,e=(1.-exp(-k*max(a,0.)))/k;vec3 p=position+speed*e;p.y-=how.x/k*(max(a,0.)-e);
-   float u=a/when.y;power=a<0.||u>1.?0.:when.z*pow(1.-u,1.1)*mix(.3,1.,smoothstep(0.,.3,a));
-   power*=mix(1.,.45+.55*step(.35,fract(sin(how.z*91.7+floor(t*17.))*437.5)),how.w*smoothstep(.35,.8,u));
+   float u=a/when.y,hold=step(1.5,how.w);power=a<0.||u>1.?0.:when.z*mix(pow(1.-u,1.1)*mix(.3,1.,smoothstep(0.,.3,a)),(1.-smoothstep(.8,1.,u))*smoothstep(0.,.35,a)*(.72+.5*pow(.5+.5*sin(t*(5.+4.*fract(how.z*3.7))+how.z*9.),4.)),hold);
+   power*=mix(1.,.45+.55*step(.35,fract(sin(how.z*91.7+floor(t*17.))*437.5)),min(1.,how.w)*(1.-hold)*smoothstep(.35,.8,u));
    hue=mix(vec3(1.,.96,.88),tint*tint*1.15+tint*.12,smoothstep(0.,.07,u));vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=power>0.?projectionMatrix*v:vec4(2.,2.,2.,1.);
    gl_PointSize=clamp(dot*px*(.3+.26*when.z)*projectionMatrix[1][1]/(-v.z)*(.7+.6*power),2.4,px*.03);}`,
-  fragmentShader:`varying vec3 hue;varying float power;uniform float gain;void main(){float d=length(gl_PointCoord-.5)*2.;float core=1.-smoothstep(.1,.42,d),halo=exp(-d*3.4)*(1.-smoothstep(.75,1.,d));
-   gl_FragColor=vec4((hue*(halo*2.3+core*6.4)+vec3(core*.55))*power*gain,1.);}`});
- const m=put(scene,new T.Points(g,mat));m.frustumCulled=false;m.renderOrder=7;m.visible=false;
+  fragmentShader:BEHIND+`varying vec3 hue;varying float power;uniform float gain;void main(){float d=length(gl_PointCoord-.5)*2.;float core=1.-smoothstep(.1,.42,d),halo=exp(-d*3.4)*(1.-smoothstep(.75,1.,d));
+   vec3 c=(hue*(halo*1.5+core*4.2)+hue*hue*core)*power*gain;gl_FragColor=vec4(pow(1.-exp(-c),vec3(.62))*behind(),1.);}`});
+ const m=put(overlay,new T.Points(g,mat));m.frustumCulled=false;m.renderOrder=7;m.visible=false;
  // One soft bloom of light in the air for each burst.
- const flash=shells.map(s=>{const f=put(scene,new T.Sprite(new T.SpriteMaterial({map:halo(),color:hues[s.hue]||s.hue||'#ffd98a',transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})),s.x,s.y,s.z-.5);f.renderOrder=6;f.visible=false;return f});
+ const flash=shells.map(s=>{const f=put(overlay,new T.Sprite(new T.SpriteMaterial({map:halo(),color:hues[s.hue]||s.hue||'#ffd98a',transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})),s.x,s.y,s.z-.5);f.renderOrder=6;f.visible=false;return f});
  const first=min(...shells.map(s=>s.at))-1.6,last=max(...shells.map(s=>s.at+(s.life||3.6)))+1;
  return Object.assign((t,height=1000)=>{
   m.visible=t>first&&t<last;if(!m.visible){if(flash.some(f=>f.visible))flash.forEach(f=>f.visible=false);return 0}

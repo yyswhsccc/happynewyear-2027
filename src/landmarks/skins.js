@@ -1,7 +1,7 @@
 // What each building is clad in, and the parts that make it recognisable.
 // face: which way its front looks (0 north, 90 east, 180 south, 270 west).
 // wall: c card, t trim, g glass, st how the windows run, f storey, b bay, in metres.
-import {bears,founders,stoneBear,crest,maple} from './figures.js';
+import {bears,stoneBear,crest,maple} from './figures.js';
 const {sin,cos,abs,PI}=Math;
 const cream='#ead3a8',lime='#dfcfae',copper='#4f9a86',slate='#4a5470',zinc='#8d98a8',steel='#c4ced8',teal='#1d5f78';
 const brick={c:'#9a3c2f',t:cream,st:'punch',f:4,b:3.5,w:.46,h:.6,lit:.62},tan={c:'#c1905f',t:cream,st:'punch',f:4,b:3.6,w:.52,h:.55,lit:.55},brown={c:'#6f4034',t:'#c9a27c',st:'punch',f:4,b:3.6,w:.5,h:.55,lit:.55};
@@ -102,7 +102,6 @@ const skins={
   k.box('#e9fff2',2.1,2.5,.1,7.4,4,.5);k.sign(' ',2.1,4.5,.42,7.4,4,{bg:'#c9f2da',glow:1});k.art(crest,-.35,4.5,.5,1.7,2.2,{glow:1});k.sign('UNIVERSITY\nOF ALBERTA',3.15,4.5,.52,4.7,1.9,{c:'#0f3d2a',glow:.8});for(const x of [-1.4,2.1,5.6])for(const y of [2.8,6.2])k.dot(x,y,.6,.05,'#d6ffe6');k.box('#23232f',2.6,.75,.92,6.2,.85,.14);k.sign('North Campus',2.6,1.18,1.05,5.6,.62,{c:'#ffffff',font:'700 100px Arial,sans-serif',glow:1.4});k.string(-1.6,6.7,.4,5.8,6.7,.4,12,.05);
   for(const [x,h] of [[-6,1.1],[5.9,1.7],[6.2,1.2]])for(let i=0;i<7;i++)k.box('#d9a95c',x+i*.13-.4,0,1.5+(i%3)*.2,.05,h*(.8+.05*i),.05)}},
  bears:{face:180,z:1.3,lights:'gold',keep:none,dims:[9,6,6.4],figures:bears,extra:k=>{k.mark(-4.6,-2.6,4.6,3);k.box('#aab4c8',0,0,-.1,8.4,.55,4.6);k.box('#c6cfdf',0,.55,-.1,8,.12,4.2);k.box('#97a2b8',0,0,-2.4,9,2.4,.4);k.box(k.snow,0,2.4,-2.4,9,.18,.5);k.string(-4.4,2.75,-2.3,4.4,2.75,-2.3,14,.055)}},
- founders:{face:180,z:1.2,lights:'gold',keep:none,dims:[10,8,6],figures:founders,extra:k=>{k.mark(-5,-4,5,4);k.drum('#aeb2bd',0,0,0,3.5,.45,3.5,28);k.drum('#c4c8d2',0,.45,0,3.2,.35,3.2,28);for(let i=0;i<13;i++){const a=(i-6)*.17,R=5.4,x=R*sin(a),z=1.4-R*cos(a);k.box('#a5422c',x,0,z,1,1.7,.5,-a);k.box('#eadbb4',x,1.7,z,1.05,.22,.7,-a);k.box(k.snow,x,1.92,z,1,.1,.6,-a)}for(const e of [-1,1]){const x=e*4.75,z=-1.1;k.box('#a5422c',x,0,z,.9,2.2,.9);k.box('#eadbb4',x,2.2,z,1.1,.25,1.1);k.drum('#ffd98a',x,2.45,z,.24,.5,.24,10);k.dot(x,2.75,z,.17,'#fff0b8')}}},
  stonebear:{face:180,z:1.2,lights:'gold',keep:none,dims:[8,6,5.4],figures:stoneBear,extra:k=>{k.mark(-4,-3,4,3);k.drum('#c0c6d6',0,0,0,3.7,.14,3.7,26);k.drum('#9da3b2',0,.14,0,2.1,1.5,1.7,7);k.drum('#b9bfcd',0,1.6,0,1.72,.22,1.5,7);for(let i=0;i<14;i++)k.dot(3.6*sin(i/7*PI),.24,3.6*cos(i/7*PI),.05,'#ffd98a')}},
  commons:{face:270,z:1.35,keep:none,dims:[120,62,31],extra:k=>{ // the old brick college with its white lantern, and a cube of glass at its shoulder
   k.mark(-60,-25,62,44);const c='#9c4430',t='#ead9b0',b={c,t,st:'punch',b:4,f:4.6,w:.44,h:.6,lit:.62,band:false};k.hall(b,-14,0,-2,84,18,26);for(const x of [-50,20]){k.hall(b,x,0,1,14,19.4,34);k.box(t,x,19,1,14.6,.8,34.6)}k.box(t,-14,4.6,11.3,84,.6,.5);k.box(t,-14,16.6,11.4,84,.9,.8);k.hip('#4a5364',-14,18.4,-2,84,24,5,64);

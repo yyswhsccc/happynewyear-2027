@@ -32,7 +32,7 @@ export const valley=moved({from:594,to:718,ground:[],isles:[
  // Bridges from island to island (their numbers), stairs of single stones from a low one to a high one.
  bridges:[[0,12],[1,10]],stones:[[9,2],[0,11],[8,3],[1,5]],
  lakes:[{y:-.12,x:662,z:-57,rx:43,rz:9.5,seed:4},{y:-.12,x:661,z:-9,rx:21,rz:9,seed:3}],lanterns:[[600,714],[-74,-16],64,56],flies:[[606,706],[-44,8],150]});
-export const terminus=moved({from:744,to:852,shade:true,ground:[['terminal',795,-11.8,.7,0,25,8.6]],isles:[],pebbles:[],bridges:[],stones:[],lakes:[],
+export const terminus=moved({from:744,to:852,shade:true,ground:[['terminal',795,-11,1,0,25,15.2]],isles:[],pebbles:[],bridges:[],stones:[],lakes:[],
  lanterns:[[744,846],[-56,-22],46,42],flies:[[746,842],[-24,20],130]});
 export const rim=({x,z,rx,rz,seed})=>Array.from({length:52},(_,i)=>{const a=-i/52*2*Math.PI,q=1+.09*Math.sin(a*3+seed)+.05*Math.sin(a*5+seed*2);return [x+rx*q*Math.cos(a),z+rz*q*Math.sin(a)]});
 /** Ground taken by the station or by the water? */

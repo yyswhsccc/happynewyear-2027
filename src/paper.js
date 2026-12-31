@@ -137,6 +137,9 @@ export function spill(p,x,y,z,w,h,opacity=.5,c='#ff963c',flat=false){
 let glow2=0;
 /** How bright the sky is with fireworks, 0 to about 1.5. */
 export const shine=v=>{glow2=v};
+/** For light drawn on the overlay: what the picture has in front of it. behind() is 0 where something is nearer. */
+export const veilUniforms={tDepth:{value:null},seen:{value:new T.Vector2(1,1)}};
+export const BEHIND='uniform sampler2D tDepth;uniform vec2 seen;float behind(){return step(gl_FragCoord.z-2e-5,texture2D(tDepth,gl_FragCoord.xy/seen).x);}';
 export const overlay=new T.Scene();overlay.matrixWorldAutoUpdate=true;
 export const pieces=[];const zones=[];
 let offset=0,offsetZ=0;
@@ -244,7 +247,7 @@ export function render(t,clock,dt,update,foley){
  camera.position.set(...v.pos);camera.lookAt(...v.target);
  lens.focus.set(...v.target);lens.focus.y=1.77+v.stop*1.45+4.64*v.roof;lens.o.focusBand=.31+.09*v.open+.084*v.stop+.383*v.roof;lens.o.depthWeight=.59-.45*v.roof+.24*v.open-.62*ease(lastX-23,lastX-1,x);lens.o.farGain=.97-.38*v.open-.46*ease(lastX-23,lastX-1,x);
  lens.focus.y+=v.lift+3.34*v.sky;lens.o.focusBand+=.33*v.sky;lens.o.depthWeight*=1-.86*v.sky;
- lens.o.hazeAmount=(.39-.345*v.air)*(1-.62*v.watch)*(1-.86*v.thrill)*(1-.72*ease(lastX-58,lastX-36,v.far)-.28*ease(lastX-12,lastX-1,v.far));lens.o.farGain*=(1-.7*v.sky)*(1-.86*v.watch)*(1-.5*v.thrill);lens.o.depthWeight*=1-.8*Math.max(v.watch,.7*v.thrill);lens.o.focusBand+=.75*v.watch+.3*v.thrill+.6*ease(lastX-14,lastX,v.far)*(t>=0?1:0);
+ lens.o.hazeAmount=(.39-.345*v.air)*(1-.92*v.watch)*(1-.86*v.thrill)*(1-.72*ease(lastX-58,lastX-36,v.far)-.28*ease(lastX-12,lastX-1,v.far));lens.o.farGain*=(1-.7*v.sky)*(1-.86*v.watch)*(1-.5*v.thrill);lens.o.depthWeight*=1-.8*Math.max(v.watch,.7*v.thrill);lens.o.focusBand+=.75*v.watch+.3*v.thrill+.6*ease(lastX-14,lastX,v.far)*(t>=0?1:0);
  lens.o.exposure=.87+.13*Math.min(1.4,glow2);
  fitShadow(lights,new T.Vector3(x,1+v.lift,v.z-2));
  if(!settled){settled=true;settle()}
@@ -252,7 +255,8 @@ export function render(t,clock,dt,update,foley){
  for(const z of zones)z.node.visible=z.sphere?inPicture(z.sphere):Math.abs(x-z.x)<z.r+v.air*28;
  for(const o of pieces){
   if(foley&&o.kind!=='city'&&t>=o.up&&t-dt<o.up)foley(o);
-  const seen=inPicture(o.sphere);if(o.root)o.root.visible=seen;
+  const seen=o.up<1e9&&inPicture(o.sphere);if(o.root)o.root.visible=seen;          // a card that never stands is not shown at all
+  
   if(!seen&&o.root)continue;
   const p=standing(o,t);
   if(o.last!==p){
@@ -271,5 +275,6 @@ export function render(t,clock,dt,update,foley){
  temp.set(x+5.26*Math.cos(v.heading),1.96+v.lift,v.z-5.26*Math.sin(v.heading));camera.updateMatrixWorld();temp.project(camera);storm.uniforms.warm.value.set(temp.x*.5+.5,temp.y*.5+.5);
  lens.render(clock);
  // Writing in light goes on top of the finished picture, in the colours it is given.
+ veilUniforms.tDepth.value=lens.rtScene.depthTexture;veilUniforms.seen.value.copy(res);
  if(overlay.children.some(m=>m.visible)){const auto=renderer.autoClear;renderer.autoClear=false;renderer.setRenderTarget(null);renderer.render(overlay,camera);renderer.autoClear=auto}
 }

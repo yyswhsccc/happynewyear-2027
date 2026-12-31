@@ -38,7 +38,7 @@ export const dinosaur=k=>{
  // A patch of cracked earth under the feet.
  for(let i=0;i<26;i++){const a=i*2.4,q=Math.sqrt(i/26);k.drum(['#8d6a48','#a37f59','#77573a'][i%3],-3.4+9.4*q*cos(a),.86,2.9*q*sin(a),1.35-.4*q,.16+.12*(i%3),1-.3*q,7)}
  // One unbroken line from the tip of the tail to the skull; the vertebrae sit on it bead against bead.
- const line=[[-13,7.05,0],[-11.2,8.2,0],[-9.2,9.55,0],[-7.7,10.7,0],[-6,11.35,0],[-3.5,11.62,0],[-1.15,11.68,0],[1.15,11.62,0],[2.35,12,0],[3,12.95,0],[3.75,14,0],[4.75,14.7,0],[6.2,14.75,0]],girth=u=>.16+.4*min(1,u*1.9)-.1*max(0,u-.68)*3;
+ const line=[[-14.2,16.4,0],[-12.6,14.5,0],[-10.8,12.8,0],[-9.2,11.8,0],[-7.7,11.35,0],[-6,11.4,0],[-3.5,11.62,0],[-1.15,11.68,0],[1.15,11.62,0],[2.35,12,0],[3,12.95,0],[3.75,14,0],[4.75,14.7,0],[6.2,14.75,0]],girth=u=>.16+.4*min(1,u*1.9)-.1*max(0,u-.68)*3;
  roll(k,bone,through(line,6),u=>girth(u)*.8,9);
  backbone(k,line,u=>girth(u)*1.12,u=>u<.3?.22+1.1*u:u<.68?.78:.86,u=>u<.3?.3+1.5*u:0);
  // Small wings to either side of each vertebra along the back and neck.

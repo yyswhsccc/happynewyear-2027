@@ -14,7 +14,8 @@ export function landmarks(){
   const old=fossils[key],skin=old?{keep:()=>false,bulbs:0,bright:1.9,glow:2.4,extra:old}:skins[key],[s,v]=old?[1,1]:measure(key,skin),{node,lights,height,outline}=build(key,{bright:x>300?1.42:1.2,glow:x>300?2.7:2.1,...skin},s*k,v*k);
   skin.figures?.(node,s*k,v*k,found,x);const p=group(scene,x,-.196,z);p.add(node);node.rotation.y=yaw;
   const poly=outline.map(([a,b])=>[x+a*cos(yaw)+b*sin(yaw),z-a*sin(yaw)+b*cos(yaw)]);
-  const o=block(p,x,z,height,poly,{pace:1.8});o.name=key;lights.seal(o.up+.45*o.pace);if(key==='rogers')found[key]={node,s:s*k,v:v*k,x}
+  const o=block(p,x,z,height,poly,{pace:1.8});o.name=key;if(key==='stonebear')o.up=Math.min(o.up,26.4);          // the bear is up as soon as the bend comes into view
+  lights.seal(o.up+.45*o.pace);if(key==='rogers')found[key]={node,s:s*k,v:v*k,x}
  }
  return found
 }

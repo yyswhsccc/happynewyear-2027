@@ -76,6 +76,7 @@ function pineVariant(k){
 }
 export function pine(x,z,h,lit=false,base=-.19){
  if(base>-1&&(!clearOf(ride,x,z,h*.25,h)||taken(x,z,h*.2)||x>388&&x<409&&z<-18.5&&z>-44))return;
+ if(Math.hypot(x-173,z+1)<3.4)return;                 // it would stand before the North Campus sign
  const k=rand.int(0,4);const {pts,materials}=samples[k]??=pineVariant(k);
  const node=crossCard(pts,{paper,materials,thickness:.048,edgeWidth:.03}),trunk=group(),yaw=rand.range(-.55,-.15);
  trunk.add(node);node.scale.setScalar(h/4.54);trunk.userData.follow=node.userData.follow;
@@ -198,9 +199,10 @@ export function landscape(){
   for(const offset of [-1.22,1.17])pine(x+offset,z+rand.range(-1,1),rand.range(2.64,5.87),rand()>.86,-.19)
  }
  for(let i of [-6.98,6.92,11,18,39,66,82,93,111,136,151,172,204,323,339,356,380,398,...[514,530,577,590,610,696,711,722,737,752,764,776,786,802].map(x=>x-cut)]){
-  const {z,yaw}=rail(i);lamp(i-2.66*sin(yaw),z-2.66*cos(yaw))
+  if(i>664&&i<716)continue;const {z,yaw}=rail(i);lamp(i-2.66*sin(yaw),z-2.66*cos(yaw))
  }
  for(let x=-11;x<lastX+6;x+=rand.range(1.57,3.44)){
+  if(x>664.5&&x<715.5)continue;                       // the station has a platform
   if(x>217&&x<315||!ride.flat&&x>ride.x0-.5&&x<ride.x1+.5)continue;
   const {z,yaw}=rail(x),a=zone(group(scene,x,-.19,z),x,33);a.rotation.y=yaw;
   // Keep the sightline above the outfall railing clear at the stop.
@@ -219,8 +221,9 @@ export function field(from,to){
   // A folded house or hall: its own walls, as it stands.
   room.setFromObject(o.node);return room.isEmpty()?[o.x,o.z,o.e+.4,.9]:[(room.min.x+room.max.x)/2,(room.min.z+room.max.z)/2,(room.max.x-room.min.x)/2+.3,(room.max.z-room.min.z)/2+.3]});
  const off=(x,z)=>{let d=1e9;for(let k=-26;k<=26;k+=1.5)d=min(d,hypot(k,rail(x+k).z-z));return d};
+ const wet=(x,z)=>x>400&&x<479&&z>-9||x>331&&x<371&&z<-24&&z>-62; // the water at Gold Bar, and the ground round the skeleton
  const wide=(x,z,w,gap)=>{const n=ceil(w/1.5);for(let i=0;i<=n;i++){const X=x+(i/n-.5)*w*.9;if(X>to||X<from-8||off(X,z)<gap||taken(X,z,.6)||inGarden(X,z))return false;for(const [a,b,e,d] of busy)if(abs(X-a)<e&&abs(z-b)<d)return false}return true};
- const round=(x,z,r)=>!taken(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>!inGarden(x+a,z+b))&&!busy.some(([a,b,e,d])=>abs(x-a)<e+r&&abs(z-b)<d+r);
+ const round=(x,z,r)=>!wet(x,z-r)&&!wet(x,z+r)&&!taken(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>!inGarden(x+a,z+b))&&!busy.some(([a,b,e,d])=>abs(x-a)<e+r&&abs(z-b)<d+r);
  return {off,wide,round,rail}
 }
 /** Coloured hills on the fields, from the first station to the University and below downtown: two or three sails of card

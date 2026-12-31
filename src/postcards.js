@@ -17,7 +17,7 @@ const captions={campus:'A visitor on the snowy campus',wanted:'A squirrel on a w
 const spreads={
  1:[[0,0,-1.5,48]],
  2:[[-23.1,.2,-4.2,43.6],[23.1,.2,4.2,43.6]],
- 3:[[-19.6,-15.4,-1.6,41],[-19.2,15.6,1.4,41],[21.6,0,1.8,33.6]]
+ 3:[[-22.9,11.6,1.3,50.5],[-22.4,-12.2,-1.6,50.5],[26,-.2,1.6,43.4]]
 };
 let prints=[],photo,origin;
 export function present(keys){
@@ -96,7 +96,7 @@ export function openZoom(){
  $('#exit').focus({preventScroll:true});reset();event('zoom-open')
 }
 
-$('#reset').onclick=reset;$('#exit').onclick=closeZoom;
+$('#exit').onclick=closeZoom;
 addEventListener('resize',()=>{if(magnified())transform()});
 viewer.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0023),e.clientX,e.clientY)},{passive:false});
 viewer.ondblclick=e=>{if(!e.target.closest('button'))k===1?zoomAt(2.4,e.clientX,e.clientY):reset()};

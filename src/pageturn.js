@@ -80,11 +80,11 @@ export function passing(x,z,e=1.5,{pts=null,h=0,stage=false}={}){
   while(j>0&&guard++<160&&at(j)[0]<-.2&&at(j-1)[0]<.6)j--;
   if(abs(j/HZ-up)>.06)up=j/HZ
  }
- if(stage)for(const {end:stop} of legs.slice(0,3)){
-  // A landmark at a station: all of it is up by the time the brakes let go, also the
+ for(const {end:stop} of legs.slice(0,3)){
+  // Anything in the picture at a station: all of it is up by the time the brakes let go, also the
   // part the engine has not drawn level with.
   const j=clampIndex(stop-.06),[sx,d,w]=at(j);
-  if(up>stop-1.6&&up<stop+14&&d>6&&sx-w<1.02&&sx+w>-1.02)up=stop-3.5+1.5*max(0,min(1,(sx-trip[j].nose+.2)/1.1))
+  if(up>stop-1.6&&up<stop+14&&d>6&&sx-w<1.02&&sx+w>-1.02)up=stop-3.5+1.5*max(0,min(1,(sx-trip[j].nose+.2)/1.1))+(stage?0:.25)
  }
  const last=at(N-1);
  // What the train never reaches opens with the terminus, from the engine outwards.
@@ -97,7 +97,10 @@ export function passing(x,z,e=1.5,{pts=null,h=0,stage=false}={}){
  for(let j=clampIndex(max(0,up)),run=0;j<N;j++){
   run=shown(j)||hides(j)?0:run+1;if(run>24){out=j-run+1;break}
  }
- if(!pts)return {up,down:Infinity,near:D,seen:true};
+ // And what would stand for no more than a moment before it is out of the picture is not laid out either.
+ const kept=()=>{let n=0;for(let j=clampIndex(max(0,up)+.6);j<N;j++){const [sx,sy,d]=screen(trip[j],x,.5,z),w=e/(max(6,d)*HALF);if(d>=6&&abs(sx)-w*.6<1&&abs(sy)<1.12)if(++n>=HZ*.9)return true}return false};
+ if(!stage&&up>0&&!kept())return {up:Infinity,down:Infinity,near:D,seen:true};
+ if(!pts){for(const {end:stop} of legs.slice(0,3)){const j=clampIndex(stop-.06),[sx,sy,d]=screen(trip[j],x,.5,z);if(up>stop-.2&&up<stop+14&&d>6&&abs(sx)<1.02&&abs(sy)<1.05)up=stop-1.7}return {up,down:Infinity,near:D,seen:true}}
  // A building never crosses the train. Rise once the train is clear of it, and if a
  // later bend would bring it in front, lie down while it is out of the picture.
  let cover=-1;for(let j=clampIndex(max(0,up));j<out;j++)if(hides(j))cover=j;
@@ -105,6 +108,8 @@ export function passing(x,z,e=1.5,{pts=null,h=0,stage=false}={}){
   if((out-cover)/HZ<1.3)return {up:Infinity,down:Infinity,near:D,seen:true};
   up=cover/HZ+.1
  }
+ // Nothing lies about in the picture while the train stands at a station: what cannot be up by then is left out.
+ for(const {end:stop} of legs.slice(0,3)){const j=clampIndex(stop-.06),[sx,sy,d]=screen(trip[j],x,.5,z);if(up>stop-.2&&up<stop+14&&d>6&&abs(sx)<1.05&&abs(sy)<1.08)return {up:Infinity,down:Infinity,near:D,seen:true}}
  let down=Infinity;for(let j=out;j<N;j++)if(hides(j)){down=(out+4)/HZ;break}
  return {up,down,near:D,seen:true}
 }

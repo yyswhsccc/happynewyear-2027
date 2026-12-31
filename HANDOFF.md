@@ -78,10 +78,12 @@ This section overrides anything above it. The animated ticket for link previews 
 - Dragon: flies in from beyond the left edge (`way` in `src/carrier.js`), leaves up to the right (`away`).
 - Museum with one large dinosaur (`src/landmarks/fossils.js`), built after the owner's reference photo, every bone joined. No mammoth.
 - Floating islands only between Gold Bar and Queen Mary Park: `src/magic/plan.js` (data), `isles.js` (shapes, house placing), `quarter.js` (rising, folding), `falls.js` (water, dust, lanterns, fireflies). Four falls in all. Ordinary houses stay on the ground.
-- Last station on the ground: `terminal.js`, clock in `clock.js` (face after the Manchester Square tower; Edmonton time is UTC-6 all year since 2026, written down on purpose, old browser tables are an hour off).
+- Last station: `terminal.js`. Red brick, pale stone, green iron, one clock tower with one round clock (`clock.js`), a glass vault over the train. Only the glass is a rainbow; the owner turned down a rainbow building and a flower clock (parked in `../happynewyear-2027-parked/station-rainbow`). Edmonton time is UTC-6 all year since 2026, written down on purpose, old browser tables are an hour off.
+- Fireworks are drawn on `overlay` after the lens (`veilUniforms`, `BEHIND` keep them behind whatever is nearer); in the scene the haze greys them. `display()` in `newyear.js` serves the river and the ending. After the golden 2027 the sky keeps bursting until the dragon lifts the train.
+- Cards that would never stand in the picture are not shown (`up` is Infinity, `pageturn.js`); whatever is in view at a station is up before the train stops.
 - Ending: `src/newyear.js`. Display follows fx-firework, words follow hero-particle-text-formation, drawn on `overlay` after the lens, colour #ffda88 like the opening line, in the middle, in front of the station.
-- Sound: `sounds/whistle.mp3` at the start and twice on the way; `sounds/mallards.mp3` (seamless loop 6.49 s) rises and falls with the outfall (`stream`).
+- Sound: `sounds/oilers.mp3` (the owner's own recording, kept low, `crowd`) rises and falls round Rogers Place; `sounds/whistle.mp3` at the start and twice on the way; `sounds/mallards.mp3` (seamless loop 6.49 s) rises and falls with the outfall (`stream`).
 - Coloured hills: `meadows()` in `src/winter.js`, from the start to the edge of the campus and below downtown. None on the river slopes or in front of the dinosaur.
-- Campus: Christmas trees instead of hills, `src/xmas.js` (`grove`), 2.6 to 21 units tall, with lights, candy canes, gingerbread people, stockings, balls, bows, presents.
+- Christmas trees: on the campus instead of hills, and on open ground all along the later stretches, `src/xmas.js` (`grove`), 2.6 to 21 units tall, with lights, candy canes, gingerbread people, stockings, balls, bows, presents.
 - Credits page opens only from the small link after the end, in a new tab.
 

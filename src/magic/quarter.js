@@ -7,7 +7,7 @@ import {passTimeForX,ease} from '../route.js';
 import * as A from './towers.js';
 import * as B from './houses.js';
 import * as I from './isles.js';
-import {terminal} from './terminal.js';
+import {terminal,glaze,CLOCK} from './terminal.js';
 import {stationClock,edmonton} from './clock.js';
 import {valley,terminus,rim} from './plan.js';
 import {grain} from './kit.js';
@@ -31,7 +31,7 @@ function raise(q,t0,id){
  const dress=q.shade?cool:f=>f,clocks=[];
  for(const [name,x,z,s,yaw] of q.ground){
   const {node,lights,height,outline}=build(id+name,{...kit,bright:1.12,extra:make[name]},s,s),p=group(scene,x,-.2,z);p.add(node);node.rotation.y=yaw;
-  if(name==='terminal')clocks.push(stationClock(node,0,14.95*s,3.75*s,4.15*s),stationClock(node,0,28*s,.35*s,2.75*s));
+  if(name==='terminal'){glaze(node,s);clocks.push(stationClock(node,...CLOCK.map(v=>v*s)))}
   lights.seal(rise(p,x,z,height,outline.map(([a,b])=>[x+a*cos(yaw)+b*sin(yaw),z-a*sin(yaw)+b*cos(yaw)]),t0+max(0,x-q.from)*.026,1.9).up+.7)
  }
  const lakes=q.lakes.map((l,n)=>{const b=rim(l),g=group(scene),near=q.isles.filter(o=>o.falls.length&&((o.x-l.x)/l.rx)**2+((o.z-l.z)/l.rz)**2<1.05).sort((a,b)=>b.z-a.z).slice(0,8).map(o=>{const [d]=o.falls[0];return [o.x+d,o.z+9,1]});water(g,l.y+.04,b,near.length?near:[[l.x,l.z,.6]],{scale:l.rx>40?.8:1});

@@ -33,7 +33,7 @@ function icon(id,which,label){
  const el=$(id);el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+shapes[which]+'"/></svg>';
  if(label)el.setAttribute('aria-label',label)
 }
-icon('#replay','replay');icon('#again','replay');icon('#exit','close');icon('#reset','reset');
+icon('#replay','replay');icon('#again','replay');icon('#exit','close');
 function controls(){
  icon('#pause',paused?'play':'pause',paused?'Continue':'Pause');
  icon('#mute',audio.silent()?'silent':'mute',audio.silent()?'Enable sound':'Mute');
@@ -207,7 +207,13 @@ function frame(q){
 }
 async function init(){
  await Promise.all([document.fonts.load('126px Berkshire'),load(['./love.webp','./face.webp','./nap.webp'])]);
- pen=lettering(ink);engine=train();city();landscape();stations();works();{const found=landmarks(),game=arena(found.rogers);let shout=-1;match=(clock,v)=>{game(clock,v);const n=Math.floor(clock/1.5);if(n!==shout){shout=n;if(state==='running'&&v.air>.5)audio.chant(1-ease(14,42,Math.abs(v.far-found.rogers.x-6)))}for(const f of found.live||[])f(clock,v)}}span=crossing();cross=river();magic=quarters();finale();sky=overRiver();fire=newYear();neighbourhood();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();meadows(-46,30,52);grove(36,203,lots);meadows(322,404,34,77);
+ pen=lettering(ink);engine=train();city();landscape();stations();works();{const found=landmarks(),game=arena(found.rogers);match=(clock,v)=>{game(clock,v);audio.crowd(state==='running'||state==='reading'?ease(-46,-8,v.far-found.rogers.x)*(1-ease(8,40,v.far-found.rogers.x)):0);for(const f of found.live||[])f(clock,v)}}span=crossing();cross=river();magic=quarters();finale();sky=overRiver();fire=newYear();neighbourhood();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();meadows(-46,30,52);grove(36,203,lots);
+ for(const [a,b,sets,seed] of [
+  [318,404,[[3,8,11,34,50],[8,4.6,7,9,34],[10,3,4.4,7,24],[8,2.6,3.6,-9,-20]],91],
+  [446,503,[[3,9,13,16,40],[8,5,8,9,32],[12,3.2,4.8,7,26],[8,2.6,3.6,-9,-19]],92],
+  [503,600,[[4,7,9.5,30,48],[10,4.4,6.4,10,34],[14,3,4.4,7.5,22],[10,2.6,3.6,-9,-20]],93],
+  [600,664,[[4,9,13,18,44],[9,5,8,9,36],[14,3.2,4.8,7,26],[9,2.6,3.6,-9,-19]],94]])grove(a,b,lots,sets,seed);
+ meadows(322,404,34,77);
  stage.tabIndex=0;stage.setAttribute('aria-label','Happy New Year 2027!');controls();
  if(inspect){window.frame=frame;frame(0);window.captureFrame=(q,quality)=>{
   frame(q);const c=document.createElement('canvas'),src=renderer.domElement;

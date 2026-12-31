@@ -1,5 +1,5 @@
 // The people and animals of the campus, all card: the bronze Alberta Bear with a brown bear and
-// a panda in green and gold, the two founders, the Sweetgrass Bear.
+// a panda in green and gold, the Sweetgrass Bear.
 import {T,PI,group,Cut,Garland,spill,lampLit} from '../paper.js';
 import {ease} from '../route.js';
 const {sin,cos,abs,max}=Math;
@@ -55,12 +55,4 @@ export function bears(node,s,v,found,X){
   a.head.rotation.z=.07*sin(clock*2.1);a.head.rotation.y=.16*sin(clock*.9);b.head.rotation.z=-.08*sin(clock*2.1+.8);b.head.rotation.y=-.18+.12*sin(clock*1.1);a.body.rotation.z=.03*sin(clock*2.1);b.body.rotation.z=.035*sin(clock*2.1+.8)
  })
 }
-export function founders(node,s,v){
- const q=v*1.75,g=group(node,0,.8*v,0),c=new Cut(g),b='#8f6238',d='#5f3f24',h='#c08a52';
- // One sits with the map across his knees, the other stands in his gown and points ahead.
- {const x=-.75*q;c.block('#6b6470',x,.32*q,-.1*q,.7*q,.64*q,.6*q);c.add(ball(.36*q,1,1.15,.8),b,x,1.06*q,-.06*q);for(const e of [-1,1]){c.add(pill(.13*q,.34*q).rotateX(PI/2),d,x+e*.17*q,.7*q,.24*q);c.add(pill(.11*q,.38*q),d,x+e*.17*q,.34*q,.48*q);c.block('#3f2a1a',x+e*.17*q,.05*q,.56*q,.16*q,.1*q,.34*q);c.add(pill(.09*q,.34*q),b,x+e*.36*q,1.02*q,.1*q,-.7)}c.block('#e2b984',x,.86*q,.34*q,.72*q,.035*q,.42*q,.25);c.add(ball(.22*q,.92,1.1,1),h,x,1.62*q,0);c.add(ball(.225*q,1,.7,1),d,x,1.73*q,-.04*q)}
- {const x=.55*q;c.add(new T.CylinderGeometry(.3*q,.52*q,1.75*q,16).scale(1,1,.75),d,x,.9*q,0);c.add(ball(.38*q,1,.9,.75),b,x,1.72*q,0);for(const e of [-1,1])c.block('#4a301b',x+e*.16*q,.05*q,.3*q,.16*q,.1*q,.34*q);for(const e of [-.2,0,.2])c.block(b,x+e*q,.9*q,.33*q,.05*q,1.5*q,.05*q);c.line(b,x+.3*q,1.86*q,x+1.02*q,2.3*q,.1*q,.17*q,.17*q);c.add(ball(.1*q),h,x+1.08*q,2.35*q,.1*q);c.add(new T.ConeGeometry(.2*q,.55*q,10),d,x+.72*q,1.92*q,.08*q,0,0,.6);c.line(b,x-.3*q,1.84*q,x-.86*q,1.5*q,.08*q,.16*q,.16*q);c.add(ball(.23*q,.92,1.12,1),h,x,2.34*q,.02*q);c.add(ball(.235*q,1,.66,1),d,x,2.47*q,-.03*q)}
- for(const [x,y,r] of [[-.75,1.86,.17],[.55,2.6,.17],[-1.02,1.36,.13],[.28,2.04,.14]])c.add(ball(r*q,1.2,.35,.9),'#f3f7ff',x*q,y*q,-.02*q);
- lift(c.seal(),1.5);spill(g,0,1.3*q,-.8*q,4.4*q,4*q,.34,'#ffb35c')
-}
-export function stoneBear(node,s,v){const q=v*1.5,g=group(node,0,1.75*v,0),c=new Cut(g);g.rotation.y=1.12;walker(c,'#4c4350','#362f3b','#5b5160',[0,0,-.2*q],q,'#efe6d4');for(const [y,z,r] of [[1.78,-.2,.34],[1.72,.42,.26],[1.7,.92,.2]])c.add(ball(r*q,1,.24,1.2),'#f3f7ff',0,y*q,(z-.2)*q);lift(c.seal(),1.35)}
+export function stoneBear(node,s,v){const q=v*1.5,g=group(node,0,1.75*v,0),c=new Cut(g);g.rotation.y=1.12;walker(c,'#5a4a50','#40343c','#6d5b60',[0,0,-.2*q],q,null);lift(c.seal(),1.5)}

@@ -141,15 +141,6 @@ export function spark({size=6,kind='peony'}={}){
  if(kind==='willow'||kind==='waterfall')for(let j=0;j<16;j++)air(t+.4+random()*1.7,.09,.03,5200,1500,1,.003,p+random()*.3);
  for(let j=0;j<13;j++)air(t+.1+random()*.79,.117,.051,4400,890,1,.003,p+random()*.27)
 }
-/** The far crowd at the arena: OI-LERS, OI-LERS, two vowels of breath and low voices, and a clap on each. */
-export function chant(k=1){
- if(!ctx||ctx.state!=='running'||muted||k<.03)return;
- const t=ctx.currentTime+.01;for(const b of [0,.44]){
-  air(t+b,.24,.055*k,460,1250,2.6,.05);air(t+b+.2,.26,.05*k,1300,520,2.4,.03);
-  for(let j=0;j<5;j++){const hz=118+random()*92;partial(t+b+random()*.03,hz,.23,.011*k,random()-.5,null,1.12);partial(t+b+.2+random()*.03,hz*1.06,.25,.011*k,random()-.5,null,.86)}
-  for(let j=0;j<4;j++)air(t+b+random()*.03,.05,.03*k,1900,1200,1.1,.002,random()-.5)
- }
-}
 function roll(v){
  if(!ctx)return;
  const u=Math.min(1,v/3.82);
@@ -277,20 +268,24 @@ export function bell(){
 }
 export function bellFinished(){return bellDone!==null&&ctx.currentTime-bellDone>=.064}
 export function monitoring(){return ctx&&{ctx,master:paper.chain.master}}
-// The owner's recording of a flock of mallards. Its quiet beginning is gone and its tail runs over
-// into the next pass, so the loop has no seam; a third of a second more at either end.
-const pond=fetch(new URL('../sounds/mallards.mp3',import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
-let quacks=null,pondFor=null;
-function flock(){
- const mine=ctx,to=bus;pondFor=to;quacks=null;
- pond.then(b=>b&&mine.decodeAudioData(b.slice(0))).then(b=>{if(!b||ctx!==mine||pondFor!==to)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=.2;s.loopEnd=.2+6.490884;g.gain.value=0;s.connect(g);g.connect(to);clean(s,()=>g.disconnect());s.start(ctx.currentTime,.2);quacks={g,owner:to}}).catch(()=>{})
+// The owner's own recordings, run in a ring: silence at the ends is gone and the tail runs over into
+// the next pass, so there is no seam; a third of a second more at either end for the decoder.
+function ring(file,length,gain,curve,glide){
+ const tape=fetch(new URL(file,import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);let live=null,owner=null;
+ function begin(){
+  const mine=ctx,to=bus;owner=to;live=null;
+  tape.then(b=>b&&mine.decodeAudioData(b.slice(0))).then(b=>{if(!b||ctx!==mine||owner!==to)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=.2;s.loopEnd=.2+length;g.gain.value=0;s.connect(g);g.connect(to);clean(s,()=>g.disconnect());s.start(ctx.currentTime,.2);live=g}).catch(()=>{})
+ }
+ return strength=>{if(!ctx)return;if(owner!==bus&&strength>.001)begin();if(live&&owner===bus)level(live.gain,gain*Math.pow(strength,curve),glide)}
 }
+const mallards=ring('../sounds/mallards.mp3',6.490884,.34,1.25,.22);
+/** The crowd outside Rogers Place, recorded by the owner on the spot. Kept low on purpose: it is a loud place. */
+export const crowd=ring('../sounds/oilers.mp3',11.080023,.15,1.4,.3);
 let flow;
 /** The outfall, and with it the ducks: both grow as the train comes near and fade as it leaves. */
 export function stream(strength){
  if(!ctx)return;
- if(pondFor!==bus&&strength>.001)flock();
- if(quacks&&quacks.owner===bus)level(quacks.g.gain,.34*Math.pow(strength,1.25),.22);
+ mallards(strength);
  if(!flow||flow.owner!==bus)flow={...air(ctx.currentTime,1,0,1120,1400,.477,.04,0,true),owner:bus};
  level(flow.v.gain,.091*strength,.16)
 }

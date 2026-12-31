@@ -13,7 +13,7 @@ function fold(node,x,z,h,opts){
  }else if(opts.kind==='civic'||opts.kind==='banner'){
   yaw=ua.yaw+PI/2;sx=1.15;sy=.76;sz=.91;
   anchor=ua(672+(z+9.214)*sz/ua.scale,750-(x-107.68)*sx/ua.scale)
- }else if(opts.kind==='return'){
+ }else if(opts.kind==='return'||opts.kind==='end'){
   anchor=[market+40.64,z];yaw=-PI/2;sz=1.66;
  }else{
   anchor=[market+x,z];yaw=opts.yaw||0;sz=opts.kind==='town'&&x>21.41?2:1
@@ -76,6 +76,19 @@ function rails(c,w,x,y,z,col=iron){
   if(i%2===0)c.block(col,u,y+.196,z,.088,.086,.033,0,0,PI/4)
  }
 }
+function sash(a,u,y,b,w,lit){
+ a.block(bone,u,y+b*.5,.05,w+.16,b+.12,.09);a.block(lit?'#ffc264':'#2b3f66',u,y+b*.5,.1,w,b,.06);
+ a.block('#f1e7d6',u,y+b*.52,.14,w+.02,.05,.04);a.block(bone,u,y+b+.12,.09,w+.3,.13,.14);a.block(carve,u,y-.07,.1,w+.26,.08,.18);a.block(snow,u,y-.02,.11,w+.28,.04,.19)
+}
+/** The open end of the row: the terrace simply turns the corner, two narrow fronts with stepped and curved gables. */
+function ends(a,side,dir,d,h,ink){
+ const w=d/2;for(let n=0;n<2;n++){const u=dir*(n+.5)*w,c=['#8c3a2c','#c08a55'][n],g=group(side,u,0,.02),k=new Cut(g);
+  a.block(c,u,h/2,0,w,h,.1);
+  for(let j=0;j<2;j++){const y=1.95+j*1.5;k.block(bone,0,y-.2,.06,w,.1,.16);for(const e of [-1,1])sash(k,e*w*.23,y+.06,1.02,w*.27,(j+n+(e>0?1:0))%2===0)}
+  k.block('#f3e6cf',0,.86,.05,w*.92,1.66,.1);k.block('#ffc264',-w*.18,.8,.12,w*.44,1.2,.06);k.block(n?'#1d5a49':'#7a2233',w*.27,.74,.12,w*.26,1.42,.08);k.block('#ffd58a',w*.27,1.05,.17,w*.15,.6,.03);
+  k.block(n?'#7a2233':'#1d5a49',0,1.76,.34,w*.94,.09,.62,.32);k.block(snow,0,1.84,.3,w*.9,.05,.5,.32);
+  gable(k,{dot(){}},w*.98,h,c,n?'dutch':'step');k.seal()}
+}
 // These pieces fold with the main wall. The back folds out of the left return.
 function shell(x,z,w,h,d,ink,windows,kind,paint){
  const wall=group(),c=new Cut(wall),l=new Garland(wall);
@@ -90,18 +103,11 @@ function shell(x,z,w,h,d,ink,windows,kind,paint){
  }
  for(const dir of [-1,1]){
   const a=new Cut(sides[(dir+1)/2]);
+  if(kind==='end')ends(a,sides[(dir+1)/2],dir,d,h,ink);else{
   a.block(ink,dir*d*.5,h/2,0,d,h,.094);
-  for(let j=0;j<3;j++){
-   const y=j*h/3+.36;
-   a.block(carve,dir*d*.5,y-.117,0,d,.138,.176);
-   for(let n=0;n<3;n++){
-    const u=dir*(n+.53)*d/3,b=h/3-.66;
-    a.block(bone,u,y+b*.5,.054,d*.226,b,.094);
-    a.block((n+j)%3?'#273550':'#faad4b',u,y+b*.5,.12,d*.181,b-.192,.052);
-    a.block(iron,u,y+b*.5,.15,.041,b-.189,.045);
-    a.block(iron,u,y+b*.61,.15,d*.187,.052,.04)
-   }
-  }
+  // Party walls carry a few tall sashes under stone heads, one bar across each, as on the square itself.
+  for(let j=0;j<3;j++){const y=j*h/3+.4,b=h/3-.95;a.block(carve,dir*d*.5,j*h/3+.1,0,d,.1,.15);
+   for(let n=0;n<2;n++)sash(a,dir*(n+.5)*d/2,y,b,d*.17,(n+j)%2===0)}}
   a.block(snow,d*dir*.5,h,.025,d,.123,.194);a.seal();
   for(let j=0;j<h/.377;j++)c.block(carve,(w/2-.081)*dir,j*.377+.12,.076,j%2?.164:.236,.324,.148)
  }
@@ -221,7 +227,7 @@ export function square(){
  for(let j=0;j<4;j++){
   const ink=['#925341','#236267','#97342d','#c38853'][j],w=2.23;
   const wins=[-1,1].flatMap(k=>[[k*.46,.32,.74,1.42,true,2,.87],[k*.46,2.35,.63,1.21,false,2,.49],[k*.46,3.89,.63,.89,true,2,.78]]);
-  shell(0,-8.35+j*2.245,w,5.05,3.15,ink,wins,'return',(c,l)=>{
+  shell(0,-8.35+j*2.245,w,5.05,3.15,ink,wins,j===3?'end':'return',(c,l)=>{
    gable(c,l,w,5.05,ink,j%2?'step':'dutch');sill(c,0,2,.14,w);
    c.block('#1a514f',0,1.92,.33,w,.12,.75,.32);l.row(-1,1,1.79,.71,12,.1,2)
   })
