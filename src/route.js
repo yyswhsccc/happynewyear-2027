@@ -23,8 +23,11 @@ const align=[
  A(699,725,63),A(709,752,87),A(718,781,51),A(742,799,43),A(755,821,79),A(761,851,70),A(796,898,28),A(856,914,5),
  // South bank, Kinsmen, Rossdale bend, Muttart, the eastern ravines.
  [222,-3,.03],[247,-10,-.39],[267,-13,.27],[291,2,.26],[315,-4,-.64],
- [334,-10,.19],[358,-1,.08],[376,-9,-.75],[395,-26,-.46],[413,-23.1,0],
- [435,-23.1,0],[456,-23.1,0],[460,-24.5,-.63],
+ [334,-10,.19],[358,-1,.08],[376,-9,-.75],[392,-24.8,-.36],
+ // Follow the narrow strip of land along the warm outfall. Leave the full
+ // wheelbase on the tangent, then rejoin the original digester curve.
+ [398,-24.4,.55],[408,-14.1,.77],[418,-10.98,0],
+ [449,-10.98,0],[456,-14.45,-1.24],[462,-25.05,-1.3],
  G(7887,4636,12),G(7851,4634,1),G(7808,4634,0),G(7736,4639,0),G(7693,4639,2),
  G(7661,4650,53),G(7653,4681,88),G(7651,4710,88),G(7640,4741,43),G(7620,4749,0),G(7584,4750,0),
  G(7542,4744,-22),G(7494,4716,-11),
@@ -58,16 +61,16 @@ export function abscissa(s){
 export const onLine=s=>rail(abscissa(s));
 export const visits=[
  {name:'University of Alberta',x:ua(709,752)[0],photos:['campus','wanted']},
- {name:'Gold Bar Wastewater Treatment Plant',x:gb(7584,4750)[0],photos:['river','ice']},
+ {name:'Gold Bar Wastewater Treatment Plant',x:fallX,photos:['river','ice']},
  {name:'Queen Mary Park',x:748,photos:['street','gables','balcony']},
  {name:'',x:lastX,photos:[]}
 ];
-export const durations=[36,58,53,17];
+export const durations=[36,45,66,17];
 let a=0,s=0;
 export const legs=visits.map(({x},i)=>{
  const duration=durations[i];
- // Ease through the outfall panorama and the turn into the market square.
- const dips=[[],[{at:.75,width:.047,amount:.62}],[{at:.879,width:.066,amount:.42}],[]][i];
+ // The outfall now has a full stop. Slow into the tanks and the square.
+ const dips=[[],[],[{at:.165,width:.052,amount:.23},{at:.9,width:.053,amount:.42}],[]][i];
  const curve=glideSchedule({duration,fps:240,holdStart:.65,easeIn:3.4,easeOut:4.8,holdEnd:0,dips});
  const l={start:a,end:a+duration,from:s,to:mileage(x),curve};a+=duration;s=l.to;return l
 });
@@ -96,9 +99,9 @@ const shots=[
  [at(756,814),45,19,47,3.7,-2,0],[at(790,894),19,18,47,3.5,-2,0],
  [224,6,16,49,2.9,-5,1],[245,14,18,53,3,-6,0],[275,9,16,47,3,-3,0],
  [300,-17,15,44,3.3,-3,1],[331,28,18,49,2.7,-3,1],[360,0,15,43,3,-3,1],
- [393,37,18,48,3,-3,0],[414,15,19,46,2.8,-1,1],[428,4,19,47,2.1,2,0],
- [442,2,20,45,.2,10.5,0],[458,13,19,45,2.5,1,0],[472,21,20,48,3,0,0],
- [489,14,22,51,2.9,2,0],[498,4,22,51,3,1,0],[505,1,19,47,3.1,-2,0],[visits[1].x,28,9,46,3.5,-4,-2.8],
+ [390,30,18,48,3,-3,0],[403,-22,19,47,3,-2,0],[418,-6,17,43,2.5,-1,0],
+ [fallX,0,14,34.3,1.21,2.05,0],[450,8,15,40,1.9,1,0],[460,36,20,49,3,-2,0],[472,21,20,48,3,0,0],
+ [489,14,22,51,2.9,2,0],[498,4,22,51,3,1,0],[505,1,19,47,3.1,-2,0],[gb(7584,4750)[0],28,14,46,3.5,-4,-2.8],
  [528,31,17,44,3,-2,0],[537,24,16,44,1.9,-2,0],[556,12,13,43,1.35,-2,0],
  [579,-4,17,45,3,-2,0],[603,20,18,45,3.6,-3,0],[628,27,17,49,4.1,-4,1],
  [653,-4,16,48,4.7,-4,0],[682,14,18,47,4,-3,0],[704,-16,18,46,3.6,-2,0],

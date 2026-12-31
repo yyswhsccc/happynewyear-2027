@@ -237,9 +237,11 @@ export function landscape(){
  for(let x=-11;x<lastX+6;x+=rand.range(1.57,3.44)){
   if(x>bridge-1&&x<bridge+33)continue;
   const {z,yaw}=rail(x),a=zone(group(scene,x,-.19,z),x,33);a.rotation.y=yaw;
-  drift(a,0,0,rand.range(1.96,2.98),rand.range(1.82,3.6),rand.range(.16,.47));
+  // Keep the sightline above the outfall railing clear at the stop.
+  const verge=[rand.range(1.96,2.98),rand.range(1.82,3.6),rand.range(.16,.47)];
+  if(x<414||x>452)drift(a,0,0,...verge);
   drift(a,0,0,-rand.range(2.36,2.85),rand.range(1.9,4.48),rand.range(.26,.79));
-  if(rand()>.56)grass(a,0,0,-2.52,x>410&&x<520)
+  if(rand()>.56)grass(a,0,0,-2.52,x>410&&x<520);
  }
  for(let [x,z] of [[-4.72,5.22],[4.95,4.65],[-2.3,5.9],[.7,5.78],[2.5,6.46]]){const a=zone(group(scene,x,-.21,z),x);drift(a,0,0,0,4.96,.33,true);if(Math.abs(x)>4)grass(a,0,0,0,false)}
 }

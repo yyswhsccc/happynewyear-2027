@@ -56,7 +56,7 @@ function arriving(){
  const name=visits[leg].name;
  stationName.textContent=name;banner.classList.toggle('long',leg===1);banner.hidden=false;
  banner.style.opacity=0;audio.stop();mode('arrived');armed=false;done=false;progress();
- audio.stream(0);visits[leg].photos.forEach(prepare);warmGift()
+ audio.stream(leg===1?.36:0);visits[leg].photos.forEach(prepare);warmGift()
 }
 function bannerMotion(){
  const enter=ease(.39,1.34,age),exit=ease(3.04,3.59,age),a=1-enter+exit;
@@ -101,7 +101,7 @@ function update(dt){
   if(t===run.end){if(leg===3)finish();else arriving()}
   else{
    audio.service(t,run);if(!braking&&run.end-t<=1.67){braking=true;audio.brake()}
-   if(leg===1)audio.stream(waterMix(position(t)))
+   if(leg===1||leg===2)audio.stream(waterMix(position(t)))
   }
   progress()
  }else if(state==='arrived'){

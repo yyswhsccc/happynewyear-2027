@@ -246,7 +246,8 @@ export function works(){
   c.seal();l.seal(fold(body,x,z,h+1.24,{at:x-32.23,y:-.201,kind:'tank'}))
  }
  // Clarifier and aeration galleries flanking the plant service lane.
- for(const [a,b] of [[-158,-14],[16,146]])for(const [m,n,count] of [[-69,-34,2],[-188,-102,5]]){
+ // Reserve the turning clearance at the service ends of the miniature pools.
+ for(const [m,n,count,west,east] of [[-69,-34,2,-155,73],[-188,-102,5,-158,108]])for(const [a,b] of [[west,-14],[16,east]]){
   const x=fallX+(a+b)*.078,z=fallZ+(m+n)*.078,w=(b-a)*.156,d=(n-m)*.156;
   const p=zone(group(scene,x,0,z),x,42),c=new Cut(p),l=new Garland(p);
   c.block('#828499',0,-.066,0,w,.36,d);
@@ -265,5 +266,4 @@ export function works(){
   for(const s of [-1,1])c.block('#77574b',s*(w/2-.25),.41,0,.44,.9,d+.41);
   c.seal();l.seal(passTimeForX(x-22))
  }
- net(fallX,fallZ-4.17,3.8,2.24,'#ba6a4b',5,2,'works',0,3.3,{at:fallX-22});
 }

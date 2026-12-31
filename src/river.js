@@ -278,6 +278,15 @@ function outlet(){
  steam(p,-3.73,-.23,4.53,6.66,2.26,13,.62,-.86);
  steam(p,4.3,-.17,4.291,6.74,2.12,5,.68,.91);
  steam(p,-.55,-.108,3.655,7.7,.937,7,1.17,-.53);
+ // Rounded ice shelves soften the corners where the shoreline turns back inland.
+ for(const side of [-1,1])for(let j=0;j<14;j++){
+  const x=162+side*(18.5+j*1.18),z=2.1+j*j*.054;
+  const shelf=zone(group(scene,x,channel,z),x,42);
+  drift(shelf,0,0,0,4.4,3.65+.34*cos(j*1.43));
+  drift(shelf,0,0,1.15,4.73,2.38+.47*sin(j*1.15));
+  if(j%2===0)grass(shelf,.18,2.9,.71,true);
+  ice(x,channel+.089,z+1.9,2.37+j%3,1.61)
+ }
  const haze=[plume(p,-1.167,.326,2.883,1.353,true),plume(p,2.382,.21,3.243,1.24,true),plume(p,-3.862,.137,3.464,.833,true),plume(p,1.895,.14,4.121,.538,true)],flow=cascade(p),birds=flock();
  return t=>{haze.forEach((v,i)=>v(t+i*1.481,.148,.094));flow(t);birds(t)}
 }
