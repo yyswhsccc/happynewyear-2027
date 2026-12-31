@@ -220,7 +220,7 @@ export function works(){
  const centres=[[7681,4716],[7718,4713],[7681,4671],[7719,4670],[7771,4663],[7807,4660],[7773,4699],[7810,4697],[7742,4731],[7764,4731],[7786,4731],[7807,4731]];
  for(const [j,point] of centres.entries()){
   const [x,z]=gb(...point),body=group(),p=group(body);
-  p.scale.set(j<8?1.39:.83,j<8?.81:.61,j<8?1.39:.83);
+  p.scale.set(j<8?1.39:.83,j<8?.52:.39,j<8?1.39:.83);
   const c=new Cut(p),l=new Garland(p),h=3.62+[0,.43,.45,.04][j%4],r=1.69;
   c.drum('#c8b59b',0,h/2,0,r,h);
   for(let i=0;i<32;i++){

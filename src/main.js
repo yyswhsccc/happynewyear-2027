@@ -1,3 +1,4 @@
+import {warmGift,showGift,clearGift,drawGift,launchAt,openTime} from './gift.js';
 import {city} from './city.js';
 import {stage,render,query,resize,renderer} from './paper.js';
 import {position,speed,legs,visits,end,ease,waterMix} from './route.js';
@@ -55,7 +56,7 @@ function arriving(){
  const name=visits[leg].name;
  stationName.textContent=name;banner.classList.toggle('long',leg===1);banner.hidden=false;
  banner.style.opacity=0;audio.stop();mode('arrived');armed=false;done=false;progress();
- audio.stream(0);visits[leg].photos.forEach(prepare)
+ audio.stream(0);visits[leg].photos.forEach(prepare);warmGift()
 }
 function bannerMotion(){
  const enter=ease(.39,1.34,age),exit=ease(3.04,3.59,age),a=1-enter+exit;
@@ -66,10 +67,13 @@ function bannerMotion(){
  stationName.style.transform='translateY('+((1-ease(.7,1.62,age))*-125+exit*115)+'%)';
 }
 function letter(){
- banner.hidden=true;present(visits[leg].photos);mode('unfold');audio.sheet(leg*5,true)
+ banner.hidden=true;present(visits[leg].photos);
+ if(showGift(leg))mode('gift');
+ else{mode('unfold');audio.sheet(leg*5,true)}
 }
 function closeCard(){
- if((state!=='reading'&&state!=='unfold')||magnified())return;
+ if(!['reading','unfold','gift'].includes(state)||magnified())return;
+ if(state!=='reading'){clearGift();pose(1)}
  if(paused)setPause(false);
  mode('collect');audio.sheet(leg*5,false)
 }
@@ -108,9 +112,13 @@ function update(dt){
   if(age>=3.5&&(done||audio.deviceStalled(age))){
    audio.stream(0);letter()
   }
+ }else if(state==='gift'){
+  if(age>=.48&&age-dt<.48)audio.land();
+  if(age>=1.17&&age-dt<1.17)audio.unbox(leg);
+  if(age>=launchAt){if(reduced)clearGift();mode('unfold');audio.sheet(leg*5,true)}
  }else if(state==='unfold'){
-  const f=Math.min(1,age/.72);pose(f);
-  if(f>=1){mode('reading');nav.classList.add('sleep')}
+  const f=reduced?1:Math.min(1,age/(openTime-launchAt));pose(f);
+  if(f>=1){clearGift();mode('reading');nav.classList.add('sleep')}
  }else if(state==='collect'){
   const f=Math.min(1,age/.49);pose(f,true);
   if(f>=1){hide();leg++;depart()}
@@ -122,6 +130,8 @@ function update(dt){
 function draw(dt,foley=true){
  let sound=foley&&state==='running'?audio.rustle:null;
  render(t,clock,dt,v=>{blocks(v,t);engine(v,clock,t,state==='running');cross(t,clock,dt,sound);fire(state==='end'?age+.06:-1)},sound);
+ if(state==='gift')drawGift(reduced?(age<1.17?.75:1.43):age);
+ if(state==='unfold'&&!reduced)drawGift(launchAt+age);
  if(sound)audio.flush(t);
  if(!started)pen(reduced?12:clock*2);
 }
@@ -159,7 +169,7 @@ stage.addEventListener('click',e=>{
 stage.onpointermove=wake;stage.onpointerdown=()=>{if(!started){audio.unlock();audio.greeting()}wake()};stage.onfocusin=wake;
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(magnified())closeZoom();else closeCard();return}
- if(state==='reading'&&e.key==='ArrowRight'&&!magnified()&&e.target!==time){e.preventDefault();closeCard();return}
+ if(['reading','gift','unfold'].includes(state)&&e.key==='ArrowRight'&&!magnified()&&e.target!==time){e.preventDefault();closeCard();return}
  if(e.target.closest('button,input'))return;
  if(e.code==='Space'||e.key==='Enter'){e.preventDefault();if(!started)begin();else if(!magnified())setPause(!paused)}
  if(!started||magnified())return;

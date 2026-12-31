@@ -175,8 +175,33 @@ function valley(){
  }
  c.seal(false)
 }
+// Low tracking angles reveal the far edge. Layer cut ridges well beyond the
+// mapped buildings, leaving the sight lines through the campus and river open.
+function treeLine(){
+ const rnd=createPrng(1772);
+ for(const [left,right,z0] of [[-68,204,-43],[182,410,-66],[391,711,-93],[677,855,-49]]){
+  for(let x=left;x<right;x+=29){
+   const g=zone(group(scene,x,-.24,z0),x,119),c=new Cut(g);
+   for(let j=0;j<3;j++){
+    const z=-j*6.4,points=[[-.08,0]],shade=['#354e77','#506d97','#819fc0'][j];
+    const H=t=>2.2+2.25*j+1.14*sin(.17*t+j)+1.42*cos(.085*t-2.2*j);
+    for(let k=0;k<=27;k++)points.push([k*29/27,H(x+k*29/27)]);
+    points.push([29.02,0]);
+    c.die(shade,0,0,z,points,.1);
+    if(j===2)continue;
+    for(let i=0;i<16;i++){
+     const u=(i+rnd())*29/16,h=rnd.range(1.45,4.4),bottom=H(x+u)-.5,w=h*rnd.range(.21,.34);
+     const ink=rnd.pick(['#1b3d59','#234864','#225163','#305066','#31466b']);
+     c.die(ink,u,bottom,z+.32,(i%3===0?
+      [[-1,0],[-.52,.42],[-.73,.42],[-.35,.7],[-.47,.7],[0,1],[.47,.7],[.35,.7],[.73,.42],[.52,.42],[1,0]]:
+      [[-1,0],[-.36,.57],[-.59,.57],[0,1],[.59,.57],[.36,.57],[1,0]]).map(([a,b])=>[a*w,b*h]),.066)
+    }
+   }c.seal(false)
+  }
+ }
+}
 export function landscape(){
- ground();valley();
+ ground();valley();treeLine();
  for(let i=-19;i<20;i+=rand.range(1.4,3.3))pine(i,-rand.range(12,17),rand.range(3.7,7.7),rand()>.64,-.17,i<15);
  for(let [x,z,h] of [[-9.7,-6,7.5],[-8.04,-5.33,5.61],[-6.97,-3.95,3.29],[-3.8,-11.5,4.6],[2.5,-9.4,3.7],[5.9,-7.7,4.7],[7.66,-5,5.24],[9.44,-7.53,6.8],[13.8,-4,4.2],[19.2,-6,6.2]])pine(x,z,h,true,-.16,x<10);
  for(const [e,n] of [[199,350],[227,351],[368,359],[431,393],[478,482],[496,530],[518,569],[412,681],[437,677],[473,623],[608,564],[637,570],[648,620],[643,699],[679,789],[686,810],[738,791],[818,856],[857,872]])pine(...ua(e,n),rand.range(2.6,5.4),true);
@@ -200,6 +225,11 @@ export function landscape(){
    const g=zone(group(scene,x,-.19,Z-5),x,58);
    drift(g,0,0,0,13,rand.range(3.1,6.8))
   }
+ }
+ // A nearer belt of evergreens breaks up the fields at the campus edge.
+ for(const [x,z] of [[17,-6],[22,-8],[26,-11],[31,-8],[34,-6],[42,-11],[50,-5],[56,-4],[67,-3],[99,-11],[106,-14],[125,-12],[135,-10],[698,-43],[709,-40],[734,-32],[749,-35]]){
+  const edge=zone(group(scene,x,-.19,z),x,64);drift(edge,0,0,-2.35,11.7,rand.range(1.1,2.7));
+  for(const offset of [-1.22,1.17])pine(x+offset,z+rand.range(-1,1),rand.range(2.64,5.87),rand()>.86,-.19,true)
  }
  for(let i of [-6.98,6.92,11,18,39,66,82,93,111,136,151,172,202,227,244,268,287,308,328,351,380,402,418,465,478,515,533,579,598,611,630,657,682,698,714,729,740,755,770,782,794,804,820]){
   const {z,yaw}=rail(i);lamp(i-2.66*sin(yaw),z-2.66*cos(yaw))

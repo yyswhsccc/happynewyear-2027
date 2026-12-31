@@ -120,8 +120,8 @@ export function city(){
       const dx=a+(u-a)*j/n-v.x,dz=b+(q-b)*j/n-v.z;
       const depth=si*dx+co*dz,side=Math.abs(co*dx-si*dz);
       if(depth<=0||side>=11)continue;
-      const f=ease(0,2.3,depth)*(1-ease(6,11,side));
-      const roof=Math.min(1,(.74+Math.max(0,depth-1.5)*slope)/height);
+      const f=ease(0,2.3,depth)*(1-ease(6.7,11,side));
+      const roof=Math.min(1,(.36+Math.max(0,depth-1.85)*slope)/height);
       fade=Math.min(fade,1-(1-roof)*f)
      }
     }

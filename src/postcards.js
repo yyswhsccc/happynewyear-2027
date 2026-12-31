@@ -1,5 +1,6 @@
 import {P2,stage} from './paper.js';
 import {ease} from './route.js';
+import {clearGift} from './gift.js';
 import {event} from './sound.js';
 export const $=s=>document.querySelector(s);
 const mail=$('#mail'),stock=$('#stock'),viewer=$('#zoom'),large=$('#zoom img');
@@ -8,25 +9,25 @@ const paper=P2.paperSheet({size:512,seed:4751,color:'#fffdf5',fibres:.68,mottle:
 stock.style.setProperty('--paper','url('+paper.toDataURL('image/jpeg',.92)+')');
 export function prepare(key){
  if(!key||images.has(key))return;
- const im=new Image();im.decoding='async';im.src='./photos/'+key+'.jpg';images.set(key,im)
+ const im=new Image();im.decoding='async';im.src='./photos/prints/'+key+'.jpg';images.set(key,im)
 }
-const captions={street:'Snowy street at blue hour',gables:'A tower and lit gables',balcony:'Christmas lights on a balcony',river:'A winter river and golden reeds'};
+const captions={campus:'A visitor on the snowy campus',wanted:'A squirrel on a wanted poster',ice:'Blue ice along the wooded riverbank',street:'Snowy street at blue hour',gables:'A tower and lit gables',balcony:'Christmas lights on a balcony',river:'A winter river and golden reeds'};
 let prints=[],photo,origin;
 export function present(keys){
  stock.replaceChildren();
  prints=keys.map((key,i)=>{
-  const single=keys.length===1,portrait=key==='river'||key==='balcony';
-  const w=single?(portrait?30:51):(portrait?25.6:38.6);
+  const portrait=!['street','gables'].includes(key),pair=keys.length===2;
+  const w=pair?28.8:portrait?25.6:38.6;
   const h=(w-2)*(portrait?4/3:3/4)+3.6;
-  const sheet=document.createElement('button'),img=key?document.createElement('img'):document.createElement('span');
+  const sheet=document.createElement('button'),img=document.createElement('img');
   sheet.className='print';sheet.style.width=w+'cqw';sheet.style.height=h+'cqw';sheet.disabled=true;
-  if(key){
-   prepare(key);img.src=images.get(key).src;img.alt=captions[key];img.draggable=false;
-   img.onerror=()=>{images.delete(key);sheet.setAttribute('aria-label','Retry photograph');sheet.onclick=()=>{prepare(key);img.src=images.get(key).src;sheet.onclick=select}};
-   function select(){if(!img.naturalWidth||magnified())return;photo=img;event('select',{key});openZoom()}
-   sheet.onclick=select
-  }else{
-   img.className='blank';sheet.setAttribute('aria-label','Blank postcard')
+  prepare(key);img.src=images.get(key).src;img.alt=captions[key];img.draggable=false;
+  img.onload=()=>sheet.removeAttribute('aria-label');
+  img.onerror=()=>{images.delete(key);sheet.setAttribute('aria-label','Retry photograph')};
+  sheet.onclick=()=>{
+   if(!img.naturalWidth){prepare(key);img.src=images.get(key).src;return}
+   if(magnified())return;
+   photo=img;event('select',{key});openZoom()
   }
   sheet.append(img);stock.append(sheet);
   return {sheet,key,index:i,offset:i-(keys.length-1)*.5}
@@ -34,20 +35,20 @@ export function present(keys){
  mail.hidden=false;stage.classList.add('reading');pose(0)
 }
 export function pose(q,closing=false){
- const f=ease(0,1,q),k=closing?f:1-f;
- for(const {sheet,key,offset:i,index} of prints){
-  const fan=closing?1-f:ease(index*.095,.81+index*.09,q);
-  const lift=closing?f:1-ease(0,.71,q);
-  const dx=(prints.length>1?-1.1:0)+i*18.7*fan+lift*(closing?50:-3);
-  const dy=(prints.length>1?Math.abs(i)*4.3-1.1:0)*fan+lift*(closing?4:22);
-  const angle=(prints.length>1?i*14.5:-3)*fan+lift*(closing?15:-8);
-  sheet.style.transform='translate(-50%,-50%) translate3d('+dx+'cqw,'+dy+'cqw,'+(-lift*40)+'cqw) rotateZ('+angle+'deg) rotateX('+lift*55+'deg) scale('+(1-lift*.48)+')';
-  sheet.disabled=!key||q<1||closing
+ const f=ease(0,1,q),pair=prints.length===2;
+ for(const {sheet,offset:i,index} of prints){
+  const u=closing?1:ease(index*.065,.62+index*.065,q);
+  const fan=closing?1-f:ease(.23+index*.069,.86+index*.065,q);
+  const dx=(pair?0:-1.1)+i*(pair?22.5:18.7)*fan+(closing?f*53:0);
+  const dy=(pair?0:Math.abs(i)*4.3-1.1)*fan+21*(1-u)-4.8*Math.sin(u*Math.PI)+(closing?4*f:0);
+  const angle=i*(pair?23:14.5)*fan+(closing?15*f:-4*(1-u));
+  sheet.style.transform='translate(-50%,-50%) translate3d('+dx+'cqw,'+dy+'cqw,'+(-21*(1-u))+'cqw) rotateZ('+angle+'deg) rotateX('+(1-u)*24+'deg) scale('+(.56+.44*u)+')';
+  sheet.disabled=q<1||closing
  }
- mail.style.opacity=Math.min(1,(1-k)*5);$('#skip').hidden=q<.65||closing
+ mail.style.opacity=closing?Math.min(1,(1-f)*5):1;$('#skip').hidden=q<.86||closing
 }
 export function hide(){
- origin=null;mail.hidden=true;stage.classList.remove('reading');closeZoom()
+ origin=null;clearGift();mail.hidden=true;stage.classList.remove('reading');closeZoom()
 }
 mail.addEventListener('pointerdown',e=>{
  if(e.isPrimary&&e.button===0)origin=[e.clientX,e.clientY,e.pointerId]
@@ -58,7 +59,7 @@ addEventListener('pointerup',e=>{
  const dx=e.clientX-origin[0],dy=e.clientY-origin[1];origin=null;
  if(!mail.hidden&&!magnified()&&dx>Math.max(32,stage.clientWidth*.09)&&dx>Math.abs(dy)*1.5)$('#skip').click()
 });
-let x=0,y=0,k=1;
+let x=0,y=0,k=1,selection=0;
 const pointers=new Map();
 export const magnified=()=>!viewer.hidden;
 function transform(){
@@ -75,11 +76,16 @@ function zoomAt(f,a,b){
 }
 export function closeZoom(){
  if(!magnified())return;
- pointers.clear();viewer.hidden=true;large.removeAttribute('src');if(!mail.hidden)photo?.parentNode?.focus({preventScroll:true});event('zoom-close')
+ selection++;pointers.clear();viewer.hidden=true;large.removeAttribute('src');if(!mail.hidden)photo?.parentNode?.focus({preventScroll:true});event('zoom-close')
 }
 export function openZoom(){
  if(!photo||photo.parentNode.disabled||mail.hidden||$('#skip').hidden)return;
- large.src=photo.src;large.alt=photo.alt;viewer.hidden=false;$('#exit').focus({preventScroll:true});reset();event('zoom-open')
+ const id=++selection,original=new Image();
+ large.src=photo.src;large.alt=photo.alt;viewer.hidden=false;
+ // Keep the lightweight print visible while its uncropped original is decoding.
+ original.onload=()=>{if(id===selection&&!viewer.hidden)large.src=original.src};
+ original.src=photo.src.replace('/prints/','/').replace('/wanted.jpg','/wanted.png');
+ $('#exit').focus({preventScroll:true});reset();event('zoom-open')
 }
 
 $('#reset').onclick=reset;$('#exit').onclick=closeZoom;

@@ -192,3 +192,18 @@ export function stream(strength){
  if(!flow||flow.owner!==bus)flow={...air(ctx.currentTime,1,0,1120,1400,.477,.04,0,true),owner:bus};
  level(flow.v.gain,.091*strength,.16)
 }
+// Soft cardboard contact and a short release of air under the lid.
+export function land(){
+ if(!ctx||ctx.state!=='running')return;
+ const t=ctx.currentTime+.005;
+ air(t,.19,.28,350,87,.73,.006);air(t+.012,.116,.053,2180,498,.95,.005);
+ partial(t,143,.186,.048,0,null,.48);event('parcel-land')
+}
+export function unbox(leg){
+ if(!ctx||ctx.state!=='running')return;
+ const t=ctx.currentTime+.006;
+ paper.flap({key:'lid'+leg,size:1.14,up:true,distance:0,seed:hashSeed('lid',leg)});
+ air(t,.52,.139,610,1970,.57,.089);
+ for(let j=0;j<8;j++)air(t+.14+j*.047,.17,.031,3250-j*160,770,.85,.006,Math.sin(j)*.41);
+ event('parcel-open')
+}

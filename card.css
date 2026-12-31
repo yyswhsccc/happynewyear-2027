@@ -28,10 +28,10 @@ input::-moz-range-thumb{background:#fff2bd;border:0}
 #again{position:absolute;bottom:13%;left:9%;transform:translateX(-50%);width:clamp(44px,6cqw,64px)}
 #mail{display:grid;place-items:center;perspective:160cqw;z-index:3;background:#09143052}
 #stage.reading #world{filter:blur(4px) brightness(.64)}
-#stock{position:absolute;inset:7% 0 19%;pointer-events:none;transform-style:preserve-3d}
-.print{position:absolute;display:block;aspect-ratio:auto;left:50%;top:50%;background:#fffaee var(--paper);padding:1cqw 1cqw 2.6cqw;border-radius:.22cqw;box-shadow:0 1px #f8f4eb,0 2px #d6c6b2,0 3px #b4a593,0 1.35cqw 3.6cqw #03092377,0 .42cqw .81cqw #0d122955;transform-origin:50% 86%;pointer-events:auto;touch-action:none;transition:filter .22s,translate .22s}
-.print img,.print .blank{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.blank{box-shadow:inset 0 1px 2px #7c705138;background:linear-gradient(160deg,#dcc9af41,#af9e8618)}
+#parcel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#stock{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d}
+.print{position:absolute;display:block;aspect-ratio:auto;left:50%;top:43%;background:#fffaee var(--paper);padding:1cqw 1cqw 2.6cqw;border-radius:.22cqw;box-shadow:0 1px #f8f4eb,0 2px #d6c6b2,0 3px #b4a593,0 1.35cqw 3.6cqw #03092377,0 .42cqw .81cqw #0d122955;transform-origin:50% 86%;pointer-events:auto;touch-action:none;transition:filter .22s,translate .22s}
+.print img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .print:not(:disabled):focus-visible{z-index:2;outline:.28cqw solid #ffde8d;background:#fffaf1 var(--paper);translate:0 -2cqw}
 .print:disabled{cursor:default;opacity:1;background:#fffaf1 var(--paper)}
 @media(hover:hover){.print:not(:disabled):hover{z-index:2;translate:0 -2.1cqw;background:#fffaf1 var(--paper);filter:brightness(1.05)}}
@@ -40,7 +40,7 @@ input::-moz-range-thumb{background:#fff2bd;border:0}
 #skip span{font:normal 1.18em Georgia;animation:glide 1.7s ease-in-out infinite}
 @keyframes glide{50%{transform:translateX(.75cqw)}}
 @media(prefers-reduced-motion:reduce){#skip span{animation:none}}
-@media(max-width:600px){#skip{bottom:max(16.5%,35px)}#stock{inset:3% 0 26%}}
+@media(max-width:600px){#skip{bottom:max(16.5%,35px)}.print{top:38.5%}}
 #zoom{position:fixed;display:grid;place-items:center;z-index:12;background:#060c1bf7;touch-action:none;cursor:grab;overflow:hidden}
 #zoom img{pointer-events:none;width:100%;height:100%;position:absolute;object-fit:contain;transform-origin:50% 50%;will-change:transform}
 #zoom button{width:44px;margin:8px}
