@@ -97,3 +97,8 @@ This section overrides anything above it. The animated ticket for link previews 
 - `lamps.js`: eight small street lamps, six big ones (snowmen, presents, snow globe, candle, bells, ornament), twelve poses a second.
 - Ending: "Welcome to 2027!" appears exactly once. The sparks of five shells become the letters (`newyear.js`).
 - `cottages.js`: low cottages and half-size lamps on the reader's side of Queen Mary Park in place of the long sheds; the nearer the rails, the lower. The brick of the North Campus sign carries the navy arms with the motto (`armsOnBrick`), the glass keeps its own shield; no lamp may stand before the sign.
+
+## The coyote (31 December)
+- `src/coyote.js`, after the owner's photograph; the most important figure of the card (it is how the two friends met). Keep it natural in size: sitting, about half as high as the carriage. Three scenes and nowhere in between: waits at the University, plays, dashes off; comes up behind the Garneau Theatre when the crowd starts and leads the letters over the bridge right behind the train; has caught up at the last station.
+- It calls twice (`howls`), with one phrase of the owner's recording (`sounds/howl.mp3`), the mouth following its loudness; everything else is turned down meanwhile. `regard()` brings the lens closer and back (`look` in `paper.js`). The second call comes after the words stand; the replay button waits for it.
+- At the end the control bar is gone for good. In the lower left corner: replay, and above it the credits as a round button (new tab, never by itself).

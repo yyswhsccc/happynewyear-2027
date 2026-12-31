@@ -40,7 +40,7 @@ function build(){
  ctx=paper.unlock();noise=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
  const mine=ctx,n=noise.getChannelData(0),rnd=createPrng(72955);
  for(let i=0;i<n.length;i++)n[i]=rnd()*2-1;
- mixer();thread();ctx.addEventListener('statechange',()=>{if(ctx!==mine)return;blocked=!held&&ctx.state!=='running';event('audio',{state:ctx.state})})
+ mixer();thread();cry();ctx.addEventListener('statechange',()=>{if(ctx!==mine)return;blocked=!held&&ctx.state!=='running';event('audio',{state:ctx.state})})
 }
 // A closed context, or one whose clock stands still although it says it runs (headphones
 // unplugged, the computer woken up), cannot be resumed. Begin again with a new one.
@@ -135,6 +135,15 @@ export function greeting(){
  if(!ctx)return;
  steam();whistle(ctx.currentTime+.06);event('whistle')
 }
+/** The coyote: one whole call from the recording the owner gave (sounds/howl.mp3). Everything else steps back while it lasts. */
+let call=null,callFor=null;const cry=()=>{if(callFor===ctx)return;const mine=callFor=ctx;call=null;fetch(new URL('../sounds/howl.mp3',import.meta.url)).then(r=>r.arrayBuffer()).then(b=>mine.decodeAudioData(b)).then(b=>{if(callFor===mine)call=b}).catch(()=>{})};
+export function howl(){
+ if(!ctx||ctx.state!=='running')return;cry();if(!call)return;
+ const t=ctx.currentTime+.01,s=ctx.createBufferSource(),g=ctx.createGain(),here=bus;s.buffer=call;g.gain.value=.62;s.connect(g);g.connect(paper.chain.bus);clean(s,()=>g.disconnect());s.start(t);
+ here.gain.cancelScheduledValues(t);here.gain.setTargetAtTime(.3,t,.12);here.gain.setTargetAtTime(1,t+call.duration-.3,.45);event('howl')
+}
+/** One paw in dry snow. */
+export function paw(){if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime+.004;air(t,.075,.05+.02*random(),1500+500*random(),520,.8,.006,-.1);air(t,.05,.045,260,120,.8,.005,-.1)}
 let shot=0;
 export function spark({size=6,kind='peony'}={}){
  if(!ctx||ctx.state!=='running')return;
@@ -275,7 +284,7 @@ export function monitoring(){return ctx&&{ctx,master:paper.chain.master}}
 // the next pass, so there is no seam; a third of a second more at either end for the decoder.
 const reels=[];
 /** Fetch the recordings that are only heard on the way. */
-export const fetchTapes=()=>reels.forEach(r=>r());
+export const fetchTapes=()=>{reels.forEach(r=>r());if(ctx)cry()};
 function ring(file,length,gain,curve,glide){
  let tape=null,live=null,owner=null;const reel=()=>tape??=fetch(new URL(file,import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);reels.push(reel);
  function begin(){

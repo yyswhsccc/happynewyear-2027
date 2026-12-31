@@ -258,6 +258,12 @@ function inPicture(s,slack=6){
  margin.copy(s).radius+=slack;
  return frustum.intersectsSphere(margin)&&s.center.distanceTo(camera.position)-s.radius<REACH
 }
+/** at: {w, x, y, z, dist, pitch, yaw} brings the lens closer to one thing for a while, w from 0 to 1. */
+export const look={at:null};
+function closer(v){
+ const {w,x,y,z,dist,pitch,yaw}=look.at,mix=(a,b)=>a+(b-a)*w,D0=Math.hypot(...v.pos.map((q,k)=>q-v.target[k])),p=mix(Math.asin((v.pos[1]-v.target[1])/D0),pitch),q=mix(v.yaw,yaw),d=Math.exp(mix(Math.log(D0),Math.log(dist)));
+ v.target=[mix(v.target[0],x),mix(v.target[1],y),mix(v.target[2],z)];v.pos=[v.target[0]+d*Math.cos(p)*Math.sin(q),v.target[1]+d*Math.sin(p),v.target[2]+d*Math.cos(p)*Math.cos(q)]
+}
 let settled=false;
 /** Start preparing every material in the background, all at once, while the page goes on building. */
 export async function compile(){
@@ -269,7 +275,7 @@ export async function compile(){
 let small1=false;
 export function rehearse(draw){small1=true;try{draw()}finally{small1=false;lens.rtScene.viewport.set(0,0,lens.rtScene.width,lens.rtScene.height)}}
 export function render(t,clock,dt,update,foley){
- const v=view(t),x=v.x;
+ const v=view(t),x=v.x;if(look.at)closer(v);
  camera.position.set(...v.pos);camera.lookAt(...v.target);
  lens.focus.set(...v.target);lens.focus.y=1.77+v.stop*1.45+4.64*v.roof;lens.o.focusBand=.31+.09*v.open+.084*v.stop+.383*v.roof;lens.o.depthWeight=.59-.45*v.roof+.24*v.open-.62*ease(lastX-23,lastX-1,x);lens.o.farGain=.97-.38*v.open-.46*ease(lastX-23,lastX-1,x);
  lens.focus.y+=v.lift+3.34*v.sky;lens.o.focusBand+=.33*v.sky;lens.o.depthWeight*=1-.86*v.sky;
