@@ -1,5 +1,5 @@
 import {T,scene,Cut,Garland,group,block,snow,createPrng} from './paper.js';
-import {ua,gb,sq,rail,closer,cut} from './route.js';
+import {ua,gb,sq,rail,railZ,closer,cut} from './route.js';
 import {roads} from './streets.js';
 import blocks from './blocks.js';
 import {goldbarHas} from './goldbar.js';
@@ -26,7 +26,7 @@ function cutBlock(k,metres,ring){
  const height=Math.max(.57,metres*(local?map.scale:.074));
  const w=Math.max(...a)-Math.min(...a),d=Math.max(...b)-Math.min(...b);
  if(Math.min(w,d)<(local?.21:.47))return;
- if(Math.hypot(x-630,z-26)<5)return;                  // a long shed that only ever lay flat before the last bend
+ if(k==='sq'&&x>586&&x<668&&z>railZ(x)+5)return;       // the long sheds on the reader's side: cottages.js stands there
  if(!local&&(Math.max(w,d)<.87||Math.min(w,d)<height*.13))return;
  const p=group(scene,x,-.196,z),c=new Cut(p),lights=new Garland(p);
  const pts=poly.map(([u,v])=>[u-x,z-v]),ink=rng.pick(colours[k]||colours.sq);

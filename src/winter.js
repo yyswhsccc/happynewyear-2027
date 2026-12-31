@@ -186,7 +186,7 @@ export function landscape(){
   const edge=zone(group(scene,x,-.19,z),x,64);drift(edge,0,0,-2.35,11.7,rand.range(1.1,2.7));
   for(const offset of [-1.22,1.17])pine(x+offset,z+rand.range(-1,1),rand.range(2.64,5.87),rand()>.86,-.19)
  }
- for(let i of [-6.98,6.92,11,18,39,66,82,93,111,136,151,172,323,339,356,380,398,...[514,530,577,590,610,696,711,722,737,752,764,776,786,802].map(x=>x-cut)]){
+ for(let i of [-6.98,6.92,11,18,39,66,82,93,111,136,151,323,339,356,380,398,...[514,530,577,590,610,696,711,722,737,752,764,776,786,802].map(x=>x-cut)]){
   if(i>664&&i<716)continue;const {z,yaw}=rail(i);standard(i-2.66*sin(yaw),z-2.66*cos(yaw))
  }
  for(let x=-11;x<lastX+6;x+=rand.range(1.57,3.44)){

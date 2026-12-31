@@ -109,7 +109,7 @@ const big={
 };
 const TALL={classic:3.56,candy:3.3,pair:3.6,globes:3.4,crook:3.3,star:3.9,stockings:3.56,baubles:3.56,snowman:5.2,gifts:4.3,globe:3.2,candle:4,bells:3.7,ornament:3.3};
 /** Builds one and folds it into the page; its lights come on once it stands. */
-function raise(kind,x,z,{n=0,yaw=0,k=1}={}){
+export function raise(kind,x,z,{n=0,yaw=0,k=1}={}){
  const p=group(),node=group(p),c=new Cut(node),l=new Garland(node),sprites=[],more=[];node.scale.setScalar(k);
  const tool={c,l,node,x,n,p:POSTS[(n*3+round(abs(x)))%5],look:0,extra:(...g)=>more.push(...g),live:fn=>lively.push([x,fn,p]),top:(m,...at)=>put(node,m,...at),
   glow(a,b,d,w,o=.79,col='#ff963c',at=node){const s=spill(at,a,b,d,w*.95,w*1.06,o,col);sprites.push([s,o]);return s}};
