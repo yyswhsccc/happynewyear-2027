@@ -7,7 +7,7 @@ import {ua,poster,timeAt,ease,legs} from './route.js';
 const {max,min,sqrt}=Math;
 export const WIDE=14,HIGH=WIDE*4/3,FOOT=.55,TOP=FOOT+HIGH;
 /** When the roll is let go, and how long it falls. */
-export const unroll={from:timeAt(poster.at-7.2),time:.46};
+export const unroll={from:timeAt(poster.at-7.2)-.3,time:.46};          // three tenths of a second sooner than the engine is level with it (the owner)
 const CORE=.13,THICK=.1;                                  // the bar inside the roll; the stock a little thicker than it is, so that the roll is seen
 const rollAt=l=>sqrt(CORE*CORE+max(0,HIGH-l)*THICK/PI);
 /** How much of it hangs, t seconds after it was let go: heavy, faster and faster. */
