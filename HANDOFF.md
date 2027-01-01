@@ -204,3 +204,8 @@ This section overrides anything above it. Every request here is the owner's.
 - Changed the three town paths in `src/onions/paths.js` only, plus the built bundle and its HTML version. The riders and wave, the roof return, the train and the 108.05 s travel clock stay on their previous cues. The station and photo waits are untouched.
 - In the 4:3 view all three centres now stay in frame together for about 8.5 seconds, up from 6.4 seconds. Measured against the route camera at 60 samples per second. Checked clearances against the island meshes, reviewed desktop, wide and portrait renders, and exercised pause, resume and seeking in the built page.
 - Local review in outputs/Onion/Coast.html uses a silent 17-second excerpt beginning at travel time 61.85 s. Awaiting the owner's review before publishing.
+
+## Single approach for the pale pink Onion
+- The previous shared flight and rail detour went live in 6c4b2a8. This local revision changes only the entrance keys for rose in src/onions/paths.js and rebuilds the card.
+- Camera distance reaches one minimum at about 68.35 s of travel, replacing the two passes at 67.05 and 68.93 s. The west approach, final departure, both other crews and the roof return stay on their existing paths. The shared view remains 8.52 s in 4:3.
+- Checked camera depth and distance at 240 Hz with and without bobbing, rail and island clearances, desktop and portrait frames, and pause, resume and seeking in the built page. The local preview outputs/Onion/Glide.html covers 64.45–71.95 s at 60 fps. The preview stays outside the site.
