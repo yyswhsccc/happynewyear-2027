@@ -199,3 +199,8 @@ This section overrides anything above it. Every request here is the owner's.
 - The music plays on while it is open (the owner thought of a pause and took it back). Only the picture rests.
 - `credits.html` still works by itself; there its arrow opens the card.
 
+
+## More time together above the islands (local review from a904e9a)
+- Changed the three town paths in `src/onions/paths.js` only, plus the built bundle and its HTML version. The riders and wave, the roof return, the train and the 108.05 s travel clock stay on their previous cues. The station and photo waits are untouched.
+- In the 4:3 view all three centres now stay in frame together for about 8.5 seconds, up from 6.4 seconds. Measured against the route camera at 60 samples per second. Checked clearances against the island meshes, reviewed desktop, wide and portrait renders, and exercised pause, resume and seeking in the built page.
+- Local review in outputs/Onion/Coast.html uses a silent 17-second excerpt beginning at travel time 61.85 s. Awaiting the owner's review before publishing.
