@@ -166,5 +166,6 @@ export function newYear(){
   for(const m of [light,solid])m.visible=m.material.uniforms.a.value>.004;
   string(calm?(t>0?99:-9):t-FORMED+.15,t,height);
   return live?shine:0
- },{shells,last:FORMED+.8})
+ // When the sparks start to read as words, before the lights run round their edges.
+ },{shells,last:FORMED+.8,words:calm?0:FORMED-1.16})
 }

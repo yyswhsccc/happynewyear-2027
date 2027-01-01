@@ -14,7 +14,7 @@ export async function load(files){
   const none=document.createElement('canvas');none.width=none.height=8;pictures.set(f,none)
  }))
 }
-function texture(f){
+export function texture(f){
  if(!textures.has(f)){
   const t=new T.Texture(pictures.get(f));t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;textures.set(f,t)
  }
@@ -45,7 +45,7 @@ function film(f,region,n){
 }
 /** cap: greatest half thickness, height units. swell: 1 is as round as it is wide.
  * tuck: how many cells the flanks reach inward for their colour, past a painted rim light. */
-function cushion(f,region,{n=48,swell=.8,cap=.24,tuck=0}={}){
+export function cushion(f,region,{n=48,swell=.8,cap=.24,tuck=0}={}){
  const s=film(f,region,n),{nx,ny}=s,[rx,ry,rw,rh]=region,pos=[],uv=[],ix=[],id=new Map();
  const thick=(i,j)=>{const t=s.at(i,j)*swell;return cap*Math.tanh(t/cap)};
  // A grid point just outside is drawn in to the cut edge. There the two halves share

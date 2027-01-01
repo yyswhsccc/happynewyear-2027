@@ -1,4 +1,5 @@
 import {roosts} from './roost.js';
+import {visitors,files as onionFiles} from './onions/flight.js';
 import {spell} from './spell.js';
 import {wanted} from './poster.js';
 import {load,breath,upload} from './plush.js';
@@ -67,7 +68,7 @@ function depart(first=false){
  mode('running');braking=false;if(!first)audio.steam();if(leg<3)visits[leg].photos.forEach(prepare)
 }
 // The replay button comes when the display is over, the words stand and all their lamps burn.
-const whole=10;
+let whole=10, flyBy;
 let pressed=-9999;
 function begin(){
  if(started)return;
@@ -166,7 +167,11 @@ function update(dt){
 }
 function scenery(dt,sound){
  breath.value=clock;
- render(t,clock,dt,v=>{engine(v,clock,t,state==='running');banner1(t,clock);flight(t,v,renderer.domElement.height);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v,t);lampLife(clock,v);portal(t,clock);const px=renderer.domElement.height;magic(t,clock,v,px);shine(Math.max(sky(t,px),fire(state==='end'?age+.06:-9,px)))},sound)
+ render(t,clock,dt,v=>{engine(v,clock,t,state==='running');banner1(t,clock);flight(t,v,renderer.domElement.height);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v,t);lampLife(clock,v);portal(t,clock);const px=renderer.domElement.height;magic(t,clock,v,px);
+  const finaleTime=state==='end'?age+.06:-9;
+  shine(Math.max(sky(t,px),fire(finaleTime,px)));
+  return flyBy(t,finaleTime-fire.words,px);
+ },sound)
 }
 function draw(dt,foley=true){
  let sound=foley&&state==='running'?audio.rustle:null;
@@ -252,6 +257,7 @@ function loading(done=false){
  *  a new stretch, one picture has to go out, or the browser would not hear of it. */
 const rest=()=>new Promise(r=>{const c=new MessageChannel(),go=()=>c.port2.postMessage(0);c.port1.onmessage=()=>r();if(!loading())return go();let once=()=>{once=()=>{};go()};requestAnimationFrame(()=>once());setTimeout(()=>once(),60)});
 async function init(){
+ const readyOnions=load(onionFiles);
  await Promise.all([document.fonts.load('126px Berkshire'),load(['./face.webp','./nap.webp'])]);
  await rest();pen=lettering(ink,inspect?2800:Math.min(2800,Math.ceil(ink.clientWidth*Math.min(3,devicePixelRatio||1))));engine=train();city();await rest();landscape();if(!inspect)early();await rest();stations();works();await rest();{const found=landmarks(),game=arena(found.rogers);// The crowd is loudest beside the arena and is left behind as the train goes out onto the bridge.
 match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;audio.crowd(state==='running'?ease(-25,-6,d)*(1-ease(2,46,d)):0);for(const f of found.live||[])f(clock,v)}}await rest();span=crossing();cross=river();await rest();magic=quarters();finale();await rest();sky=overRiver();fire=newYear();neighbourhood();await rest();banner1=wanted();flight=spell(engine);friends=roosts();await rest();parade(field);hamlet(field);await rest();meadows(-46,30,52);grove(36,203,lots);await rest();
@@ -263,6 +269,7 @@ match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;audio.crowd(sta
  meadows(322,404,34,77);
  await rest();if(!query.has('nodress'))dress();
  portal=gate();banner1.clear();
+ await readyOnions;flyBy=visitors();whole=Math.max(whole,fire.words+4.08);
  stage.tabIndex=0;stage.setAttribute('aria-label','Happy New Year 2027!');controls();
  if(inspect){window.frame=frame;frame(0);window.captureFrame=(q,quality)=>{
   frame(q);const c=document.createElement('canvas'),src=renderer.domElement;

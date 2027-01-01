@@ -347,7 +347,8 @@ export function render(t,clock,dt,update,foley){
   }
  }
  lightTime.value=clock;lightTravel.value=t;px.value=res.y;
- update?.(v);
+ const approach=update?.(v)||0;
+ storm.uniforms.approach.value=approach;
  storm.step(dt,res.x,res.y,{wind:.29+v.air*.54+.18*Math.sin(clock*.41),focus:camera.position.distanceTo(lens.focus),amount:1,night:.78,zoom:-.65});
  storm.uniforms.clock.value=clock*.68;storm.uniforms.travel.value=.29*clock-.43*Math.cos(clock*.41)+x*.21;
  temp.set(x+5.26*Math.cos(v.heading),1.96+v.lift,v.z-5.26*Math.sin(v.heading));camera.updateMatrixWorld();temp.project(camera);storm.uniforms.warm.value.set(temp.x*.5+.5,temp.y*.5+.5);

@@ -169,3 +169,10 @@ This section overrides anything above it. Every request here is the owner's.
 - No lanterns there: they were tried and the owner had them taken away. Nothing may lie over the picture or the words of the poster, and the presents stay clear of the Butterdome.
 - The pace past the poster is the owner's: `poster.pace` 5.8 in `src/route.js`.
 
+
+## The visitors above the floating town (local review, based on 79ec29c)
+
+- The three WebPs in `src/onions/` are the left, middle and right figures from the owner's original transparent sheet, sliced and registered with lemo-animi on a common 712 × 788 canvas. Preserve the 715 foot line and seat coordinates. `riders.js` uses the card's closed cushion meshes, separate head and stem motion for all twelve riders, individual blinks, warm feet and a jointed wave.
+- `paths.js` places the three flights in town coordinates relative to the street cue. `flight.js` uses route time for the flight, wind, lights and dust, including when seeking backwards. The close pass changes lens focus and the existing snow shader for a few seconds. There are no extra stops or changes to the train, audio, photographs or route.
+- `fire.words` in `newyear.js` marks the early letter reveal. Return the left purple Onion at that cue, before the bulbs finish. It settles onto the snow to the right of the red gable 3.46 seconds later. Replay stays gated through the landing.
+- Run `bun build.mjs` and serve the worktree over local HTTP. In export mode inspect travel seconds 65.12, 66.84, 69.5, 71.87, 75.3, 113.95, 115.75, 117.7. Production Chrome desktop and emulated portrait touch tests covered start, pause, resume, scrubbing both ways, the end and replay. Review renders and scripts are outside this worktree in the parent directory. No publication until the owner approves the review.
