@@ -50,27 +50,52 @@ function rebuild(){
  try{if(old&&old.state!=='closed')old.close().catch(()=>{})}catch{}
  build()
 }
-// The music: the owner's own file (sounds/music.m4a), the silence at both ends cut off and the end put on the beat of the
-// beginning, so that it goes round and round until the card is closed. It is streamed, not unpacked: three minutes of sound
-// unpacked would take a phone fifty megabytes. It lies under everything else and steps back for whatever speaks: dip().
-const LOUD=.27;let song=null,playing=false,ready=null,place=0;
-const fresh=()=>{const el=new Audio();el.src=new URL('../sounds/music.m4a',import.meta.url).href;el.loop=true;el.preload='auto';return el};
+// The music: the owner's own file, going round and round until the card is closed. A player set to repeat stops for a moment
+// at the join, so the rounds are laid end to end here, on the clock of the sound itself: nine pieces of sixteen seconds
+// (sounds/music/), each unpacked only while the one before it plays, for all of it unpacked would take a phone fifty
+// megabytes. The last piece rings out under the beginning of the next round, which comes in on the beat after the last
+// stroke (ROUND). It lies under everything else and steps back for whatever speaks: dip().
+const LOUD=.27,ROUND=142.93,PIECE=16,PIECES=9,RING=17.24,LEAD=.1,JOIN=.01;let song=null,playing=false,place=0;
+const packed=[],parcel=i=>packed[i]??=fetch(new URL('../sounds/music/'+i+'.m4a',import.meta.url)).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{packed[i]=null;throw e});
 /** Lets the browser fetch the beginning while the invitation is being written. */
-export const tuneUp=()=>{if(!song)ready??=fresh()};
+export const tuneUp=()=>{parcel(0).then(()=>parcel(1)).catch(()=>{})};
+/** Where in the round it is. */
+function spot(s){const t=s.ctx.currentTime,m=s.laid.filter(m=>m.at<=t).pop();return m?Math.min(ROUND-.1,m.i*PIECE+t-m.at):place}
+function drop(s){for(const n of s.live){n.onended=null;try{n.stop()}catch{}n.disconnect()}s.live.clear()}
 function tune(){
  if(!playing||!ctx||held||document.hidden)return;
- if(song&&song.ctx!==ctx){place=song.el.currentTime;song.el.pause();song=null}         // a new context after the old one was lost: a new player, at the same place
+ if(song&&song.ctx!==ctx){place=spot(song);drop(song);song=null}                       // a new context after the old one was lost: on from the same place
  if(!song){
-  const el=ready||fresh();ready=null;const swell=ctx.createGain(),room=ctx.createGain();swell.gain.value=0;room.gain.value=1;
-  ctx.createMediaElementSource(el).connect(swell);swell.connect(room);room.connect(paper.chain.master);if(place)el.currentTime=place;song={el,swell,room,ctx,low:1}
+  const swell=ctx.createGain(),room=ctx.createGain(),i=Math.min(PIECES-1,Math.floor(place/PIECE));swell.gain.value=0;swell.connect(room);room.connect(paper.chain.master);
+  song={ctx,swell,room,low:1,i,skip:place-i*PIECE,at:0,busy:false,live:new Set(),laid:[]}
  }
- if(song.el.paused)song.el.play().then(()=>{if(song?.ctx===ctx)level(song.swell.gain,LOUD,.35)}).catch(()=>{});
+ supply(song)
 }
-/** From the tap that starts the journey until the card is closed. To be called in that very tap: phones ask for it. */
-export function music(){playing=true;tune()}
-/** Every frame, also at the last station: a call, another app or a bad line can stop the player. It goes on by itself, round
- *  and round, for as long as the card is open. */
-let looked=0;export function keepMusic(){const now=performance.now();if(!playing||now-looked<1200)return;looked=now;if(!song||song.ctx!==ctx||song.el.paused||song.el.ended)tune()}
+/** Keeps the piece after the one that plays ready and in its place. */
+async function supply(s){
+ if(s.busy||s!==song||s.ctx!==ctx||s.at-ctx.currentTime>PIECE+4)return;
+ s.busy=true;let sound=null;try{sound=await ctx.decodeAudioData((await parcel(s.i)).slice(0))}catch{}
+ s.busy=false;if(s!==song||s.ctx!==ctx)return;
+ if(sound)lay(s,sound);setTimeout(()=>supply(s),sound?0:1500)
+}
+function lay(s,sound){
+ // Neighbours hold the same music for a moment on either side of a join: one goes down exactly as the other comes up.
+ const {i,skip}=s,now=ctx.currentTime,last=i===PIECES-1,t=s.at>now+.03?s.at:Math.ceil((now+.06)*100)/100,long=(last?RING:PIECE)-skip,src=ctx.createBufferSource(),g=ctx.createGain();
+ if(!s.laid.length)level(s.swell.gain,LOUD,.35);
+ g.gain.setValueAtTime(0,t-JOIN);g.gain.linearRampToValueAtTime(1,t);if(!last){g.gain.setValueAtTime(1,t+long-JOIN);g.gain.linearRampToValueAtTime(0,t+long)}
+ src.buffer=sound;src.connect(g);g.connect(s.swell);src.start(t-JOIN,LEAD+skip-JOIN,long+JOIN);
+ s.live.add(src);src.onended=()=>{src.disconnect();g.disconnect();s.live.delete(src);supply(s)};
+ s.laid=[...s.laid.slice(-3),{i,at:t-skip}];s.at=t+(last?ROUND-PIECE*i-skip:long);s.i=(i+1)%PIECES;s.skip=0
+}
+/** From the tap that starts the journey until the card is closed. To be called in that very tap: phones ask for it. An
+ *  iPhone whose ring switch is off plays music all the same, as long as the page says that it is music. from: for tests. */
+export function music(from){
+ playing=true;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ if(from!==undefined){place=from;if(song){drop(song);song=null}}tune()
+}
+/** Every frame, also at the last station: a bad line can hold up a piece, or the system take the sound away. It goes on by
+ *  itself, round and round, for as long as the card is open. */
+let looked=0;export function keepMusic(){const now=performance.now();if(!playing||now-looked<1200)return;looked=now;tune()}
 /** Steps back to a share of its loudness, for so many seconds. */
 function dip(to,seconds,t=ctx?.currentTime){if(!song||song.ctx!==ctx)return;const g=song.room.gain;g.cancelScheduledValues(t);g.setTargetAtTime(to,t,.07);g.setTargetAtTime(song.low,t+seconds,.45)}
 /** And for as long as a crowd shouts. */
@@ -103,7 +128,7 @@ export function toggleMute(){
 }
 export function suspend(yes){
  if(!ctx)return;
- held=yes;clearTimeout(stopAt);if(yes){if(song){const el=song.el;setTimeout(()=>{if(held)el.pause()},40)}level(paper.chain.master.gain,0,.006);stopAt=setTimeout(()=>{if(held)ctx.suspend().catch(()=>{})},32)}
+ held=yes;clearTimeout(stopAt);if(yes){level(paper.chain.master.gain,0,.006);stopAt=setTimeout(()=>{if(held)ctx.suspend().catch(()=>{})},32)}
  else{unlock()}
 }
 export function clearAudio(){

@@ -160,15 +160,20 @@ function update(dt){
   const f=Math.min(1,age/.49);pose(f,true);slip(.2);
   if(f>=1){hide();leg++;depart()}
  }else if(state==='end'){
-  for(const s of fire.shells)if(age+.06>=s.at&&age+.06-dt<s.at)audio.spark(s);
   if(age>=whole-1&&!nav.hidden)wake();
   if(age>=whole)again.hidden=false
  }
+ bangs()
 }
+// The fireworks at the last station. The train stands still HALT seconds before its travelling time is over: in that very
+// moment the first shell bursts (the owner: nobody is to wait), so the rockets go up while it is still rolling in.
+const HALT=.6;let ahead=0,heard=-9;
+const party=()=>state==='end'?age+ahead:t>end-ahead?t-end+ahead:-9;
+function bangs(){const now=party();if(now>heard&&now-heard<.5)for(const s of fire.shells)if(s.at>heard&&s.at<=now)audio.spark(s);heard=now}
 function scenery(dt,sound){
  breath.value=clock;
  render(t,clock,dt,v=>{engine(v,clock,t,state==='running');banner1(t,clock);flight(t,v,renderer.domElement.height);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v,t);lampLife(clock,v);portal(t,clock);const px=renderer.domElement.height;magic(t,clock,v,px);
-  const finaleTime=state==='end'?age+.06:-9;
+  const finaleTime=party();
   shine(Math.max(sky(t,px),fire(finaleTime,px)));
   return flyBy(t,finaleTime-fire.words,px);
  },sound)
@@ -269,7 +274,7 @@ match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;audio.crowd(sta
  meadows(322,404,34,77);
  await rest();if(!query.has('nodress'))dress();
  portal=gate();banner1.clear();
- await readyOnions;flyBy=visitors();whole=Math.max(whole,fire.words+4.08);
+ await readyOnions;flyBy=visitors();ahead=HALT+fire.shells[0].at;whole=Math.max(whole,fire.words+4.08)-ahead;
  stage.tabIndex=0;stage.setAttribute('aria-label','Happy New Year 2027!');controls();
  if(inspect){window.frame=frame;frame(0);window.captureFrame=(q,quality)=>{
   frame(q);const c=document.createElement('canvas'),src=renderer.domElement;

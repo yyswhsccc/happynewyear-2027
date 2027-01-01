@@ -181,3 +181,11 @@ This section overrides anything above it. Every request here is the owner's.
 
 - Only the purple and multicolour town splines in `src/onions/paths.js` changed. Purple now starts 0.45 seconds earlier to round the low rim, then passes in front of the white towers. It climbs over the far side of the mint spire on departure. The multicolour craft enters beyond the small rocks and banks around the near side of the spire. The pink path, greeting and return to the station are unchanged.
 - Checked sampled path distances against island meshes at 60 samples per second and reviewed local landscape and portrait frames. The 8-second review shows both turns. The 16-second version keeps the full intervening flight. Both are outside the repo. Hold publication until the owner confirms this revision.
+
+## The music without a stop at the join (1 January)
+- A player set to repeat (`<audio loop>`) halts for a moment at the join, and the old cut left more than a second between the last stroke and the first loud note. The rounds are now laid end to end on the audio clock: `supply()` and `lay()` in `src/sound.js`.
+- `sounds/music/0.m4a` to `8.m4a` are the owner's file in pieces of 16 s, each with a tenth of a second more at either end, so that neighbours can hand over while they play the same thing. The last one rings out under the next round. A round is 142.93 s: the last stroke falls on the fourth beat of its bar, and the first loud note comes on the very next beat.
+- At most two or three pieces are unpacked at a time. Checked against the owner's file: no shift of even one sample across the joins, also after a pause.
+- `sounds/music.m4a` is no longer played by this version. It stays for pages that somebody still has open or cached.
+- The fireworks at the last station no longer wait for the end of the travelling time: `party()` in `src/main.js` starts their clock so that the first shell bursts as the train comes to rest. The replay button comes that much earlier too.
+
