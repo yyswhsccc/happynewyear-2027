@@ -16,7 +16,7 @@ const R=3,SPRING=4.7,CROWN=R+SPRING,FOOT=-.2;
 const cream='#fff3d6',ruby='#cf2440',wine='#8f1530',night='#22317e',ink='#18245f',brass='#d8973a',lit=['#ffd685','#ffc261','#ffe2a0'],green=['#17693f','#228050','#0f4a2d','#2f9a62'];
 // The ride's colours once more, in full ink: the fan has to hold its own before a night full of lamps.
 const fan=['#f2407f','#fb5a50','#ff8a2e','#ffc22e','#4fce72','#22bcd0','#3f80ff','#7f55f2','#e04fc4'].map(c=>new T.Color(c)),hueAt=u=>{const v=min(.9999,u)*(fan.length-1),i=Math.floor(v);return '#'+fan[i].clone().lerp(fan[i+1],v-i).getHexString()};
-const star=(n,r,k=.46)=>Array.from({length:n*2},(_,i)=>{const a=i*PI/n,q=i%2?r*k:r;return [q*sin(a),q*cos(a)]});
+export const star=(n,r,k=.46)=>Array.from({length:n*2},(_,i)=>{const a=i*PI/n,q=i%2?r*k:r;return [q*sin(a),q*cos(a)]});
 /** A stone of an arch ring: from r0 to r1, from angle a to b (0 is the right foot), z0 to z1. */
 function stone(c,col,r0,r1,a,b,z0,z1){
  const P=(r,t,z)=>[r*cos(t),SPRING+r*sin(t),z],q=[P(r0,a,z0),P(r1,a,z0),P(r1,b,z0),P(r0,b,z0),P(r0,a,z1),P(r1,a,z1),P(r1,b,z1),P(r0,b,z1)],v=[];
@@ -32,7 +32,7 @@ function paperLantern(c,l,k,[a,b]){
  c.drum(gold,0,-1.49*k,0,.17*k,.13*k,.24*k,0,0,12);c.block(ruby,0,-1.75*k,0,.09*k,.42*k,.09*k);c.drum(gold,0,-1.6*k,0,.07*k,.08*k,.07*k,0,0,8);
  for(let i=0;i<8;i++)l.dot(.5*k*sin(i*PI/4),-.94*k,.5*k*cos(i*PI/4),.1*k,'#ffb14a',.6)
 }
-const bauble=(c,l,x,y,z,r,col,late)=>{c.add(new T.IcosahedronGeometry(r,1),col,x,y,z);c.drum('#ffe08a',x,y+r*1.02,z,r*.3,r*.34,r*.26,0,0,8);l.dot(x-r*.3,y+r*.35,z+r*.9,r*.3,'#fff3d0',late)};
+export const bauble=(c,l,x,y,z,r,col,late)=>{c.add(new T.IcosahedronGeometry(r,1),col,x,y,z);c.drum('#ffe08a',x,y+r*1.02,z,r*.3,r*.34,r*.26,0,0,8);l.dot(x-r*.3,y+r*.35,z+r*.9,r*.3,'#fff3d0',late)};
 /** One side: plinth, fluted shaft with a lit window, impost, a lantern tower on its shoulder, and what lies at its foot. */
 function pylon(c,l,e,r){
  const x=e*3.95,b=(col,y0,y1,w,d,ox=0)=>c.block(col,x+e*ox,(y0+y1)/2,0,w,y1-y0,d);

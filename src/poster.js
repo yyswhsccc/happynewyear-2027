@@ -1,7 +1,8 @@
 // The wanted poster, higher than any house, on the open snow to the left of the Butterdome. It waits rolled up on a bar
 // between two masts. As the engine comes level the roll is let go: it runs down, unrolling, strikes the ground, and the
 // paper cracks like a sail and comes to rest. It hides nothing (the owner): see clear(). The picture is the owner's own file, photos/wanted.png, all of it.
-import {T,PI,group,put,scene,pieces,Cut,Garland,spill,gold,createPrng,small,lampLit} from './paper.js';
+import {T,PI,group,put,scene,pieces,Cut,spill,createPrng,small,lampLit} from './paper.js';
+import {masts} from './masts.js';
 import {ua,poster,timeAt,ease,legs} from './route.js';
 const {max,min,sqrt}=Math;
 export const WIDE=14,HIGH=WIDE*4/3,FOOT=.55,TOP=FOOT+HIGH;
@@ -41,10 +42,9 @@ export function wanted(){
  const map=new T.Texture();map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;uniforms.map.value=map;
  const take=(src,next)=>{const im=new Image();im.onload=()=>{map.image=im;map.dispose();map.needsUpdate=true;next?.()};im.onerror=()=>next?.();im.src=src};
  {const c=document.createElement('canvas');c.width=6;c.height=8;const q=c.getContext('2d');q.fillStyle='#d9bb86';q.fillRect(0,0,6,8);map.image=c;map.needsUpdate=true}
- // Two masts with a bar between them, and the heavy bar inside the roll.
- const frame=new Cut(g),l=new Garland(g),X=WIDE/2+.75;
- for(const e of [-1,1]){frame.drum('#1d2746',e*X,(TOP+.9)/2,.1,.26,TOP+.9,.17);frame.drum(gold,e*X,.3,.1,.42,.5,.34);for(const y of [5.6,11.2,16.8])frame.drum(gold,e*X,y,.1,.27,.16,.27);frame.add(new T.SphereGeometry(.42,16,12),'#ffd257',e*X,TOP+1.25,.1);l.dot(e*X,TOP+1.25,.55,.3,'#ffd98a')}
- frame.drum('#8a5a2c',0,TOP+.16,.16,.2,X*2+.5,.2,0,PI/2);const m=frame.seal();m.material=lampLit(.18);l.seal(-50);
+ // Two masts, dressed for the New Year, with a bar between them, and the heavy bar inside the roll.
+ const frame=new Cut(g),X=WIDE/2+.75,dressed=masts(g,X,TOP,unroll.from-.1);
+ frame.drum('#8a5a2c',0,TOP+.16,.16,.2,X*2+.5,.2,0,PI/2);frame.seal().material=lampLit(.18);
  const weight=group(g),bar=new Cut(weight);bar.drum('#8a5a2c',0,0,0,.2,WIDE+.9,.2,0,PI/2);for(const e of [-1,1])bar.add(new T.SphereGeometry(.34,14,10),'#ffd257',e*(WIDE/2+.5),0,0);bar.seal().material=lampLit(.2);
  const glow=spill(g,0,FOOT+HIGH*.5,-1.2,WIDE*2.1,HIGH*1.5,0,'#ffb45a');
  // Snow thrown up where it strikes.
@@ -61,6 +61,7 @@ export function wanted(){
   uniforms.hang.value=L;uniforms.since.value=down>=0?down:-1;uniforms.clock.value=clock;uniforms.lit.value=1.06;
   const bounce=down>0?.3*Math.exp(-down*4.5)*Math.abs(Math.sin(down*11)):0;
   weight.position.set(0,TOP-L+bounce*.4,.34+(down>0?CORE+.34*Math.exp(-down*2.3)*Math.sin(HIGH*.62+down*13):R));weight.rotation.z=down>0?.012*Math.exp(-down*3)*Math.sin(down*14):0;
+  dressed(a);
   glow.material.opacity=.2*ease(0,.5,a);glow.visible=a>0;
   age.value=down;snowfall.visible=down>0&&down<1.6
  }

@@ -164,3 +164,8 @@ This section overrides anything above it. Every request here is the owner's.
 - `music()` in `sound.js` starts it in the tap that starts the journey (phones ask for a gesture) and it goes round until the card is closed, also at the last station. `keepMusic()` looks every 1.2 seconds whether something stopped it. Pause, hidden tab and mute hold for it as for everything else.
 - It is streamed through one `<audio>` element into the master gain, past the paper's own sound chain. `LOUD` sets its level, `dip()` lets it step back for the whistle, the station bell, the poster and the spell, `beside()` while the crowd shouts.
 
+## The masts of the poster (31 December, later)
+- `src/masts.js` dresses the two masts: candy-cane stripes, a rope of fir with lamps, glass balls and bows at two of the rings, a gold star and a bow on top, presents at the foot. The lamps run up from the foot in 2.1 seconds and reach the stars just as the roll is let go.
+- No lanterns there: they were tried and the owner had them taken away. Nothing may lie over the picture or the words of the poster, and the presents stay clear of the Butterdome.
+- The pace past the poster is the owner's: `poster.pace` 5.8 in `src/route.js`.
+
