@@ -188,4 +188,5 @@ This section overrides anything above it. Every request here is the owner's.
 - At most two or three pieces are unpacked at a time. Checked against the owner's file: no shift of even one sample across the joins, also after a pause.
 - `sounds/music.m4a` is no longer played by this version. It stays for pages that somebody still has open or cached.
 - The fireworks at the last station no longer wait for the end of the travelling time: `party()` in `src/main.js` starts their clock so that the first shell bursts as the train comes to rest. The replay button comes that much earlier too.
+- The pace of the first leg is even, 7.3, but for the poster (5.8). It used to stay slow along the Butterdome and then hurry; the owner wants it back to the even pace as soon as the poster is passed.
 

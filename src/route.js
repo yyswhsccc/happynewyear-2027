@@ -89,14 +89,15 @@ export const bridge={from:214,to:318,mid:266,arrive:11.2,wait:6.6};
 /** Leg 1 does not begin where the first one ended: while the photographs are out the train has gone on to the gate of the
  *  campus, so that Rogers Place is the next thing it meets. What lies between is never passed. */
 const GATE=mileage(187);
-/** The wanted poster, to the left of the Butterdome: the middle of it along the line, the pace past it, and the pace
- *  from there to the end of the building. The train neither stops nor crawls (the owner): it only goes a little slower. */
-const dome=mileage(ua(301,325)[0]);export const poster={at:dome-19.4,dome,pace:5.8,then:6.2};
-// The first leg by pace: off, along the campus, a little slower past the poster, then quickly to the stop.
+/** The wanted poster, to the left of the Butterdome: the middle of it along the line, and the pace past it. The train
+ *  neither stops nor crawls (the owner): it only goes a little slower, and only there. */
+const dome=mileage(ua(301,325)[0]);export const poster={at:dome-19.4,dome,pace:5.8};
+// The first leg by pace: off, along the campus, a little slower past the poster, and as soon as the engine has left its
+// second mast behind on at the same even pace as before, past the Butterdome and to the stop.
 const first=(()=>{
- const to=mileage(visits[0].x),hz=240,{at,dome,pace:slow,then}=poster,v=[];let q=0,w=0,t=0;
+ const to=mileage(visits[0].x),hz=240,{at,pace:slow}=poster,v=[];let q=0,w=0,t=0;
  while(q<to-.004&&t<60){
-  const want=t<.65?0:Math.min(7.3-(7.3-slow)*ease(at-20,at-9,q)+(then-slow)*ease(at+9,at+17,q)+(8.4-then)*ease(dome+9,dome+17,q),Math.sqrt(2*5*Math.max(0,to-q))+.03);
+  const want=t<.65?0:Math.min(7.3-(7.3-slow)*ease(at-20,at-9,q)+(7.3-slow)*ease(at+7.5,at+13,q),Math.sqrt(2*5*Math.max(0,to-q))+.03);
   w+=clamp(want-w,-4.6/hz,2.3/hz);q+=w/hz;t+=1/hz;v.push(w)
  }
  // No corner in the pace anywhere: an average over half a second, then the sum.
