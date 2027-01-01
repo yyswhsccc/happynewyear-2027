@@ -190,3 +190,7 @@ This section overrides anything above it. Every request here is the owner's.
 - The fireworks at the last station no longer wait for the end of the travelling time: `party()` in `src/main.js` starts their clock so that the first shell bursts as the train comes to rest. The replay button comes that much earlier too.
 - The pace of the first leg is even, 7.3, but for the poster (5.8). It used to stay slow along the Butterdome and then hurry; the owner wants it back to the even pace as soon as the poster is passed, at once: a quarter of a second after the second mast.
 
+## The bay at Gold Bar (1 January)
+- It was a rectangle cut out of the snow: behind the curved heaps in its corners there was open water, and under the thin snow the empty sky, to be seen on phones, which look further down. `shore()` in `src/winter.js` is now the one line of that shore: the snow is filled up to it and goes below the water, and `shoreOn()` carries heaps, reeds and ice on towards the eye. All of it has dice of its own, so nothing else has moved.
+- Look at every change at 804 x 1560 as well: a phone sees much more of the ground in front than a computer.
+

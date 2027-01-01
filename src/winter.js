@@ -7,7 +7,7 @@ import {bank,wreath,plume} from './express.js';
 import {taken} from './landmarks/landmarks.js';
 import {clearOf,poseAt} from './ride.js';
 import {rideIn,chosen,tieColour,railColour,BLEND} from './coaster.js';
-import {bridge,ride,passTimeForX,ease,rail,railZ,mileage,onLine,ua,sq,gb,lastX,cut} from './route.js';
+import {bridge,ride,passTimeForX,ease,rail,railZ,mileage,onLine,ua,sq,gb,lastX,cut,fallX,fallZ} from './route.js';
 const {sin,cos}=Math;
 // Open snow in front of the campus gate and of the bridge: no tree stands between the eye and the train there.
 const den=(x,z)=>x>153&&x<200&&z>1.5&&z<34&&z<x-140,course=(x,z)=>x>197&&x<213&&z>-3.5&&z<7.4;
@@ -52,6 +52,12 @@ function ground(){
  const base=new Cut(scene);
  for(const [a,b,front] of [[-105,219.6,101],[312.4,519-cut,101],[519-cut,589-cut,-8.1],[589-cut,lastX+90,101]]){
   base.block('#90aade',(a+b)*.5,-1.214,(front-145)*.5,b-a,2.03,145+front)
+ }
+ // The bay at Gold Bar is not a box cut out of the snow: in both corners the snow comes out to the heaps on the shore, and
+ // it goes down below the water, so that nothing shows under it or behind them.
+ for(const side of [-1,1]){
+  const way=shore(side),X=u=>fallX+side*u,p=new T.Shape([[18,1.6],[18,2.1],...way,[way[way.length-1][0],69],[35.2,69],[35.2,1.6]].map(([u,z])=>new T.Vector2(X(u),-(fallZ+z))));
+  const g=new T.ExtrudeGeometry(p,{depth:3.7,bevelEnabled:false}).rotateX(-PI/2);g.type='BufferGeometry';base.add(g,'#90aade',0,-3.9,0)
  }
  base.seal(false)
 }
@@ -105,14 +111,14 @@ export function pine(x,z,h,lit=false,base=-.19){
  }
  return trunk
 }
-function grass(p,x,y,z,golden){
- const c=new Cut(p);
+function grass(p,x,y,z,golden){const c=new Cut(p);reeds(c,rand,x,y,z,golden);c.seal(false)}
+function reeds(c,rand,x,y,z,golden){
  for(let j=0;j<15;j++){
   const q=rand()-.5,a=x+q*.79,u=a+q*.64,b=y+.16+rand()*(golden?1.1:.57),s=rand.range(.015,.031);
   c.line(golden?'#c7934a':'#714449',a,y,u,b,z+j*.003,s,.017);
   c.die(golden?rand.pick(['#ffcd64','#e7943f','#ffeb9e']):rand.pick(['#24485c','#376560','#598577']),u,b,z+j*.003,[[0,-.18],[-.046,.027],[.033,.217],[.052,.026]],.018,0,0,-q);
   if(!golden&&j%3===0)c.disk(red,u,b+.018,z+.064,.063,.041,10)
- }c.seal(false)
+ }
 }
 function drift(p,x,y,z,w,h,fg=false){
  const c=new Cut(p);
@@ -120,8 +126,27 @@ function drift(p,x,y,z,w,h,fg=false){
   const seed=Math.floor((p.position.x+x)*.434+z*.352+h*10);
   hill(c,x,y,z,w,h,seed,fg);c.seal(false);return
  }
- for(let i=0;i<3;i++)c.die((fg?['#385486','#7698c7','#bacdea']:['#50699f','#879fc9','#b3cbef'])[i],x+i*w*.085,y,z+i*.19,P2.shape.mound(rand,{w:w*(1-.13*i),h:h*(1-i*.216),lobes:rand.int(3,5),depth:.073,n:24}),.066);
- c.seal(false)
+ heap(c,rand,x,y,z,w,h,fg);c.seal(false)
+}
+/** lean: to which side the paler sheets in front are set off. */
+function heap(c,rand,x,y,z,w,h,fg=false,lean=1){
+ for(let i=0;i<3;i++)c.die((fg?['#385486','#7698c7','#bacdea']:['#50699f','#879fc9','#b3cbef'])[i],x+i*w*.085*lean,y,z+i*.19,P2.shape.mound(rand,{w:w*(1-.13*i),h:h*(1-i*.216),lobes:rand.int(3,5),depth:.073,n:24}),.066)
+}
+/** The shore of the bay at Gold Bar on one side of the outlet (-1 left, 1 right), from the straight bank round the corner
+ *  and on towards the eye: [how far from the middle, how far before the line] of every heap of snow on it. The first
+ *  fourteen stand in river.js. */
+export const shore=side=>[...Array.from({length:14},(_,j)=>[18.5+j*1.18,2.1+j*j*.054]),[34.5,12.5],...Array.from({length:19},(_,k)=>[32.8+1.7*cos(k*1.2/(side<0?7.1:6.2)),13.8+k*1.2])];
+/** The rest of that shore, both sides: snow, reeds and ice, each side one piece. Dice of its own, so that nothing else moves. */
+export function shoreOn(y,at){
+ for(const side of [-1,1]){
+  const r=createPrng(side<0?417:481),c=new Cut(at(side));
+  shore(side).slice(14).forEach(([u,z],k)=>{const x=162+side*u;
+   // Set towards the water, and only now and then higher than the snow behind them: no row of points along the edge.
+   heap(c,r,x-side*.75,y,z,3.9+.5*r(),k%4===2?3.8:3.46+.1*r(),false,-side);heap(c,r,x-side*1.25,y,z+.62,3.9+.5*r(),2.1+.75*r(),false,-side);
+   if(k%3===1)reeds(c,r,x+side*.3,y+2.95,z+.1,true);
+   const w=1.3+.9*r(),d=.7+.3*r();for(let i=0;i<2;i++)c.die(i?'#b4d8ed':'#5c9dbd',x-side*(2.1+.5*r()),y+.09+i*.048,z+1,Array.from({length:24},(_,j)=>{const a=j*PI/12,q=1+(r()-.5)*.2;return [w*cos(a)*q*(1-.144*i),d*sin(a)*q*(1-.141*i)]}),.063,-PI/2)});
+  c.seal(false)
+ }
 }
 // South-bank valley, travelling east. Section widths are compressed at the bends.
 // There is one river, the North Saskatchewan, and the High Level Bridge crosses it (crossing.js).
