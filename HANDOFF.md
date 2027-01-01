@@ -209,3 +209,5 @@ This section overrides anything above it. Every request here is the owner's.
 - The previous shared flight and rail detour went live in 6c4b2a8. This local revision changes only the entrance keys for rose in src/onions/paths.js and rebuilds the card.
 - Camera distance reaches one minimum at about 68.35 s of travel, replacing the two passes at 67.05 and 68.93 s. The west approach, final departure, both other crews and the roof return stay on their existing paths. The shared view remains 8.52 s in 4:3.
 - Checked camera depth and distance at 240 Hz with and without bobbing, rail and island clearances, desktop and portrait frames, and pause, resume and seeking in the built page. The local preview outputs/Onion/Glide.html covers 64.45–71.95 s at 60 fps. The preview stays outside the site.
+
+- No snow on the curved gable of the last station (`src/magic/terminal.js`): it was made of level boards that stuck out on both sides, and the owner wants the bare stone edge.
