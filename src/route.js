@@ -100,6 +100,7 @@ export const visits=[
  {name:'',x:lastX,photos:[]}
 ];
 // Leg 2 has a rest in the middle of the river, for the fireworks.
+// The owner first said three seconds to Rogers Place, then found City Centre worth a longer look, and took the clock off.
 export const bridge={from:214,to:318,mid:266,arrive:18,wait:6.6};
 /** The wanted poster, to the left of the Butterdome: the middle of it along the line, and the pace past it. The train
  *  neither stops nor crawls (the owner): it only goes a little slower, and only there. */
