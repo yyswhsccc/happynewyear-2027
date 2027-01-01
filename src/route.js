@@ -92,13 +92,13 @@ const GATE=mileage(187);
 /** The wanted poster, to the left of the Butterdome: the middle of it along the line, and the pace past it. The train
  *  neither stops nor crawls (the owner): it only goes a little slower, and only there. */
 const dome=mileage(ua(301,325)[0]);export const poster={at:dome-19.4,dome,pace:5.8};
-// The first leg by pace: off, along the campus, a little slower past the poster, and as soon as the engine has left its
-// second mast behind on at the same even pace as before, past the Butterdome and to the stop.
+// The first leg by pace: off, along the campus, a little slower past the poster, and the moment the engine has left its
+// second mast behind (within half a second) on at the same even pace as before, past the Butterdome and to the stop.
 const first=(()=>{
  const to=mileage(visits[0].x),hz=240,{at,pace:slow}=poster,v=[];let q=0,w=0,t=0;
  while(q<to-.004&&t<60){
-  const want=t<.65?0:Math.min(7.3-(7.3-slow)*ease(at-20,at-9,q)+(7.3-slow)*ease(at+7.5,at+13,q),Math.sqrt(2*5*Math.max(0,to-q))+.03);
-  w+=clamp(want-w,-4.6/hz,2.3/hz);q+=w/hz;t+=1/hz;v.push(w)
+  const want=t<.65?0:Math.min(7.3-(7.3-slow)*ease(at-20,at-9,q)+(7.3-slow)*ease(at+7.6,at+8.4,q),Math.sqrt(2*5*Math.max(0,to-q))+.03);
+  w+=clamp(want-w,-4.6/hz,(q>at?12:2.3)/hz);q+=w/hz;t+=1/hz;v.push(w)
  }
  // No corner in the pace anywhere: an average over half a second, then the sum.
  const n=v.length+48,sum=[0];for(let i=0;i<n;i++){let a=0;for(let k=-48;k<=48;k+=4)a+=v[i+k-24]??0;sum.push(sum[i]+a)}
