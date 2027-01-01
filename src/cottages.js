@@ -34,6 +34,15 @@ function yard(c,l,n,w){
  const [A,B]=[['#e8303f','#ffd257'],['#3a7fe0','#ffffff'],['#1f9a6a','#ff7fb4'],['#8a55d6','#ffd257']][n%4],x=-e*(w/2+.2);c.block(A,x,.17,1,.34,.3,.34,0,.3);c.block(B,x,.17,1,.08,.31,.35,0,.3);c.block(B,x,.17,1,.35,.31,.08,0,.3);for(const s of [-1,1])c.disk(B,x+s*.07,.36,1,.07,.04,10);
  for(let i=0;i<4;i++)for(const s of [-1,1]){c.block(W,s*(.5+i*.19),.14,1.32,.05,.26,.04);if(i<3)c.block(W,s*(.6+i*.19),.17,1.31,.2,.04,.03)}
 }
+const models=new Map();
+/** One cottage anywhere on the snow: n chooses its shape, its colours and what stands in its yard. Each is cut once. */
+export function cottage(n,x,z,k,yaw){
+ const t=(n*3+(n>>2))%4,key=t+'/'+(n*5)%8+'/'+n%4;
+ if(!models.has(key)){const g=group(),c=new Cut(g),l=new Garland(g),h=TYPES[t](c,l,COLOURS[(n*5)%8],n);yard(c,l,n,[2.1,2.8,2.3,2.4][t]);models.set(key,{mesh:lift(c.seal(),.92,.05),bulbs:l.b,h:h+.35})}
+ const {mesh,bulbs,h}=models.get(key),node=group(),body=group(node),l=new Garland(body);body.add(mesh.clone());body.scale.setScalar(k);l.b=bulbs;
+ const glow=spill(body,0,.2,1.3,2.8,1.5,.2,'#ff9a3c'),pool=spill(body,0,.06,1.1,5.2,3.6,.2,'#ff9a48',true);
+ const at=fold(node,x,z,h*k,{y:-.17,yaw,kind:'town',pace:1.6,stage:true});l.seal(at+.3);node.userData.follow=u=>{glow.material.opacity=.2*ease(.7,1,u);pool.material.opacity=.26*ease(.7,1,u)}
+}
 /** Builds the row. field: what is still free, see winter.js. Returns how many of each stand. */
 export function hamlet(field){
  const {round:free,off}=field(584,668),r=createPrng(2718),done=[],near=(x,z,R)=>done.some(q=>hypot(q[0]-x,q[1]-z)<R+q[2]),count=[0,0];let n=0;

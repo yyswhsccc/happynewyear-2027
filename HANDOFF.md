@@ -153,3 +153,9 @@ This section overrides anything above it. Every request here is the owner's.
 - `src/spell.js`: after the written 2027 the train lifts off by itself. Ribbons, stardust and mist are closed-form functions of travel time, drawn on `overlay` behind whatever is nearer. All rails are cut from `ironRoad` in `paper.js` and vanish and grow back by `spellRails`; there are none in the air.
 - `whole` is 10 seconds: the replay button comes when the words and their lamps stand.
 
+## Dressing the bare snow (31 December, 22:00)
+- `src/dress.js` holds a plain list of places for lit Christmas trees (`tree` in `xmas.js`), cottages (`cottage` in `cottages.js`, each of them cut once) and lamps (`raise` in `lamps.js`): only models the card already had. Groups with room between them, not an even carpet. `everywhere` is seen in every window, `upright` is ground that only an upright window (a phone) shows, and is not built otherwise.
+- The places were found by a program, never by eye alone: free ground, off the streets, `covers()` in `pageturn.js` (nothing ever hides the train), not before a landmark. Use the same when adding. `?nodress` leaves them all out, for comparing.
+- Lit trees on both banks below the High Level Bridge (`banks`).
+- On a phone with a processor four times slower it costs about six pictures a second (52 to 45 beside the poster).
+

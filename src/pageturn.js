@@ -172,6 +172,10 @@ function blocks(k,pts,h,x,z,reach){
  }
  return false
 }
+/** Would something h high and r wide round this place ever cover a part of the train, in any picture of the journey? */
+export function covers(x,z,h,r){const pts=[[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]];for(let i=0;i<N;i+=3)if(abs(trip[i].x-x)<70&&blocks(i,pts,h,x,z,r*1.42))return true;return false}
+/** In how many seconds of the journey is it in the picture, for a window so many times as wide as high? */
+export function seconds(x,z,h,aspect){let n=0;const wide=aspect>CARD?aspect/CARD:1,tall=aspect<CARD?CARD/aspect:1;for(let i=0;i<N;i+=2){see(i,x,h*.5,z);if(SD>7&&abs(SX)<wide&&SY<tall&&SY>-tall)n++}return n*2/HZ}
 /** Which way a piece lies down: the first direction that leaves the rails clear. */
 export function liesToward(x,z,h,e,options){
  let best=options[0],most=-1;

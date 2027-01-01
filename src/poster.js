@@ -53,7 +53,9 @@ export function wanted(){
  const snowfall=put(g,new T.Points(dust,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{a:age,px},vertexShader:`attribute vec3 push;uniform float a,px;varying float p;void main(){float e=(1.-exp(-2.2*a))/2.2;vec3 q=position+push*e;q.y=max(.05,q.y-1.7*a*a);p=smoothstep(0.,.05,a)*(1.-smoothstep(.5,1.5,a));vec4 v=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*v;gl_PointSize=(.5+1.2*e)*px*projectionMatrix[1][1]/(-v.z)*.5;}`,
   fragmentShader:'varying float p;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.74,.83,1.,(1.-smoothstep(.1,1.,d))*p*.42);}'})));snowfall.frustumCulled=false;snowfall.visible=false;
  take(new URL('../photos/prints/wanted.webp',import.meta.url).href,()=>take(new URL('../photos/wanted.png',import.meta.url).href));
+ const away=[];
  const run=(t,clock)=>{
+  while(away.length)away.pop().follow?.follow?.(0);                       // and the light of their lamps goes off the snow
   g.visible=t<=legs[0].end;if(!g.visible)return;
   const a=t-unroll.from,L=hung(a),R=rollAt(L),down=a-unroll.time;
   uniforms.hang.value=L;uniforms.since.value=down>=0?down:-1;uniforms.clock.value=clock;uniforms.lit.value=1.06;
@@ -63,6 +65,6 @@ export function wanted(){
   age.value=down;snowfall.visible=down>0&&down<1.6
  }
  /** Once everything is built: the trees, lamps and plain houses that would stand before the poster or behind it make room. */
- run.clear=()=>{for(const o of pieces){if(o.name||o.kind==='civic'||o.kind==='town'&&o.stage)continue;const a=(o.x-X0)*c0-(o.z-Z0)*s0,q=(o.x-X0)*s0+(o.z-Z0)*c0,e=min(3,o.e);if(q>-25&&q<2.4&&a+e>-28.4+.39*q&&a-e<-11+.1*q){o.up=Infinity;o.follow?.follow?.(0)}}};
+ run.clear=()=>{for(const o of pieces){if(o.name||o.kind==='civic'||o.kind==='town'&&o.stage)continue;const a=(o.x-X0)*c0-(o.z-Z0)*s0,q=(o.x-X0)*s0+(o.z-Z0)*c0,e=min(3,o.e);if(q>-25&&q<2.4&&a+e>-28.4+.39*q&&a-e<-11+.1*q){o.up=Infinity;away.push(o)}}};
  return run
 }

@@ -1,7 +1,7 @@
 // Christmas trees for the campus, in card: pleated skirts of green one over another, each hem
 // dipped in snow, wound with coloured lights and hung with candy canes, gingerbread people,
 // stockings, glass balls and stars, presents at the foot. From a sapling to taller than the houses.
-import {T,PI,group,Cut,Garland,fold,createPrng,small} from './paper.js';
+import {T,PI,group,Cut,Garland,fold,spill,createPrng,small} from './paper.js';
 import {field} from './winter.js';
 import {ride} from './route.js';
 import {clearOf} from './ride.js';
@@ -50,6 +50,13 @@ function plant(x,z,h,v,room=true){
  const {mesh,bulbs,top}=pattern(v),k=h/(top+1),node=group(),body=mesh.clone();node.add(body);node.scale.setScalar(k);node.visible=room;const out=group();out.add(node);
  const l=new Garland(node),step=h<6?2:1,q=k*.066+.014;bulbs.forEach(([a,b,c,colour,late],i)=>{if(i%step===0)l.dot(a,b,c,q,colour,late*.9)});l.dot(0,top,.2,q*2.4,'#ffcf5a',.95);
  l.seal(fold(out,x,z,h,{y:-.19,yaw:-.3+.5*sin(x),kind:'fir',pace:1.55,delay:.08*(abs(round(x))%4)})+.55)
+}
+/** One of them where somebody chose the place, with the light of its lamps on the snow. */
+export function tree(x,z,h,v,y=-.19){
+ const {mesh,bulbs,top}=pattern(v),k=h/(top+1),node=group(),out=group();node.add(mesh.clone());node.scale.setScalar(k);out.add(node);
+ const l=new Garland(node),step=h<4||small?2:1,q=k*.07+.016;bulbs.forEach(([a,b,c,colour,late],i)=>{if(i%step===0)l.dot(a,b,c,q,colour,late*.9)});l.dot(0,top,.2,q*2.6,'#ffcf5a',.95);
+ const pool=spill(out,0,.05,h*.1,h*1.15,h*.95,0,['#ffb25a','#ffb25a','#ffc06a','#ff9ac0','#9fd0ff'][v],true);out.userData.follow=u=>{pool.material.opacity=.34*(u>.9?1:0)*u};
+ l.seal(fold(out,x,z,h,{y,yaw:-.3+.5*sin(x),kind:'fir',pace:1.5,stage:true})+.4)
 }
 const CAMPUS=[[3,18,21,14,44],[7,13,16.5,12,46],[13,8.5,12,10.5,42],[26,5.4,8,8,36],[24,3.2,4.8,6.8,28],[18,2.6,3.6,-9,-18]];
 /**

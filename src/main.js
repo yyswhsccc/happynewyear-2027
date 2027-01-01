@@ -22,6 +22,7 @@ import {quarters} from './magic/quarter.js';
 import {overRiver} from './shows.js';
 import {newYear} from './newyear.js';
 import {grove} from './xmas.js';
+import {dress} from './dress.js';
 import lots from './landmarks/lots.js';
 import {river} from './river.js';
 import {finale} from './finale.js';
@@ -29,7 +30,7 @@ import * as audio from './sound.js';
 import {$,present,prepare,collect,pose,hide,magnified,closeZoom} from './postcards.js';
 const ink=$('#ink'),nav=$('nav'),time=$('#time'),again=$('#again'),banner=$('#banner'),stationName=$('#banner strong');
 const inspect=query.has('export'),reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const BEGUN=.1,STEPS=[.104,.151,.286,.373,.432,.458,.547,.61,.674,.719,.75,.778,.815,.835,.849,.87,.888,.899,.907,.918,.933,.937,.939,.941,.943,.945,.954,.981,1];
+const BEGUN=.1,STEPS=[.103,.154,.272,.355,.419,.45,.551,.617,.659,.71,.746,.773,.788,.829,.853,.874,.893,.918,.926,.943,.952,.954,.956,.959,.962,.965,.97,.975,.989,1];
 let t=0,clock=0,state='opening',paused=false,leg=0,age=0,last=0,played=-1,done=false,drag=false,started=false;
 let portal,magic,friends,flight,match,banner1,pen,engine,cross,span,sky,fire,hideTimer=0,braking=false,armed=false;
 const shapes={pause:'M8 5v14M16 5v14',play:'M7 4L20 12L7 20Z',mute:'M3 9v6h4l5 4V5L7 9H3 M16 9q3 3 0 6 M19 5q6 7 0 14',silent:'M3 9v6h4l5 4V5L7 9H3 M16 9l6 6m-6 0l6-6',replay:'M4 11A8 8 0 1 1 6 18M4 4v7h7',close:'M5 5l14 14M19 5L5 19',reset:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5M9 12h6'};
@@ -259,6 +260,7 @@ match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;audio.crowd(sta
   [503,600,[[4,7,9.5,30,48],[10,4.4,6.4,10,34],[14,3,4.4,7.5,22],[10,2.6,3.6,-9,-20]],93],
   [600,664,[[4,9,13,18,44],[9,5,8,9,36],[14,3.2,4.8,7,26],[9,2.6,3.6,-9,-19]],94]])grove(a,b,lots,sets,seed);
  meadows(322,404,34,77);
+ await rest();if(!query.has('nodress'))dress();
  portal=gate();banner1.clear();
  stage.tabIndex=0;stage.setAttribute('aria-label','Happy New Year 2027!');controls();
  if(inspect){window.frame=frame;frame(0);window.captureFrame=(q,quality)=>{

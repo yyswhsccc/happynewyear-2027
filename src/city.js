@@ -12,7 +12,7 @@ const colours={
 };
 // Downtown is the skyline behind the last corner before the square.
 const downtown=(e,n)=>{const x=628-closer+(3500-e)*.032;return [x,rail(x).z+(n-3200-Math.max(0,2000-e)*.18)*.032]};
-const plans={ua,gb,sq,dt:downtown};
+export const plans={ua,gb,sq,dt:downtown};
 const west=701-cut;
 const near=(x,z)=>{let d=99;for(let k=-5;k<=5;k+=.5)d=Math.min(d,Math.hypot(k,rail(x+k).z-z));return d};
 // The line now runs where a few of the mapped sheds and streets used to be.

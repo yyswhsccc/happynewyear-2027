@@ -212,13 +212,13 @@ export function landscape(){
 }
 export {track,drift,grass}
 /** What is still free on the ground between two places: asks the line, the landmarks, the gardens and every folded piece. */
-export function field(from,to){
+export function field(from,to,open=false){
  const {abs,min,hypot,ceil}=Math,near=pieces.filter(o=>o.x>from-30&&o.x<to+32&&o.e<40),room=new T.Box3(),busy=near.map(o=>{
   if(o.far>o.near)return [o.x,o.z,o.e+.4,(o.far-o.near)/2+.6];if(o.e<2.4||!o.node)return [o.x,o.z,o.e+.4,.9];
   // A folded house or hall: its own walls, as it stands.
   room.setFromObject(o.node);return room.isEmpty()?[o.x,o.z,o.e+.4,.9]:[(room.min.x+room.max.x)/2,(room.min.z+room.max.z)/2,(room.max.x-room.min.x)/2+.3,(room.max.z-room.min.z)/2+.3]});
  const off=(x,z)=>{let d=1e18;for(let k=-26;k<=26;k+=1.5){const q=railZ(x+k)-z;d=min(d,k*k+q*q)}return Math.sqrt(d)};
- const wet=(x,z)=>x>400&&x<479&&z>-9||x>331&&x<371&&z<-24&&z>-62||x>190&&x<217&&z<-9&&z>-34||den(x,z)||course(x,z); // the water at Gold Bar, the ground round the skeleton, the crowd before the arena, the open snow's snow
+ const wet=(x,z)=>x>400&&x<479&&z>-9||x>331&&x<371&&z<-24&&z>-62||x>190&&x<217&&z<-9&&z>-34||!open&&(den(x,z)||course(x,z)); // the water at Gold Bar, the ground round the skeleton, the crowd before the arena, the open snow's snow
  const wide=(x,z,w,gap)=>{const n=ceil(w/1.5);for(let i=0;i<=n;i++){const X=x+(i/n-.5)*w*.9;if(X>to||X<from-8)return false;for(const [a,b,e,d] of busy)if(abs(X-a)<e&&abs(z-b)<d)return false;if(taken(X,z,.6)||inGarden(X,z)||off(X,z)<gap)return false}return true};
  const round=(x,z,r)=>!wet(x,z-r)&&!wet(x,z+r)&&!taken(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>!inGarden(x+a,z+b))&&!busy.some(([a,b,e,d])=>abs(x-a)<e+r&&abs(z-b)<d+r);
  return {off,wide,round,rail}
