@@ -29,6 +29,7 @@ import {river} from './river.js';
 import {finale} from './finale.js';
 import * as audio from './sound.js';
 import {$,present,prepare,collect,pose,hide,magnified,closeZoom} from './postcards.js';
+import {reading} from './about.js';
 const ink=$('#ink'),nav=$('nav'),time=$('#time'),again=$('#again'),banner=$('#banner'),stationName=$('#banner strong');
 const inspect=query.has('export'),reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const BEGUN=.1,STEPS=[.103,.154,.272,.355,.419,.45,.551,.617,.659,.71,.746,.773,.788,.829,.853,.874,.893,.918,.926,.943,.952,.954,.956,.959,.962,.965,.97,.975,.989,1];
@@ -194,7 +195,7 @@ function tick(){
  requestAnimationFrame(tick);
  const now=performance.now(),dt=Math.max(0,(now-last)/1000);last=now;
  if(!document.hidden&&!paused&&!drag)audio.keepMusic();
- if(document.hidden||paused||drag||magnified())return;
+ if(document.hidden||paused||drag||magnified()||reading())return;
  if(++calm>20&&dt>0&&dt<.15&&state!=='reading')pre=pre*.96+dt*.04;
  if(pre>.026&&quality>.75&&!inspect){quality*=.84;pre=.015;resize(quality)}
  if(!started){

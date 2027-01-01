@@ -81,3 +81,6 @@ input::-moz-range-thumb{background:#fff2bd;border:0}
 #corner>[hidden],#again[hidden]+#credits{display:none}
 /* An upright phone: the gift must not end in a straight line where the 4:3 middle ends. */
 @media(max-aspect-ratio:4/3){#parcel{-webkit-mask-image:linear-gradient(#000 91%,transparent);mask-image:linear-gradient(#000 91%,transparent)}}
+/* The credits, laid over the card (about.js). The page takes their colour, for the strip a phone shows under its buttons. */
+#about{position:fixed;inset:0;z-index:20;width:100%;height:100%;border:0;background:#101e3f}
+body.about{background:#101e3f}

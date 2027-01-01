@@ -194,3 +194,8 @@ This section overrides anything above it. Every request here is the owner's.
 - It was a rectangle cut out of the snow: behind the curved heaps in its corners there was open water, and under the thin snow the empty sky, to be seen on phones, which look further down. `shore()` in `src/winter.js` is now the one line of that shore: the snow is filled up to it and goes below the water, and `shoreOn()` carries heaps, reeds and ice on towards the eye. All of it has dice of its own, so nothing else has moved.
 - Look at every change at 804 x 1560 as well: a phone sees much more of the ground in front than a computer.
 
+## The credits lie over the card (1 January)
+- The map button no longer opens another page: `src/about.js` lays `credits.html` over the card in a frame. The arrow, the way back of the browser, the swipe on a phone and Esc lift it off again; the card is never loaded anew. Links in it open in a new tab.
+- The music plays on while it is open (the owner thought of a pause and took it back). Only the picture rests.
+- `credits.html` still works by itself; there its arrow opens the card.
+
