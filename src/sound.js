@@ -50,6 +50,31 @@ function rebuild(){
  try{if(old&&old.state!=='closed')old.close().catch(()=>{})}catch{}
  build()
 }
+// The music: the owner's own file (sounds/music.m4a), the silence at both ends cut off and the end put on the beat of the
+// beginning, so that it goes round and round until the card is closed. It is streamed, not unpacked: three minutes of sound
+// unpacked would take a phone fifty megabytes. It lies under everything else and steps back for whatever speaks: dip().
+const LOUD=.27;let song=null,playing=false,ready=null,place=0;
+const fresh=()=>{const el=new Audio();el.src=new URL('../sounds/music.m4a',import.meta.url).href;el.loop=true;el.preload='auto';return el};
+/** Lets the browser fetch the beginning while the invitation is being written. */
+export const tuneUp=()=>{if(!song)ready??=fresh()};
+function tune(){
+ if(!playing||!ctx||held||document.hidden)return;
+ if(song&&song.ctx!==ctx){place=song.el.currentTime;song.el.pause();song=null}         // a new context after the old one was lost: a new player, at the same place
+ if(!song){
+  const el=ready||fresh();ready=null;const swell=ctx.createGain(),room=ctx.createGain();swell.gain.value=0;room.gain.value=1;
+  ctx.createMediaElementSource(el).connect(swell);swell.connect(room);room.connect(paper.chain.master);if(place)el.currentTime=place;song={el,swell,room,ctx,low:1}
+ }
+ if(song.el.paused)song.el.play().then(()=>{if(song?.ctx===ctx)level(song.swell.gain,LOUD,.35)}).catch(()=>{});
+}
+/** From the tap that starts the journey until the card is closed. To be called in that very tap: phones ask for it. */
+export function music(){playing=true;tune()}
+/** Every frame, also at the last station: a call, another app or a bad line can stop the player. It goes on by itself, round
+ *  and round, for as long as the card is open. */
+let looked=0;export function keepMusic(){const now=performance.now();if(!playing||now-looked<1200)return;looked=now;if(!song||song.ctx!==ctx||song.el.paused||song.el.ended)tune()}
+/** Steps back to a share of its loudness, for so many seconds. */
+function dip(to,seconds,t=ctx?.currentTime){if(!song||song.ctx!==ctx)return;const g=song.room.gain;g.cancelScheduledValues(t);g.setTargetAtTime(to,t,.07);g.setTargetAtTime(song.low,t+seconds,.45)}
+/** And for as long as a crowd shouts. */
+function beside(strength){if(!song||song.ctx!==ctx)return;const low=1-.5*strength;if(Math.abs(low-song.low)>.02){song.low=low;song.room.gain.cancelScheduledValues(ctx.currentTime);level(song.room.gain,low,.3)}}
 let clockAt=0,clockSeen=0,tried=0;
 /** Is sound really coming out? The system can take the device away at any time: ask for it back. */
 export function keepAlive(gesture=false){
@@ -68,7 +93,7 @@ export function unlock(){
   // A resume that crosses a pending suspend can be lost: look again a moment later.
   actual.then(()=>{if(ctx!==mine)return;blocked=!held&&ctx.state!=='running';event('audio',{state:ctx.state})}).catch(()=>{blocked=true;event('audio',{state:'blocked'})});
   setTimeout(()=>{if(ctx===mine&&!held&&ctx.state==='suspended')ctx.resume().catch(()=>{})},120);
-  paper.chain.master.gain.cancelScheduledValues(ctx.currentTime);paper.setMuted(muted)
+  paper.chain.master.gain.cancelScheduledValues(ctx.currentTime);paper.setMuted(muted);tune()
  }catch{blocked=true;event('audio',{state:'unavailable'})}
 }
 export function silent(){return muted||blocked||!ctx}
@@ -78,7 +103,7 @@ export function toggleMute(){
 }
 export function suspend(yes){
  if(!ctx)return;
- held=yes;clearTimeout(stopAt);if(yes){level(paper.chain.master.gain,0,.006);stopAt=setTimeout(()=>{if(held)ctx.suspend().catch(()=>{})},32)}
+ held=yes;clearTimeout(stopAt);if(yes){if(song){const el=song.el;setTimeout(()=>{if(held)el.pause()},40)}level(paper.chain.master.gain,0,.006);stopAt=setTimeout(()=>{if(held)ctx.suspend().catch(()=>{})},32)}
  else{unlock()}
 }
 export function clearAudio(){
@@ -105,7 +130,7 @@ let toot=null,tootFor=null,called=-99;
 function thread(){const mine=ctx;tootFor=mine;toot=null;tape.then(b=>b&&mine.decodeAudioData(b.slice(0))).then(b=>{if(b&&tootFor===mine)toot=b}).catch(()=>{})}
 function whistle(t,k=1){
  if(!ctx)return;if(tootFor!==ctx)thread();called=t;
- const mine=ctx,play=()=>{if(ctx!==mine||!toot)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=toot;g.gain.value=.56*k;s.connect(g);g.connect(bus);clean(s,()=>g.disconnect());s.start(Math.max(ctx.currentTime,t),.08)}   // the file begins with a tenth of a second of silence;
+ const mine=ctx,play=()=>{if(ctx!==mine||!toot)return;const s=ctx.createBufferSource(),g=ctx.createGain();dip(.3,1.35,Math.max(ctx.currentTime,t));s.buffer=toot;g.gain.value=.56*k;s.connect(g);g.connect(bus);clean(s,()=>g.disconnect());s.start(Math.max(ctx.currentTime,t),.08)}   // the file begins with a tenth of a second of silence;
  if(toot)play();else{const id=generation;tape.then(()=>setTimeout(()=>{if(id===generation)play()},60))}
 }
 // Waiting at the platform while the invitation is being written: the boiler breathes, the
@@ -198,6 +223,7 @@ function magical(t,kind){
  if(kind==='plunge'||kind==='swoop'){const k=kind==='plunge'?.62:.42;air(t,1.5*k,.3*k,300,1900,.6,.5*k,-.2);air(t+.7*k,1.3,.2*k,1700,260,.6,.12,.3);event('effect',{effect:kind,atAudio:t});return}
  // Through the New Year gate: a few small bells, going up.
  if(kind==='portal'){chime(t,[784,988,1175,1568,1976],.085,.011);event('effect',{effect:kind,atAudio:t});return}
+ if(kind==='unroll')dip(.5,1,t);else if(kind==='gather')dip(.55,4.2,t);else if(kind==='touch')dip(.7,.7,t);
  if(kind==='unroll'){ // fffft: the roll runs down the wall, the paper cracks, the bar hits the ground
   air(t,.56,1.15,900,4200,.7,.12,-.1);air(t+.05,.5,.6,300,900,.7,.1,.1);for(let j=0;j<11;j++)air(t+.03+j*.042,.05,.24+.026*j,2600+j*190,1200,1.1,.002,.25*sin(j));
   partial(t+unroll.time,92,.34,.3,0,null,.5);air(t+unroll.time,.2,.9,520,130,.7,.004);air(t+unroll.time+.05,.5,.36,2400,700,.6,.02,.2);air(t+unroll.time+.34,.36,.08,1900,600,.6,.03,-.2)
@@ -251,7 +277,7 @@ export function deviceStalled(age){
 }
 export function bell(){
  bellDone=null;lastAdvance=0;
- if(!ctx||ctx.state!=='running')return false;
+ if(!ctx||ctx.state!=='running')return false;dip(.45,1.9);
  const id=generation;let start=ctx.currentTime+.016;
  const spectra=[[.499,.042,1.26],[1,.109,2.27],[1.004,.031,1.89],[1.492,.026,1.41],[2.014,.058,1.62],[2.628,.036,1.03],[2.634,.019,1.17],[3.846,.025,.893],[5.297,.017,.429],[6.707,.014,.187],[7.02,.006,.158]];
  const ring=(t,k)=>{
@@ -273,7 +299,7 @@ export function monitoring(){return ctx&&{ctx,master:paper.chain.master}}
 // the next pass, so there is no seam; a third of a second more at either end for the decoder.
 const reels=[];
 /** Fetch the recordings that are only heard on the way. */
-export const fetchTapes=()=>{reels.forEach(r=>r())};
+export const fetchTapes=()=>{reels.forEach(r=>r());tuneUp()};
 function ring(file,length,gain,curve,glide){
  let tape=null,live=null,owner=null;const reel=()=>tape??=fetch(new URL(file,import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);reels.push(reel);
  function begin(){
@@ -284,7 +310,7 @@ function ring(file,length,gain,curve,glide){
 }
 const mallards=ring('../sounds/mallards.mp3',6.490884,.34,1.25,.22);
 /** The crowd outside Rogers Place, recorded by the owner on the spot. Kept low on purpose: it is a loud place. */
-export const crowd=ring('../sounds/oilers.mp3',11.080023,.15,1.4,.3);
+const shouting=ring('../sounds/oilers.mp3',11.080023,.15,1.4,.3);export const crowd=strength=>{beside(strength);shouting(strength)};
 let flow;
 /** The outfall, and with it the ducks: both grow as the train comes near and fade as it leaves. */
 export function stream(strength){

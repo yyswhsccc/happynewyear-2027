@@ -73,7 +73,7 @@ function begin(){
  if(started)return;
  if(!window.__ready){audio.unlock();return}            // touched while it is still loading: from now on the browser allows sound, so the whistle calls with the invitation
  started=true;stage.classList.add('running');stage.removeAttribute('tabindex');
- audio.unlock();audio.clearAudio();audio.greeting();ink.style.transition='opacity .42s .56s';ink.style.opacity=0;ink.setAttribute('aria-hidden','true');
+ audio.unlock();audio.clearAudio();audio.music();audio.greeting();ink.style.transition='opacity .42s .56s';ink.style.opacity=0;ink.setAttribute('aria-hidden','true');
  last=performance.now();depart(true);controls();progress();wake();setTimeout(()=>{errands();collect(visits.flatMap(v=>v.photos))},1500)
 }
 function arriving(){
@@ -183,6 +183,7 @@ let lastRender=0,pre=0,quality=1;
 function tick(){
  requestAnimationFrame(tick);
  const now=performance.now(),dt=Math.max(0,(now-last)/1000);last=now;
+ if(!document.hidden&&!paused&&!drag)audio.keepMusic();
  if(document.hidden||paused||drag||magnified())return;
  if(++calm>20&&dt>0&&dt<.15&&state!=='reading')pre=pre*.96+dt*.04;
  if(pre>.026&&quality>.75&&!inspect){quality*=.84;pre=.015;resize(quality)}

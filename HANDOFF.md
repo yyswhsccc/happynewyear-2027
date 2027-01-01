@@ -159,3 +159,8 @@ This section overrides anything above it. Every request here is the owner's.
 - Lit trees on both banks below the High Level Bridge (`banks`).
 - On a phone with a processor four times slower it costs about six pictures a second (52 to 45 beside the poster).
 
+## Music (31 December, 23:00)
+- `sounds/music.m4a` is the owner's own file, only the silence at both ends cut off (4.262 to 147.93 s of theirs, AAC 176 kbit/s). The end is set on the beat (149.4 a minute) so that the next round falls in time. No other music may be added without being asked for.
+- `music()` in `sound.js` starts it in the tap that starts the journey (phones ask for a gesture) and it goes round until the card is closed, also at the last station. `keepMusic()` looks every 1.2 seconds whether something stopped it. Pause, hidden tab and mute hold for it as for everything else.
+- It is streamed through one `<audio>` element into the master gain, past the paper's own sound chain. `LOUD` sets its level, `dip()` lets it step back for the whistle, the station bell, the poster and the spell, `beside()` while the crowd shouts.
+
