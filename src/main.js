@@ -5,7 +5,7 @@ import {load,breath,upload} from './plush.js';
 import {neighbourhood} from './neighbourhood.js';
 import {fetchPaper,warmGift,showGift,clearGift,drawGift,launchAt,openTime,liftAt,untieAt} from './gift.js';
 import {city} from './city.js';
-import {stage,render,look,warm,compile,query,resize,renderer,shine} from './paper.js';
+import {stage,render,look,warm,compile,early,query,resize,renderer,shine} from './paper.js';
 import {position,speed,legs,visits,end,ease,waterMix,gaze} from './route.js';
 import {lettering} from './pen.js';
 import {train} from './express.js';
@@ -27,9 +27,10 @@ import lots from './landmarks/lots.js';
 import {river} from './river.js';
 import {finale} from './finale.js';
 import * as audio from './sound.js';
-import {$,present,prepare,pose,hide,magnified,closeZoom} from './postcards.js';
+import {$,present,prepare,collect,pose,hide,magnified,closeZoom} from './postcards.js';
 const ink=$('#ink'),nav=$('nav'),time=$('#time'),again=$('#again'),banner=$('#banner'),stationName=$('#banner strong');
 const inspect=query.has('export'),reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const BEGUN=.1,STEPS=[.104,.151,.286,.373,.432,.458,.547,.61,.674,.719,.75,.778,.815,.835,.849,.87,.888,.899,.907,.918,.933,.937,.939,.941,.943,.945,.954,.981,1];
 let t=0,clock=0,state='opening',paused=false,leg=0,age=0,last=0,played=-1,done=false,drag=false,started=false;
 let portal,magic,wild,friends,flight,match,onRoof,pen,engine,cross,span,sky,fire,hideTimer=0,braking=false,armed=false;
 const shapes={pause:'M8 5v14M16 5v14',play:'M7 4L20 12L7 20Z',mute:'M3 9v6h4l5 4V5L7 9H3 M16 9q3 3 0 6 M19 5q6 7 0 14',silent:'M3 9v6h4l5 4V5L7 9H3 M16 9l6 6m-6 0l6-6',replay:'M4 11A8 8 0 1 1 6 18M4 4v7h7',close:'M5 5l14 14M19 5L5 19',reset:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5M9 12h6'};
@@ -56,7 +57,8 @@ function progress(){
 }
 function wake(){
  if(!started||inspect)return;
- if(state==='end'){nav.hidden=true;clearTimeout(hideTimer);return}      // at the end there is only the one button in the snow
+ // At the last station it stays in sight until everything has been shown, and goes for good a second before the replay button comes.
+ if(state==='end'){clearTimeout(hideTimer);nav.hidden=age>=whole-.5;nav.classList.toggle('sleep',age>=whole-1);return}
  nav.hidden=false;nav.classList.remove('sleep');clearTimeout(hideTimer);
  hideTimer=setTimeout(()=>{if(!paused&&!drag&&!nav.matches(':focus-visible')&&!nav.querySelector(':focus-visible'))nav.classList.add('sleep')},2200)
 }
@@ -66,13 +68,13 @@ function depart(first=false){
 }
 // The replay button comes when the last picture is whole again, after the coyote has had its say.
 const whole=howls.station+6;
-let eager=false;
+let pressed=-9999;
 function begin(){
  if(started)return;
- if(!window.__ready){eager=true;return}                // tapped on the first picture: off it goes as soon as it can
+ if(!window.__ready){audio.unlock();return}            // touched while it is still loading: from now on the browser allows sound, so the whistle calls with the invitation
  started=true;stage.classList.add('running');stage.removeAttribute('tabindex');
  audio.unlock();audio.clearAudio();audio.greeting();ink.style.transition='opacity .42s .56s';ink.style.opacity=0;ink.setAttribute('aria-hidden','true');
- last=performance.now();depart(true);controls();progress();wake();setTimeout(()=>errands(),1500)
+ last=performance.now();depart(true);controls();progress();wake();setTimeout(()=>{errands();collect(visits.flatMap(v=>v.photos))},1500)
 }
 function arriving(){
  played=Math.max(played,leg);
@@ -101,7 +103,7 @@ function closeCard(){
  mode('collect');audio.sheet(leg*5,false)
 }
 function finish(){
- mode('end');audio.stop();audio.stream(0);controls();progress();nav.hidden=true;clearTimeout(hideTimer)
+ mode('end');audio.stop();audio.stream(0);controls();progress();wake()
 }
 function setPause(v){
  if(!started||drag)return;paused=v;audio.suspend(paused||document.hidden);last=performance.now();
@@ -150,6 +152,7 @@ function update(dt){
  }else if(state==='end'){
   for(const s of fire.shells)if(age+.06>=s.at&&age+.06-dt<s.at)audio.spark(s);
   if(age>=howls.station&&age-dt<howls.station)audio.howl();if(paws(end+age)>paws(end+age-dt))audio.paw();
+  if(age>=whole-1&&!nav.hidden)wake();
   if(age>=whole)again.hidden=false
  }
 }
@@ -176,7 +179,7 @@ function tick(){
  if(++calm>20&&dt>0&&dt<.15&&state!=='reading')pre=pre*.96+dt*.04;
  if(pre>.026&&quality>.75&&!inspect){quality*=.84;pre=.015;resize(quality)}
  if(!started){
-  audio.waiting();if(clock*2>pen.end+.4)errands();if(reduced&&lastRender>0)return;clock+=Math.min(dt,.05)
+  if(now-pressed>700)audio.waiting();if(clock*2>pen.end+.4)errands();if(reduced&&lastRender>0)return;clock+=Math.min(dt,.05)
  }else update(state==='reading'?dt:Math.min(dt,.08));
  if((state==='reading'||state==='end'&&age>fire.last+90)&&now-lastRender<50)return;
  draw(Math.min(dt,.05));lastRender=now
@@ -200,7 +203,7 @@ stage.addEventListener('click',e=>{
  if(paused){setPause(false);return}
  wake()
 });
-stage.onpointermove=wake;stage.onpointerdown=()=>{if(!started)audio.unlock();wake()};stage.onfocusin=wake;
+stage.onpointermove=wake;stage.onpointerdown=()=>{if(!started){pressed=performance.now();if(window.__ready)audio.unlock()}wake()};stage.onfocusin=wake;
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(magnified())closeZoom();else closeCard();return}
  if(['reading','gift','unfold'].includes(state)&&e.key==='ArrowRight'&&!magnified()&&e.target!==time){e.preventDefault();closeCard();return}
@@ -222,11 +225,26 @@ function frame(q){
  started=q>0;ink.hidden=started;state=t===end?'end':started?'running':'opening';age=Math.max(0,q-end);
  draw(1/60,false)
 }
-/** Let the browser draw, listen and fetch for a moment between two steps of the building. */
-const rest=()=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=()=>r();c.port2.postMessage(0)});
+// The candy stick on the first picture. The page is busy between two steps and could not move anything by itself, so a few
+// times a second at most it hands the browser a stretch of the way: as far as the work will have come in a while (STEPS: the
+// share of the time that has passed at every rest(), measured) and how long that takes on this very device. Stripes and
+// filling then run on without the page. Where the filling stands is reckoned here: a busy page cannot ask for it.
+const fill=document.querySelector('#load i'),born=performance.now();let steps=0,way=null;
+function loading(done=false){
+ const n=Math.min(steps++,STEPS.length-1),now=performance.now();if(!fill||inspect||!done&&way&&now-way.at<240)return false;
+ if(!way)way={at:now,from:Math.max(0,1+new DOMMatrixReadOnly(getComputedStyle(fill).transform).e/(fill.offsetWidth||1)),by:0,ms:1};
+ const here=way.from+way.by*Math.min(1,(now-way.at)/way.ms),at=STEPS[n],pace=(now-born)/Math.max(.02,at-BEGUN);
+ const goal=done?1:Math.max(here+.004,Math.min(.985,Math.max(STEPS[Math.min(n+1,STEPS.length-1)],at+.1))),ms=done?240:Math.max(200,Math.min(9000,(goal-Math.min(at,here))*pace));
+ if(done)fill.parentNode.classList.add('full');
+ way={at:now,from:here,by:goal-here,ms};
+ fill.animate([{transform:`translateX(${(here-1)*100}%)`},{transform:`translateX(${(goal-1)*100}%)`}],{duration:ms,easing:done?'ease-out':'linear',fill:'forwards'});return true
+}
+/** Let the browser draw, listen and fetch for a moment between two steps of the building. When the candy stick has been given
+ *  a new stretch, one picture has to go out, or the browser would not hear of it. */
+const rest=()=>new Promise(r=>{const c=new MessageChannel(),go=()=>c.port2.postMessage(0);c.port1.onmessage=()=>r();if(!loading())return go();let once=()=>{once=()=>{};go()};requestAnimationFrame(()=>once());setTimeout(()=>once(),60)});
 async function init(){
  await Promise.all([document.fonts.load('126px Berkshire'),load(['./love.webp','./face.webp','./nap.webp'])]);
- await rest();pen=lettering(ink,inspect?2800:Math.min(2800,Math.ceil(ink.clientWidth*Math.min(3,devicePixelRatio||1))));engine=train();city();await rest();landscape();await rest();stations();works();await rest();{const found=landmarks(),game=arena(found.rogers);// The crowd is loudest beside the arena, sinks to a murmur before the bridge, runs along with the train and stays till the dragon comes.
+ await rest();pen=lettering(ink,inspect?2800:Math.min(2800,Math.ceil(ink.clientWidth*Math.min(3,devicePixelRatio||1))));engine=train();city();await rest();landscape();if(!inspect)early();await rest();stations();works();await rest();{const found=landmarks(),game=arena(found.rogers);// The crowd is loudest beside the arena, sinks to a murmur before the bridge, runs along with the train and stays till the dragon comes.
 match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;audio.crowd(state==='running'?ease(-25,-6,d)*(1-.62*ease(1,13,d))*(1-ease(gaze.to-1.6,gaze.to+1.4,t)):0);for(const f of found.live||[])f(clock,v)}}await rest();span=crossing();cross=river();await rest();magic=quarters();finale();await rest();sky=overRiver();fire=newYear();neighbourhood();await rest();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();wild=coyote();await rest();parade(field);hamlet(field);await rest();meadows(-46,30,52);grove(36,203,lots);await rest();
  for(const [a,b,sets,seed] of [
   [318,404,[[3,8,11,34,50],[8,4.6,7,9,34],[10,3,4.4,7,24],[8,2.6,3.6,-9,-20]],91],
@@ -245,7 +263,7 @@ match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;audio.crowd(sta
   await rest();await compile();upload(renderer);await rest();
   await warm(rest);t=0;draw(0,false);await rest();
   audio.cover();last=performance.now();requestAnimationFrame(tick)}
- window.__ready=true;stage.classList.add('ready');if(eager)begin();
- setTimeout(()=>{document.body.style.backgroundImage='none'},900)
+ loading(true);window.__ready=true;stage.classList.add('ready');
+ setTimeout(()=>{document.body.style.backgroundImage='none';$('#load')?.remove()},900)
 }
-init().catch(e=>{window.__err=String(e);console.error(e)})
+init().catch(e=>{window.__err=String(e);$('#load')?.remove();console.error(e)})

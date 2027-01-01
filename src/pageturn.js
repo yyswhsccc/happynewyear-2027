@@ -60,8 +60,20 @@ function gap(x,z){
  * building that must never stand between the camera and the train.
  * Returns {up, down} in travel seconds. Infinity: never.
  */
-export function passing(x,z,e=1.5,{pts=null,h=0,stage=false}={}){
- const [D,S,above]=nearest(x,z);
+export function passing(x,z,e=1.5,o={}){
+ const place=nearest(x,z),r=due(x,z,e,o,place);if(r.up>0&&r.up<end)r.up=max(-9,min(r.up,arrival(x,z,e,place[1])-READY));return r
+}
+// Everything stands before the train is there, never after it: READY seconds before the nose comes to the near edge
+// of the piece, beside it on the rails or in the picture, whichever is first. A card needs about half a second to
+// swing up, and some wait up to three tenths for their neighbours. This also holds for a building that hides a
+// part of the train for a moment: it is passed, like a house between the road and the line.
+const READY=1.1;
+function arrival(x,z,e,S){
+ const beside=timeAt(S-min(e,9)-NOSE),level=i=>{see(i,x,.5,z);return SD>6&&SX-e/(SD*HALF)<=trip[i].nose};
+ // Walk back from the moment the train is beside it: how long has the nose been level with it in the picture?
+ let i=clampIndex(beside);if(!level(i))return beside;while(i>0&&level(i-1))i--;return i/HZ
+}
+function due(x,z,e,{pts=null,h=0,stage=false},[D,S,above]){
  const at=i=>{const [sx,,d]=screen(trip[i],x,.5,z);return [sx,d,e/(max(6,d)*HALF)]};
  // The moment the piece is nearest to the middle of the stage.
  let ref=-1,least=Infinity,wide=1;

@@ -86,16 +86,11 @@ function cutBlock(k,metres,ring){
 }
 function walkways(){
  const c=new Cut(scene);
- function walk(plan,a,b,w,street=false){
-  const [x,z]=plan(...a),[u,v]=plan(...b),yaw=Math.atan2(z-v,u-x),len=Math.hypot(u-x,z-v);
-  c.block(street?'#617eaf':'#afcaf0',(x+u)/2,street?-.186:-.17,(v+z)/2,len,.021,w,0,yaw);
-  if(street)for(let j=.6;j<len;j+=1.36)c.block('#dddbbf',x+j*Math.cos(yaw),-.164,z-j*Math.sin(yaw),.64,.02,.052,0,yaw)
- }
- for(const [a,b] of [[[415,608],[505,809]],[[505,608],[415,809]],[[424,608],[424,836]],[[402,708],[672,708]],[[475,580],[475,837]],[[640,746],[754,746]],[[641,785],[751,711]],[[642,710],[749,786]]])walk(ua,a,b,.66);
  // Print the mapped street network on the same sheet as the buildings.
  for(const [key,paths] of Object.entries(roads)){
   const plan=plans[key];if(!plan)continue;const urban=!plan.scale;
   for(const [rank,pts] of paths){
+   if(!rank)continue;                                  // footpaths: pale lines all over the snow, the owner wants none
    const w=(plan.scale||.038)*[1.95,4.8,7.6,13][rank];
    for(let j=1;j<pts.length;j++){
     const [a,b]=pts[j-1],[u,v]=pts[j];

@@ -1,7 +1,17 @@
-@font-face{font-family:Berkshire;src:url(./fonts/BerkshireSwash-Regular.ttf)}
+@font-face{font-family:Berkshire;src:url(./fonts/BerkshireSwash-Regular.woff2) format('woff2'),url(./fonts/BerkshireSwash-Regular.ttf)}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 /* Until the train is ready to leave, its picture stands on the page: the first frame of the card itself. */
 body{background:#070e22 url(./first.webp) center/cover no-repeat;color:#ffe8be;margin:0;height:100vh;height:100dvh;display:grid;place-content:center;overflow:hidden}
+/* While the card is being folded: a red and white candy stick that turns and fills up. Only transforms move, so it goes on
+   turning while the page itself is busy. */
+#load{--w:min(64vw,440px);position:fixed;z-index:3;left:calc(50% - var(--w)/2);bottom:max(9vh,calc(env(safe-area-inset-bottom) + 28px));width:var(--w);height:clamp(18px,2.6vh,24px);border-radius:99px;overflow:hidden;background:#0b1738d9;box-shadow:0 0 0 2px #ffe0a0,0 3px 16px #030d22b0;pointer-events:none;transition:opacity .45s .2s}
+#load i,#load b,#load:after{position:absolute;inset:0;border-radius:99px;content:""}
+#load i{overflow:hidden;transform:translateX(-100%);animation:set-out 9s cubic-bezier(.1,.7,.3,1) forwards}
+#load b{left:-48px;border-radius:0;background:repeating-linear-gradient(45deg,#d3152c 0 16.97px,#fffaf2 16.97px 33.94px);animation:candy 1.1s linear infinite}
+#load:after{background:linear-gradient(#ffffff8c,#ffffff26 32%,#fff0 55%,#4a06182e 82%,#4a061859)}
+#load.full{opacity:0}
+@keyframes set-out{to{transform:translateX(-90%)}}
+@keyframes candy{to{transform:translateX(48px)}}
 #stage{position:relative;width:min(100vw,133.3333vh);width:min(100vw,133.3333dvh);aspect-ratio:4/3;touch-action:none;--edge:max(0px,calc((100vh - 75vw)/2));cursor:pointer;isolation:isolate;container-type:inline-size}
 /* The stage is the 4:3 middle of the window: writing, cards and controls keep their places in it. The picture and
    the photo viewer reach out of it to every edge of the window. */
@@ -40,8 +50,9 @@ input::-moz-range-thumb{background:#fff2bd;border:0}
 #stage.reading #world{filter:blur(4px) brightness(.64)}
 #parcel{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #stock{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d}
-.print{position:absolute;display:block;aspect-ratio:auto;left:50%;top:44.2%;background:#fffaee var(--paper);padding:1cqw 1cqw 2.6cqw;border-radius:.22cqw;box-shadow:0 1px #f8f4eb,0 2px #d6c6b2,0 3px #b4a593,0 1.35cqw 3.6cqw #03092377,0 .42cqw .81cqw #0d122955;transform-origin:50% 86%;pointer-events:auto;touch-action:none;transition:filter .22s,translate .22s}
+.print{position:absolute;display:block;aspect-ratio:auto;left:50%;top:44.2%;background:#fffaee var(--paper);padding:1cqw;border-radius:.22cqw;box-shadow:0 1px #f8f4eb,0 2px #d6c6b2,0 3px #b4a593,0 1.35cqw 3.6cqw #03092377,0 .42cqw .81cqw #0d122955;transform-origin:50% 86%;pointer-events:auto;touch-action:none;transition:filter .22s,translate .22s}
 .print img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.print img+img{position:absolute;left:1cqw;top:1cqw;width:calc(100% - 2cqw);height:calc(100% - 2cqw)}
 .print:not(:disabled):focus-visible{z-index:2;outline:.28cqw solid #ffde8d;background:#fffaf1 var(--paper);translate:0 -.7cqw}
 .print:disabled{cursor:default;opacity:1;background:#fffaf1 var(--paper)}
 @media(hover:hover){.print:not(:disabled):hover{z-index:2;translate:0 -.7cqw;background:#fffaf1 var(--paper);filter:brightness(1.05)}}

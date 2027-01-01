@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {slab} from './swift.js';
 import {mergeGeometries} from '../three/BufferGeometryUtils.js';
 import {createHarness} from '../lib/harness.js';
 import {makeCard,setPrintScale,printScale,paperLights,paperMaterial,enableSoftShadows,fitShadow,PAPER_LIGHT,PaperPost} from '../lib/paperkit-3d.js';
@@ -13,6 +14,7 @@ export const H=createHarness({aspect:'4:3',stock:'#fffffe',ground:'#0e1f47',roam
 // ready sooner and take half the memory.
 if(small&&!query.has('export'))setPrintScale(.7*printScale());
 export const {scene,camera,renderer,paper,P2}=H,PI=Math.PI,rand=createPrng(2027);
+renderer.debug.checkShaderErrors=query.has('export');          // asking for the log makes the page wait for every shader in turn
 const canvas=renderer.domElement;canvas.id='world';stage.prepend(canvas);
 camera.near=1;camera.far=270;
 const LENS=Math.tan(13.5*PI/180);
@@ -102,8 +104,8 @@ export class Cut{
   g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('normal',new T.BufferAttribute(BOX.n.slice(),3));return this.add(g,c,x,y,z,rx,ry,rz)
  }
  die(c,x,y,z,pts,d=.04,rx=0,ry=0,rz=0){
-  const path=new T.Shape(pts.map(([a,b])=>new T.Vector2(a,b)));
-  return this.add(new T.ExtrudeGeometry(path,{depth:d,bevelEnabled:false}).translate(0,0,-d/2),c,x,y,z,rx,ry,rz)
+  const g=slab(pts,d),q=g.attributes.position.array;for(let i=2;i<q.length;i+=3)q[i]-=d/2;
+  return this.add(g,c,x,y,z,rx,ry,rz)
  }
  drum(c,x,y,z,r,h,r2=r,rx=0,rz=0,n=24){return this.add(new T.CylinderGeometry(r2,r,h,n),c,x,y,z,rx,0,rz)}
  disk(c,x,y,z,r,d=.04,n=32){return this.drum(c,x,y,z,r,d,r,PI/2,0,n)}
@@ -270,10 +272,16 @@ function closer(v){
  v.target=[mix(v.target[0],x),mix(v.target[1],y),mix(v.target[2],z)];v.pos=[v.target[0]+d*Math.cos(p)*Math.sin(q),v.target[1]+d*Math.sin(p),v.target[2]+d*Math.cos(p)*Math.cos(q)]
 }
 let settled=false;
+/** Hands the materials that exist so far to the graphics card, which prepares them while the page goes on building. */
+export function early(){
+ // As many lamps as there will be in the end (the throat of the Heart Dragon is still to come): the shaders are written for a number of lamps.
+ const old=renderer.getRenderTarget(),spare=new T.PointLight('#ff7823',0,9);scene.add(spare);renderer.setRenderTarget(lens.rtScene);
+ try{renderer.compile(scene,camera)}catch{}finally{scene.remove(spare);renderer.setRenderTarget(old)}
+}
 /** Start preparing every material in the background, all at once, while the page goes on building. */
 export async function compile(){
  const old=renderer.getRenderTarget();renderer.setRenderTarget(lens.rtScene);
- try{await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,9000))])}catch{}finally{renderer.setRenderTarget(old)}
+ try{const all=renderer.compileAsync(scene,camera);renderer.setRenderTarget(null);renderer.compile(overlay,camera);await Promise.race([all,new Promise(r=>setTimeout(r,9000))])}catch{}finally{renderer.setRenderTarget(old)}
 }
 /** Hands every sheet of the whole journey to the graphics card before the train leaves, a handful at a time, each drawn
  *  once into a corner a few points wide. Between the handfuls step(0..1) is awaited. Nothing is left to stutter over later. */

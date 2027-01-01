@@ -7,8 +7,18 @@ const mail=$('#mail'),stock=$('#stock'),viewer=$('#zoom'),large=$('#zoom img');
 const images=new Map();
 const paper=P2.paperSheet({size:512,seed:4751,color:'#fffdf5',fibres:.68,mottle:.024,grain:.044,tooth:.04});
 stock.style.setProperty('--paper','url('+paper.toDataURL('image/jpeg',.92)+')');
+// The photographs out of the presents are the owner's own, in full: the files in photos/, every point of them. They must
+// never be shown made smaller or compressed. The light copy in photos/prints only keeps the place while the real one is
+// still on its way over a slow line, and lies under it.
+const whole=key=>'./photos/'+key+(key==='wanted'?'.png':'.jpg'),full=new Map();
+function fetchWhole(key){
+ if(!full.has(key)){const im=new Image();im.decoding='async';full.set(key,im);im.arrived=new Promise(r=>{im.onload=()=>r(true);im.onerror=()=>{full.delete(key);r(false)}});im.src=whole(key)}
+ return full.get(key)
+}
+/** The photographs of the whole journey, one after the other, from the moment the train has left. */
+export async function collect(keys){for(const key of keys)await fetchWhole(key).arrived}
 export function prepare(key){
- if(!key||images.has(key))return;
+ if(!key)return;fetchWhole(key);if(images.has(key))return;
  const im=new Image();im.decoding='async';im.src='./photos/prints/'+key+'.webp';images.set(key,im)
 }
 const captions={campus:'A visitor on the snowy campus',wanted:'A squirrel on a wanted poster',ice:'Blue ice along the wooded riverbank',street:'Snowy street at blue hour',gables:'A tower and lit gables',balcony:'Christmas lights on a balcony',river:'A winter river and golden reeds'};
@@ -24,7 +34,7 @@ export function present(keys){
  stock.replaceChildren();
  prints=keys.map((key,i)=>{
   const portrait=!['street','gables'].includes(key),rest=spreads[keys.length][i],w=rest[3];
-  const h=(w-2)*(portrait?4/3:3/4)+3.6;
+  const h=(w-2)*(portrait?4/3:3/4)+2;              // one narrow white border, the same on all four sides
   const sheet=document.createElement('button'),img=document.createElement('img');
   sheet.className='print';sheet.style.width=w+'cqw';sheet.style.height=h+'cqw';sheet.disabled=true;
   prepare(key);img.src=images.get(key).src;img.alt=captions[key];img.draggable=false;
@@ -36,6 +46,8 @@ export function present(keys){
    photo=img;event('select',{key});openZoom()
   }
   sheet.append(img);stock.append(sheet);
+  const real=document.createElement('img');real.alt='';real.decoding='async';real.draggable=false;real.dataset.key=key;
+  fetchWhole(key).arrived.then(ok=>{if(!ok||!sheet.isConnected)return;real.onload=()=>{sheet.append(real);photo===img&&magnified()&&(large.src=real.src)};real.src=whole(key)});
   return {sheet,key,index:i,rest}
  });
  mail.hidden=false;stage.classList.add('reading');pose(0)
@@ -90,9 +102,9 @@ export function openZoom(){
  if(!photo||photo.parentNode.disabled||mail.hidden||$('#skip').hidden)return;
  const id=++selection,original=new Image();
  large.src=photo.src;large.alt=photo.alt;viewer.hidden=false;
- // Keep the lightweight print visible while its uncropped original is decoding.
+ // The light print only stays for as long as the real photograph is on its way.
  original.onload=()=>{if(id===selection&&!viewer.hidden)large.src=original.src};
- original.src=photo.src.replace('/prints/','/view/');
+ original.src=whole(photo.src.match(/([a-z]+)\.webp/)[1]);
  $('#exit').focus({preventScroll:true});reset();event('zoom-open')
 }
 

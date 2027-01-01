@@ -40,7 +40,7 @@ function build(){
  ctx=paper.unlock();noise=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
  const mine=ctx,n=noise.getChannelData(0),rnd=createPrng(72955);
  for(let i=0;i<n.length;i++)n[i]=rnd()*2-1;
- mixer();thread();cry();ctx.addEventListener('statechange',()=>{if(ctx!==mine)return;blocked=!held&&ctx.state!=='running';event('audio',{state:ctx.state})})
+ mixer();thread();if(taped)cry();ctx.addEventListener('statechange',()=>{if(ctx!==mine)return;blocked=!held&&ctx.state!=='running';event('audio',{state:ctx.state})})
 }
 // A closed context, or one whose clock stands still although it says it runs (headphones
 // unplugged, the computer woken up), cannot be resumed. Begin again with a new one.
@@ -98,13 +98,13 @@ export function steam(stop=false){
  for(let i=0;i<5;i++)air(t+i*.075,.477*k,.043*k,2354-i*162,630,.52,.034,.18);
  partial(t,123,.241,.042,.22,null,.531)
 }
-/** The owner's own whistle, "toot-tooot", a recording. Kept as data, decoded anew for every context. */
+/** The owner's own whistle, "toot-tooot" (sounds/whistle.mp3, the very file they gave). Kept as data, decoded anew for every context. */
 const tape=fetch(new URL('../sounds/whistle.mp3',import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
-let toot=null,tootFor=null;
+let toot=null,tootFor=null,called=-99;
 function thread(){const mine=ctx;tootFor=mine;toot=null;tape.then(b=>b&&mine.decodeAudioData(b.slice(0))).then(b=>{if(b&&tootFor===mine)toot=b}).catch(()=>{})}
 function whistle(t,k=1){
- if(!ctx)return;if(tootFor!==ctx)thread();
- const mine=ctx,play=()=>{if(ctx!==mine||!toot)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=toot;g.gain.value=.42*k;s.connect(g);g.connect(bus);clean(s,()=>g.disconnect());s.start(Math.max(ctx.currentTime,t))};
+ if(!ctx)return;if(tootFor!==ctx)thread();called=t;
+ const mine=ctx,play=()=>{if(ctx!==mine||!toot)return;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=toot;g.gain.value=.56*k;s.connect(g);g.connect(bus);clean(s,()=>g.disconnect());s.start(Math.max(ctx.currentTime,t),.08)}   // the file begins with a tenth of a second of silence;
  if(toot)play();else{const id=generation;tape.then(()=>setTimeout(()=>{if(id===generation)play()},60))}
 }
 // Waiting at the platform while the invitation is being written: the boiler breathes, the
@@ -114,16 +114,18 @@ let beat=null,step=0;const BEAT=.56,BAR=24;
 function platform(t,i){
  const bar=Math.floor(i/BAR),n=i%BAR;
  if(n===0){air(t,1.7,.15,2500,520,.6,.16,.28);air(t+.05,1.6,.2,540,170,.64,.2,-.1)}
- if(n===3&&bar%2===0)whistle(t);
+ if(n===3&&bar%2===0&&t-called>9)whistle(t);
  if([8,10,12,14,16,18,20,22].includes(n)){const k=n<16?.62:.8;air(t,.4,.17*k,640,190,.86,.016,.16);air(t+.015,.17,.05*k,1700,680,.54,.027,.16);partial(t+.002,112,.13,.03*k,.14,null,.52)}
  if(n===9||n===17)air(t,.95,.075,3400,1500,.7,.12,.34);
  if(n===13||n===21){partial(t,430+30*(bar%2),.09,.012,-.2);air(t,.05,.05,2600,1200,1,.002,-.2)}
  if(n===23&&bar%2)partial(t,1480,.8,.012,.2,null,1)
 }
-/** Call every frame while the train is waiting. */
+let hailed=false;
+/** Call every frame while the train is waiting. The very first thing to be heard is the whistle, as the invitation begins to
+ *  be written, or as soon after that as the browser lets any sound out at all. */
 export function waiting(){
  if(!ctx||ctx.state!=='running'||held||document.hidden){beat=null;return}
- const now=ctx.currentTime;if(beat===null||beat<now-.3){beat=now+.06;if(step%BAR>5)step+=BAR-step%BAR}
+ const now=ctx.currentTime;if(beat===null||beat<now-.3){beat=now+.06;if(step%BAR>5)step+=BAR-step%BAR;if(!hailed){hailed=true;whistle(beat,1.2)}}
  while(beat<now+.14){platform(beat,step++);beat+=BEAT}
 }
 // Opening the sound device can hold the whole page for seconds. Asked for the list of devices first (no
@@ -133,7 +135,7 @@ export function cover(){device.then(()=>{if(ctx)return;step=0;beat=null;unlock()
 /** Leaving: steam and one long whistle, every time the journey begins. */
 export function greeting(){
  if(!ctx)return;
- steam();whistle(ctx.currentTime+.06);event('whistle')
+ hailed=true;steam();whistle(ctx.currentTime+.06,1.2);event('whistle')
 }
 /** The coyote: one whole call from the recording the owner gave (sounds/howl.mp3). Everything else steps back while it lasts. */
 let call=null,callFor=null;const cry=()=>{if(callFor===ctx)return;const mine=callFor=ctx;call=null;fetch(new URL('../sounds/howl.mp3',import.meta.url)).then(r=>r.arrayBuffer()).then(b=>mine.decodeAudioData(b)).then(b=>{if(callFor===mine)call=b}).catch(()=>{})};
@@ -283,7 +285,8 @@ export function monitoring(){return ctx&&{ctx,master:paper.chain.master}}
 // the next pass, so there is no seam; a third of a second more at either end for the decoder.
 const reels=[];
 /** Fetch the recordings that are only heard on the way. */
-export const fetchTapes=()=>{reels.forEach(r=>r());if(ctx)cry()};
+let taped=false;
+export const fetchTapes=()=>{taped=true;reels.forEach(r=>r());if(ctx)cry()};
 function ring(file,length,gain,curve,glide){
  let tape=null,live=null,owner=null;const reel=()=>tape??=fetch(new URL(file,import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);reels.push(reel);
  function begin(){

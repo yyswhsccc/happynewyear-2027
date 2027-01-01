@@ -11,7 +11,7 @@ const strings={warm:['#ffe8ad','#ffd668'],jewel:['#ff5648','#ffd668','#60eada','
 const lamp=c=>{const q=new T.Color(c),h={};q.getHSL(h);return h.h>.075&&h.h<.15&&h.s>.8&&h.l>.55};
 class Stock{
  constructor(){this.bins=new Map()}
- tri(col,a,b,c){let v=this.bins.get(col);if(!v)this.bins.set(col,v=[]);v.push(...a,...b,...c)}
+ tri(col,a,b,c){let v=this.bins.get(col);if(!v)this.bins.set(col,v=[]);v.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2])}
  quad(col,a,b,c,d){this.tri(col,a,b,c);this.tri(col,a,c,d)}
  cut(node,wall=1,pane=1){
   const c=new Cut(node);
