@@ -310,7 +310,7 @@ export function train(){
     body.quaternion.setFromRotationMatrix(basis.makeBasis(X,Y,Z));body.position.set((a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5).addScaledVector(X,-k);continue
    }
    body.position.x+=(v.x-body.position.x)*v.air;body.position.y+=v.fly;
-   body.position.z+=(v.z-body.position.z)*v.air;body.rotation.y+=(v.flightYaw-yaw)*v.air
+   body.position.z+=(v.z-body.position.z)*v.air;body.rotation.y+=(v.flightYaw-yaw)*v.air;body.rotation.z+=v.tilt;body.rotation.x+=v.bank
   }
   for(const {rotor,r,x} of wheels){
    const q=onLine(v.travel+x),body=rotor.parent,angle=body.rotation.y;

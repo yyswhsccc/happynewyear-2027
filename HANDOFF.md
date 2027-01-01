@@ -141,3 +141,15 @@ This section overrides anything above it.
 - Last words: no shadow. A golden light lies behind them (deep amber near the letters, so that they stay readable before white stone) and tiny beads run along the edge of every letter (`fairyLights`, `edge`). Tried and turned down: big beads with wide halos, presents and snowmen round the words, one string round the whole line.
 - `first.webp` and `first-tall.webp` were exported again with the new opening.
 - **Photographs: never compressed, never made smaller (the owner, 31 December).** Cards and viewer show the files in `photos/` themselves (`whole()` in `postcards.js`): full size of the phone, no second compression. They are fetched one after the other from the moment the train has left (`collect`, 28 MB in all). `photos/prints/` only lies underneath while the real one is still on its way; `photos/view/` is not used any more. The white border is the same narrow width on all four sides.
+
+## The spell, the poster, a shorter way (31 December, 21:00)
+This section overrides anything above it. Every request here is the owner's.
+
+- Out for good: the coyote (model, runs, calls, close-ups), the pink Heart Dragon and the blue dragon. Copies in `../happynewyear-2027-parked/`. The real photograph of the coyote is still one of the prints.
+- `src/poster.js`: the wanted poster (`photos/wanted.png`, whole) to the LEFT of the Butterdome, never in front of it. It hides nothing: `clear()` takes the plain trees, lamps and houses round it away, the Lister Centre moved to the reader's side. It unrolls in `unroll.time` seconds as the engine comes level. The Butterdome keeps its size and its blue-roofed station.
+- The train neither stops nor crawls there: `poster.pace` is a little under the pace of the rest of the way. Three seconds after the Butterdome it stands at the first station, now the corner with the two bears (`visits[0].x`).
+- The first leg ends at the bears, the second begins at the campus gate (`GATE`). The jump happens behind the photographs: `slip()` in `main.js` lets the picture sink into the dark for a moment (`.away`). `legs[1].from` is not `legs[0].to`; `distance()` belongs to the earlier leg at the very second of a stop; `passed(s)` says what is never driven; the camera is smoothed on either side of the gap by itself.
+- Then Rogers Place at once and the bridge. The crowd and the seven letters stay at the doors (`cheer` in `arena.js`); the chant fades on the bridge.
+- `src/spell.js`: after the written 2027 the train lifts off by itself. Ribbons, stardust and mist are closed-form functions of travel time, drawn on `overlay` behind whatever is nearer. All rails are cut from `ironRoad` in `paper.js` and vanish and grow back by `spellRails`; there are none in the air.
+- `whole` is 10 seconds: the replay button comes when the words and their lamps stand.
+

@@ -72,6 +72,18 @@ export function tex(w,h,fn){
 }
 const fiber=paper.map.clone();fiber.repeat.set(.36,.36);
 const stock=paperMaterial({map:fiber,vertexColors:true,side:T.DoubleSide});
+// The rails are cut from the same stock, but a spell can take them away: they go up in gold from the train outwards, and come
+// back the same way from the place where it will land. gone, back: [x, z, how far].
+export const spellRails={gone:{value:new T.Vector3(0,0,-1)},back:{value:new T.Vector3(0,0,-1)}};
+const ironRoad=paperMaterial({map:fiber,vertexColors:true,side:T.DoubleSide});
+{const base=ironRoad.onBeforeCompile;ironRoad.onBeforeCompile=q=>{base(q);Object.assign(q.uniforms,{gone:spellRails.gone,back:spellRails.back});
+ q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 onRoad;').replace('#include <begin_vertex>','#include <begin_vertex>\nonRoad=(modelMatrix*vec4(position,1.)).xyz;');
+ q.fragmentShader=q.fragmentShader.replace('#include <common>',`#include <common>
+ varying vec3 onRoad;uniform vec3 gone,back;float grit(vec2 p){return fract(sin(dot(floor(p*5.),vec2(41.3,289.1)))*43758.5);}
+ float edgeOf(){float n=(grit(onRoad.xz)-.5)*3.2,a=gone.z-distance(onRoad.xz,gone.xy)+n,b=distance(onRoad.xz,back.xy)-back.z+n;return gone.z<0.?-99.:min(a,b);}`)
+ .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat road=edgeOf();if(road>0.)discard;')
+ .replace('#include <opaque_fragment>','outgoingLight+=vec3(3.4,1.9,.5)*exp(road*1.15)*step(-20.,road);\n#include <opaque_fragment>')};
+ironRoad.customProgramCacheKey=()=>'papercraft-rails'}
 // The same stock under a small lamp of its own, for figures that must read from far off.
 const lamps=new Map();
 export function lampLit(k){
@@ -112,6 +124,8 @@ export class Cut{
  rim(c,x,y,z,r,b=.04){return this.add(new T.RingGeometry(r-b,r,48),c,x,y,z)}
  line(c,x,y,a,b,z,w,d=.04){return this.block(c,(x+a)/2,(y+b)/2,z,Math.hypot(a-x,b-y)+w*.2,w,d,0,0,Math.atan2(b-y,a-x))}
  star(c,x,y,z,r){return this.die(c,x,y,z,Array.from({length:10},(_,i)=>[Math.sin(i*PI/5)*r*(i%2?.47:1),Math.cos(i*PI/5)*r*(i%2?.47:1)]))}
+ /** The rails: see spellRails. */
+ rails(){const m=this.seal(false);if(m)m.material=ironRoad;return m}
  seal(shadow=true){
   if(!this.parts.length)return;
   const m=new T.Mesh(mergeGeometries(this.parts),stock);m.castShadow=shadow;m.receiveShadow=true;

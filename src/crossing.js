@@ -49,7 +49,7 @@ export function crossing(){
  for(const x of [x0,x1]){foot.block(stone,x,-2.6,0,2.6,5,5);foot.block(snow,x,-.04,0,2.8,.14,5.2)}foot.seal();lamps.seal(passTimeForX(west-24)+1);
  const cuts=[x0,...piers,x1];
  for(let i=0;i<cuts.length-1;i++){
-  const a=cuts[i],b=cuts[i+1],L=b-a,node=group(scene,(a+b)/2,0,Z),c=new Cut(node),l=new Garland(node),m=Math.max(4,2*Math.round(L/4.6)),w=L/m;track(c,L,true);
+  const a=cuts[i],b=cuts[i+1],L=b-a,node=group(scene,(a+b)/2,0,Z),c=new Cut(node),l=new Garland(node),m=Math.max(4,2*Math.round(L/4.6)),w=L/m,road=new Cut(node);track(road,L,true);road.rails();
   c.block('#2a2f49',0,-.34,0,L,.18,3.1);c.block('#262b44',0,-H,0,L,.24,3.1);c.block('#6b7698',0,-H+.14,0,L,.03,2.3);
   for(const s of [-1,1]){
    const z=1.55*s;for(const y of [-.42,-H]){c.block(steel,0,y,z,L,.42,.22);c.block(iron,0,y,z+.12*s,L,.2,.06)}

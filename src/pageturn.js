@@ -119,6 +119,8 @@ function due(x,z,e,{pts=null,h=0,stage=false},[D,S,above]){
   const j=clampIndex(stop-.06),[sx,d,w]=at(j);
   if(up>stop-1.6&&up<stop+14&&d>6&&sx-w<EDGE+.02&&sx+w>-EDGE-.02)up=stop-3.5+1.5*max(0,min(1,(sx-trip[j].nose+.2)/1.1))+(stage?0:.25)
  }
+ // The gate of the campus, where the second leg begins behind the photographs: its first picture is whole from the start.
+ {const T1=legs[0].end,j=clampIndex(T1)+1,[sx,,d]=at(j),w=at(j)[2];if(up>T1-1&&up<T1+12&&d>6&&sx-w<EDGE+.02&&sx+w>-EDGE-.02)up=T1-1.4}
  const last=at(N-1);
  // What the train never reaches opens with the terminus, from the engine outwards.
  if(up>end-1.2){

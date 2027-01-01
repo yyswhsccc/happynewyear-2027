@@ -3,13 +3,14 @@ import {inGarden,shores} from './neighbourhood.js';
 import {T,PI,pieces,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,P2,fold,zone,createPrng,dice} from './paper.js';
 import {crossCard} from '../lib/paperkit-3d.js';
 import {standard} from './lamps.js';
-import {den,course} from './coyote.js';
 import {bank,wreath,plume} from './express.js';
 import {taken} from './landmarks/landmarks.js';
 import {clearOf,poseAt} from './ride.js';
 import {rideIn,chosen,tieColour,railColour,BLEND} from './coaster.js';
 import {bridge,ride,passTimeForX,ease,rail,railZ,mileage,onLine,ua,sq,gb,lastX,cut} from './route.js';
 const {sin,cos}=Math;
+// Open snow in front of the campus gate and of the bridge: no tree stands between the eye and the train there.
+const den=(x,z)=>x>153&&x<200&&z>1.5&&z<34&&z<x-140,course=(x,z)=>x>197&&x<213&&z>-3.5&&z<7.4;
 function track(c,w,bridge){
  for(let s of [-1,1]){
   c.block('#372439',0,-.086,.754*s,w,.137,.148);
@@ -43,7 +44,7 @@ function ground(){
      c.block(q?railColour(1-q,true):'#d4b794',a,-.013,b,w+.087,.025,.123,0,yaw);
      if(!own)c.block(snow,x+1.094*dx,-.147,z+1.094*dz,.205,.048,.274,0,yaw);
     }
-   }c.seal(false)
+   }c.rails()
   }
  }
  // The last of its lamps, further and further apart. They throw dice of their own, see quarter.js.
@@ -217,7 +218,7 @@ export function field(from,to){
   // A folded house or hall: its own walls, as it stands.
   room.setFromObject(o.node);return room.isEmpty()?[o.x,o.z,o.e+.4,.9]:[(room.min.x+room.max.x)/2,(room.min.z+room.max.z)/2,(room.max.x-room.min.x)/2+.3,(room.max.z-room.min.z)/2+.3]});
  const off=(x,z)=>{let d=1e18;for(let k=-26;k<=26;k+=1.5){const q=railZ(x+k)-z;d=min(d,k*k+q*q)}return Math.sqrt(d)};
- const wet=(x,z)=>x>400&&x<479&&z>-9||x>331&&x<371&&z<-24&&z>-62||x>190&&x<217&&z<-9&&z>-34||den(x,z)||course(x,z); // the water at Gold Bar, the ground round the skeleton, the crowd before the arena, the coyote's snow
+ const wet=(x,z)=>x>400&&x<479&&z>-9||x>331&&x<371&&z<-24&&z>-62||x>190&&x<217&&z<-9&&z>-34||den(x,z)||course(x,z); // the water at Gold Bar, the ground round the skeleton, the crowd before the arena, the open snow's snow
  const wide=(x,z,w,gap)=>{const n=ceil(w/1.5);for(let i=0;i<=n;i++){const X=x+(i/n-.5)*w*.9;if(X>to||X<from-8)return false;for(const [a,b,e,d] of busy)if(abs(X-a)<e&&abs(z-b)<d)return false;if(taken(X,z,.6)||inGarden(X,z)||off(X,z)<gap)return false}return true};
  const round=(x,z,r)=>!wet(x,z-r)&&!wet(x,z+r)&&!taken(x,z,r)&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].every(([a,b])=>!inGarden(x+a,z+b))&&!busy.some(([a,b,e,d])=>abs(x-a)<e+r&&abs(z-b)<d+r);
  return {off,wide,round,rail}

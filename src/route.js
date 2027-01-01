@@ -78,23 +78,40 @@ export const abscissa=s=>s<=ride.from?plainX(s):s>=rideEnd?plainX(s-ride.length+
 export const street=s=>rail(plainX(s)),streetLength=()=>total-ride.length+ride.skipped;
 export const onLine=s=>riding(s)?onRide(s):{y:0,pitch:0,roll:0,...rail(abscissa(s))};
 export const visits=[
- {name:'University of Alberta',x:ua(709,752)[0],photos:['campus','wanted']},
+ // At the corner with the two bears, three seconds after the great poster on the Butterdome.
+ {name:'University of Alberta',x:82.6,photos:['campus','wanted']},
  {name:'Gold Bar Wastewater Treatment Plant',x:fallX-1.05,photos:['river','ice']},
  {name:'Queen Mary Park',x:748-closer,photos:['street','gables','balcony']},
  {name:'',x:lastX,photos:[]}
 ];
 // Leg 2 has a rest in the middle of the river, for the fireworks.
-export const bridge={from:214,to:318,mid:266,arrive:17.4,wait:6.9};
-export const durations=[36,44,37,17];
+export const bridge={from:214,to:318,mid:266,arrive:11.2,wait:6.6};
+/** Leg 1 does not begin where the first one ended: while the photographs are out the train has gone on to the gate of the
+ *  campus, so that Rogers Place is the next thing it meets. What lies between is never passed. */
+const GATE=mileage(187);
+/** The wanted poster, to the left of the Butterdome: the middle of it along the line, and the pace from there to the end of
+ *  the building. The train neither stops nor crawls (the owner): it only goes a little slower than on the rest of the way. */
+const dome=mileage(ua(301,325)[0]);export const poster={at:dome-19.4,dome,pace:6.2};
+// The first leg by pace: off, along the campus, a little slower past the poster, then quickly to the stop.
+const first=(()=>{
+ const to=mileage(visits[0].x),hz=240,{at,dome,pace:slow}=poster,v=[];let q=0,w=0,t=0;
+ while(q<to-.004&&t<60){
+  const want=t<.65?0:Math.min(7.3-(7.3-slow)*ease(at-20,at-9,q)+(8.4-slow)*ease(dome+9,dome+17,q),Math.sqrt(2*5*Math.max(0,to-q))+.03);
+  w+=clamp(want-w,-4.6/hz,2.3/hz);q+=w/hz;t+=1/hz;v.push(w)
+ }
+ // No corner in the pace anywhere: an average over half a second, then the sum.
+ const n=v.length+48,sum=[0];for(let i=0;i<n;i++){let a=0;for(let k=-48;k<=48;k+=4)a+=v[i+k-24]??0;sum.push(sum[i]+a)}
+ const seconds=Math.round(n/hz*20)/20;return {seconds,curve:u=>{const x=clamp(u/seconds,0,1)*n,i=Math.min(n-1,Math.floor(x));return (sum[i]+(sum[i+1]-sum[i])*(x-i))/sum[n]}}
+})();
+export const durations=[first.seconds,37.4,37,17];
 let a=0,s=0;
 export const legs=visits.map(({x},i)=>{
+ if(i===1)s=GATE;
  const duration=durations[i],to=mileage(x),run=to-s;
- // The outfall now has a full stop. Slow into the tanks and the square.
- const dips=[[{at:.338,width:.077,amount:.706}],[],[],[]][i];
- const glide=(duration,o={})=>glideSchedule({duration,fps:240,holdStart:.65,easeIn:3.4,easeOut:4.8,holdEnd:0,dips,...o});
- let curve=glide(duration);
+ const glide=(duration,o={})=>glideSchedule({duration,fps:240,holdStart:.65,easeIn:3.4,easeOut:4.8,holdEnd:0,dips:[],...o});
+ let curve=i?glide(duration):first.curve;
  if(i===1){
-  const half=(mileage(bridge.mid)-s)/run,on=glide(bridge.arrive),back=bridge.arrive+bridge.wait,off=glide(duration-back,{holdStart:.05});
+  const half=(mileage(bridge.mid)-s)/run,on=glide(bridge.arrive,{holdStart:.3,easeIn:2.6,easeOut:4}),back=bridge.arrive+bridge.wait,off=glide(duration-back,{holdStart:.05});
   curve=u=>u<bridge.arrive?half*on(u):u<back?half:half+(1-half)*off(u-back)
  }
  if(i===2){
@@ -108,11 +125,16 @@ export const legs=visits.map(({x},i)=>{
 });
 export const end=a,total=s;
 export function distance(t){
- const l=legs.find(k=>t<k.end);
+ const l=legs.find(k=>t<=k.end);
  return l?l.from+l.run*l.curve(Math.max(0,t-l.start)):total
 }
 export const position=t=>abscissa(distance(t));
-export function speed(t){return legs.some(k=>t===k.end)?0:Math.max(0,(distance(t+.018)-distance(t-.018))/.036)}
+export function speed(t){
+ const l=legs.find(k=>t<=k.end);if(!l||t===l.end)return 0;
+ const at=u=>l.run*l.curve(clamp(u-l.start,0,l.end-l.start));return Math.max(0,(at(t+.018)-at(t-.018))/.036)
+}
+/** Is this place on the line ever passed? Not the piece between the first stop and the gate. */
+export const passed=s=>s<=legs[0].to||s>=legs[1].from;
 export function passTimeForX(v){
  if(v<=0)return -6;
  let lo=0,hi=end;for(let i=0;i<20;i++){const mid=(lo+hi)*.5;if(position(mid)<v)lo=mid;else hi=mid}return (hi+lo)*.5
@@ -139,11 +161,11 @@ const shots=[
 ];
 // The ground path and the itinerary remain the source of truth, even aloft.
 // Freeze the drive rods after one free turn, independent of render history.
-// The dragon is already on its way as the train leaves the University.
+// The train lifts off by itself when the year has been written in the sky: a spell, see spell.js.
 const rest=legs[1].start+bridge.arrive,off=rest+bridge.wait,down=legs[1].end-2.46;
 /** The rest in the middle of the river, in travel seconds. */
 export const gaze={from:rest,to:off};
-export const flight={call:off-4.85,grip:off-1.05,off,down,gone:down+3.4};
+export const flight={charge:off-2.3,off,down};
 export const airborne=t=>ease(off,off+.8,t)-ease(down-.65,down,t);
 function freewheel(t){
  const u=Math.max(0,t-off),r=Math.max(0,t-down);
@@ -161,31 +183,34 @@ function follow(t){
  let j=1;while(j<shots.length-1&&shots[j][0]<far)j++;
  const a=shots[j-1],b=shots[j],u=ease(a[0],b[0],far);
  let [,angle,pitchDeg,dist,y,depth,lead]=a.map((v,k)=>v+(b[k]-v)*u);
- const roof=ease(28,45,x)-ease(61,74,x);
- y+=2.66*roof;depth-=.7*roof;lead+=(54-x)*.24*roof;dist-=.65*roof;
+ // A step back for the whole height of the poster, and in again for the stop.
+ const roof=ease(poster.at-27,poster.at-9,travel)-ease(dome+7,dome+33,travel);
+ y+=6.2*roof;dist+=12*roof;pitchDeg-=3*roof;
  const behind=onLine(travel-6.6),ahead=onLine(travel+6.6);
  const chord=Math.atan2(behind.z-ahead.z,ahead.x-behind.x);
  const sky=ease(off-.9,off+3.4,t)-ease(down+.05,down+2.45,t),air=airborne(t);
  // Step back on the bridge until the river, the city and the whole sky are in the picture.
- const watch=ease(rest-9.5,rest-1.5,t)-ease(off-.6,off+3.6,t);
+ const watch=ease(rest-7.4,rest-1.1,t)-ease(off-.6,off+3.6,t);
  const thrill=ease(ride.from-6,ride.from+18,travel)-ease(rideEnd-12,rideEnd+16,travel);
  const up=ease(off,off+4.6,t)-ease(down-4.39,down,t);
  const fly=up*(14.3+.68*Math.sin((t-off+3.6)*1.57)+1.03*Math.cos((t-off+3.6)*.68));
  const wheel=travel-distance(Math.min(down,Math.max(off,t)))+distance(off)+freewheel(t);
- const far1=travel+20,fore=riding(far1)?rail(plainX(far1)):onLine(far1),aft=onLine(travel-20); // the dragon flies along the street, not up the lift
+ const far1=travel+20,fore=riding(far1)?rail(plainX(far1)):onLine(far1),aft=onLine(travel-20); // it flies along the street, not up the lift
  const flightYaw=Math.atan2(aft.z-fore.z,fore.x-aft.x);
  const near=ease(rest-2,rest+7,t);pitchDeg+=(6.4-1*near-pitchDeg)*watch;dist+=(94-22*near-dist)*watch;y+=(3+3.8*near-y)*watch;depth*=1-watch;lead+=(1-lead)*watch;
  const [rideYaw,ridePitch,rideDist,rideUp,rideSide]=rideShot(travel-ride.from);
  pitchDeg+=(ridePitch-pitchDeg)*thrill;dist+=(rideDist-dist)*thrill;y+=(rideUp-y)*thrill;depth*=1-thrill;lead+=(rideSide-lead)*thrill;
- // Over the arena the camera looks ahead of the dragon, over the old school it looks down.
+ // On the way through the air the camera looks a little ahead, over the old school it looks down.
  const ahead1=ease(334,356,far)-ease(376,394,far),below=ease(392,404,far)-ease(420,434,far);const dip=5.6*below;
- const boom=dist+(42.3+15*up-dist)*sky;
+ const boom=dist+(40+11*up-dist)*sky;
  let base=angle*rad+(chord-angle*rad)*.63*ease(9,16,pitchDeg);
+ // From the poster round the corner to the first stop the camera hardly turns with the train: the bend is short and quick.
+ const corner=ease(poster.at-32,poster.at-8,travel)*(travel<=legs[0].to?1:0);base+=(-.3+.52*ease(dome-7,legs[0].to+5,travel)-base)*corner;
  base+=(-.1-base)*watch;
  // On the ride the train turns and the camera drifts from one view to the next.
  base+=(rideYaw*rad-base)*thrill;
  const yaw=base+(flightYaw*.74+.2+.157*Math.sin(.49*(t-off+67.6))-base)*sky,p=rad*(pitchDeg+sky*(13+11.5*up-pitchDeg)),si=Math.sin(yaw),co=Math.cos(yaw);
- y+=fly+(5.16-.56*up-y)*sky;
+ y+=fly+(3.5+.2*up-y)*sky;
  depth*=1-sky;lead+=(-.98+10.2*ahead1-lead)*sky;y-=dip;
  // The lens follows the middle of the last and next few metres, never each twitch of the rail.
  let cx=x,cz=z,cy=place.y;
@@ -194,19 +219,21 @@ function follow(t){
  const target=[cx+si*depth+co*lead,y,cz+co*depth-si*lead];
  const pos=[target[0]+boom*Math.cos(p)*si,y+boom*Math.sin(p),target[2]+boom*Math.cos(p)*co];
  const stop=Math.max(...visits.slice(0,3).map(v=>1-ease(0,14,Math.abs(far-v.x))));
- return {x,z,far,heading,roof,travel,sky,air,lift,fly,watch,thrill,flightYaw,wheel,target,pos,dist:boom,pitchDeg,yaw,open:ease(.5,5.8,t),stop,quad:ease(135,152,x)-ease(168,182,x),delta:waterMix(far)}
+ // Nose up as it climbs, down a little before the wheels touch, and a slow lean from side to side in between.
+ const tilt=.15*(ease(off+.15,off+1.5,t)-ease(off+2.6,off+5,t))-.075*(ease(down-4.6,down-3.2,t)-ease(down-1.5,down-.3,t)),bank=.06*air*Math.sin((t-off)*.95);
+ return {x,z,far,heading,roof,tilt,bank,travel,sky,air,lift,fly,watch,thrill,flightYaw,wheel,target,pos,dist:boom,pitchDeg,yaw,open:ease(.5,5.8,t),stop,quad:ease(135,152,x)-ease(168,182,x),delta:waterMix(far)}
 }
 // What the camera does with it: see steady.js. Turning is held back most, coming closer and rising less, and the
 // middle of the picture may trail the train by a carriage length in a bend.
-const TICKS=20,frames=Array.from({length:Math.ceil(end*TICKS)+1},(_,i)=>follow(Math.min(end,i/TICKS))),calm=(()=>{
+const TICKS=20,GAP=Math.round(legs[0].end*TICKS),frames=Array.from({length:Math.ceil(end*TICKS)+1},(_,i)=>follow(Math.min(end,i/TICKS))),calm=(()=>{
  const still=[[0,2.6],...legs.slice(0,3).map(l=>[l.end-1.3,l.end+1.4]),[gaze.from-.6,gaze.to-1.4],[end-2.2,end]];
  const firm=(k,soft)=>frames.map((_,i)=>{const t=i/TICKS;let w=soft;for(const [a,b] of still)w=Math.max(w,k*ease(a-.9,a,t)*(1-ease(b,b+.9,t)));return w});
- const tight=firm(4000,1),free=firm(4000,.35),S=q=>stiffness(q,TICKS),pick=(f,w,q)=>ruler(frames.map(f),w,S(q));
+ const tight=firm(4000,1),free=firm(4000,.35),S=q=>stiffness(q,TICKS),pick=(f,w,q)=>{const v=frames.map(f),j=GAP+1;return [...ruler(v.slice(0,j),w.slice(0,j),S(q)),...ruler(v.slice(j),w.slice(j),S(q))]};
  return {yaw:pick(v=>v.yaw,free,19),pitch:pick(v=>Math.asin((v.pos[1]-v.target[1])/v.dist),free,11),dist:pick(v=>v.dist,tight,8),
   x:pick(v=>v.target[0],tight,3.4),y:pick(v=>v.target[1],tight,4.6),z:pick(v=>v.target[2],tight,4.2)}
 })();
 export function view(t){
- const v=follow(t),q=Math.max(0,Math.min(end,t))*TICKS,at=k=>between(calm[k],q),yaw=at('yaw'),p=at('pitch'),dist=at('dist'),target=[at('x'),at('y'),at('z')];
+ const v=follow(t),near1=Math.max(0,Math.min(end,t))*TICKS,q=t>legs[0].end?Math.max(GAP+1,near1):Math.min(GAP,near1),at=k=>q<=GAP?between(calm[k].slice(Math.max(0,Math.floor(q)-2),GAP+1),q-Math.max(0,Math.floor(q)-2)):between(calm[k].slice(Math.max(GAP+1,Math.floor(q)-2),Math.floor(q)+4),q-Math.max(GAP+1,Math.floor(q)-2)),yaw=at('yaw'),p=at('pitch'),dist=at('dist'),target=[at('x'),at('y'),at('z')];
  v.pos=[target[0]+dist*Math.cos(p)*Math.sin(yaw),target[1]+dist*Math.sin(p),target[2]+dist*Math.cos(p)*Math.cos(yaw)];
  v.yaw=yaw;v.dist=dist;v.target=target;v.pitchDeg=p/rad;return v
 }

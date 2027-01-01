@@ -1,8 +1,9 @@
 import {PaperSound,hashSeed,createFlapCollector,noiseGen} from '../lib/paper-sound.js';
-import {airborne,flight,position,speed,passTimeForX,ease,rail,total,abscissa,distance,riding,ride,timeAt,legs} from './route.js';
+import {airborne,flight,position,speed,passTimeForX,ease,rail,total,abscissa,distance,riding,ride,timeAt,legs,passed} from './route.js';
+import {unroll} from './poster.js';
 import {createPrng} from '../lib/lights.js';
 export const event=(kind,data={})=>dispatchEvent(new CustomEvent('journey',{detail:{kind,at:performance.now(),...data}}));
-const random=createPrng(2027);
+const random=createPrng(2027),{sin}=Math;
 const paper=new PaperSound({spacing:.48,spacingJitter:.087,maxVoices:4,falloff:13,volume:1.12});
 const collector=createFlapCollector(ev=>{if(paper.flap(ev))event('fold',{size:ev.size})},{falloff:13});
 let ctx,bus,noise,bed=[],sources=new Set(),generation=0,muted=false,blocked=false,stopAt=null;
@@ -40,7 +41,7 @@ function build(){
  ctx=paper.unlock();noise=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
  const mine=ctx,n=noise.getChannelData(0),rnd=createPrng(72955);
  for(let i=0;i<n.length;i++)n[i]=rnd()*2-1;
- mixer();thread();if(taped)cry();ctx.addEventListener('statechange',()=>{if(ctx!==mine)return;blocked=!held&&ctx.state!=='running';event('audio',{state:ctx.state})})
+ mixer();thread();ctx.addEventListener('statechange',()=>{if(ctx!==mine)return;blocked=!held&&ctx.state!=='running';event('audio',{state:ctx.state})})
 }
 // A closed context, or one whose clock stands still although it says it runs (headphones
 // unplugged, the computer woken up), cannot be resumed. Begin again with a new one.
@@ -137,15 +138,6 @@ export function greeting(){
  if(!ctx)return;
  hailed=true;steam();whistle(ctx.currentTime+.06,1.2);event('whistle')
 }
-/** The coyote: one whole call from the recording the owner gave (sounds/howl.mp3). Everything else steps back while it lasts. */
-let call=null,callFor=null;const cry=()=>{if(callFor===ctx)return;const mine=callFor=ctx;call=null;fetch(new URL('../sounds/howl.mp3',import.meta.url)).then(r=>r.arrayBuffer()).then(b=>mine.decodeAudioData(b)).then(b=>{if(callFor===mine)call=b}).catch(()=>{})};
-export function howl(){
- if(!ctx||ctx.state!=='running')return;cry();if(!call)return;
- const t=ctx.currentTime+.01,s=ctx.createBufferSource(),g=ctx.createGain(),here=bus;s.buffer=call;g.gain.value=.62;s.connect(g);g.connect(paper.chain.bus);clean(s,()=>g.disconnect());s.start(t);
- here.gain.cancelScheduledValues(t);here.gain.setTargetAtTime(.3,t,.12);here.gain.setTargetAtTime(1,t+call.duration-.3,.45);event('howl')
-}
-/** One paw in dry snow. */
-export function paw(){if(!ctx||ctx.state!=='running')return;const t=ctx.currentTime+.004;air(t,.075,.05+.02*random(),1500+500*random(),520,.8,.006,-.1);air(t,.05,.045,260,120,.8,.005,-.1)}
 let shot=0;
 export function spark({size=6,kind='peony'}={}){
  if(!ctx||ctx.state!=='running')return;
@@ -189,16 +181,16 @@ const cues=[];
 // softly; downhill there is only the air, and the rail joints come half as often.
 {
  const m=ride.marks,at=d=>timeAt(ride.from+d),on=(s,a,b)=>s>ride.from+a&&s<ride.from+b;
- for(let s=.11;s<total;s+=.62*Math.PI/2)if(!on(s,m.lift,m.street-6)&&!on(s,m.second,m.turn+3)&&!on(s,m.cloud,m.exit+8))cues.push([timeAt(s),'chuff']);
- for(let s=.44;s<total;s+=on(s,m.drop,ride.length)?4.832:2.416)cues.push([timeAt(s),'joint']);
+ for(let s=.11;s<total;s+=.62*Math.PI/2)if(passed(s)&&!on(s,m.lift,m.street-6)&&!on(s,m.second,m.turn+3)&&!on(s,m.cloud,m.exit+8))cues.push([timeAt(s),'chuff']);
+ for(let s=.44;s<total;s+=on(s,m.drop,ride.length)?4.832:2.416)if(passed(s))cues.push([timeAt(s),'joint']);
  for(const [a,b] of [[m.lift,m.street-6],[m.second,m.turn+1]])for(let d=a;d<b;d+=1.4)cues.push([at(d),'chain']);
  cues.push([at(m.drop)-.3,'swoop'],[at(m.dive)-.1,'plunge'],[at(ride.gate-3.5),'portal'])
 }
-for(const pair of [[9.55,'stir'],[10.89,'yawn'],[12.03,'fire'],[12.81,'embers'],[13.46,'flutter'],[15.3,'perch']])cues.push(pair);
-for(let t=flight.off-3.43;t<flight.down+.4;t+=1.24)cues.push([t,'wing']);
+// The poster comes down, and the spell: gathering, off the rails, a glitter now and then on the way, and down again.
+cues.push([unroll.from,'unroll'],[flight.charge,'gather'],[flight.off-.12,'liftoff'],[flight.down-1.5,'settle'],[flight.down,'touch']);
+for(let t=flight.off+2.1,i=0;t<flight.down-2.2;t+=1.55+.5*(i%3),i++)cues.push([t,i%3?'perch':'portal']);
 // Twice on the way: before the bridge, and on the road to the valley.
-cues.push([45,'toot'],[legs[2].start+4.7,'toot']);
-cues.push([flight.off-.62,'grip'],[flight.off+.06,'embers'],[flight.down,'touch'],[flight.down+.82,'perch']);
+cues.push([legs[1].start+4.1,'toot'],[legs[2].start+4.7,'toot']);
 const chime=(t,notes,step,amp,p=0)=>notes.forEach((n,i)=>partial(t+i*step,n,1.3,amp,p+.12*(i%3-1),null,1));
 function magical(t,kind){
  if(kind==='toot'){whistle(t,.8);event('whistle');return}
@@ -206,24 +198,20 @@ function magical(t,kind){
  if(kind==='plunge'||kind==='swoop'){const k=kind==='plunge'?.62:.42;air(t,1.5*k,.3*k,300,1900,.6,.5*k,-.2);air(t+.7*k,1.3,.2*k,1700,260,.6,.12,.3);event('effect',{effect:kind,atAudio:t});return}
  // Through the New Year gate: a few small bells, going up.
  if(kind==='portal'){chime(t,[784,988,1175,1568,1976],.085,.011);event('effect',{effect:kind,atAudio:t});return}
- if(kind==='wing'){
-  air(t,.52,.17,510,133,.56,.12,-.24);air(t+.11,.49,.09,1320,313,.48,.1,.31)
- }else if(kind==='grip'||kind==='touch'){
-  const b=kind==='touch';partial(t,b?122:265,.31,.072,.05,null,.46);
-  air(t,.24,.17,890,170);air(t+.08,b?.73:.26,.13,1550,525,.73,.034,.22)
- }else if(kind==='stir'||kind==='yawn'){
-  const loud=kind==='yawn';
-  air(t,loud?1.23:.56,.16,268,loud?924:495,2,.21,.23);
-  if(loud){partial(t+.1,186,.95,.031,.24,null,1.83);partial(t+.34,286,.81,.014,.25,null,.69)}
- }else if(kind==='fire'){
-  air(t,1.32,.5,256,1469,.72,.19,.22);air(t+.21,1.12,.22,2700,1000,.94,.17,.4);
-  for(let j=0;j<14;j++)air(t+.073*j,.15,.06,1456+j*74,808,1,.005,.36)
- }else if(kind==='embers'||kind==='perch'){
-  const n=kind==='embers'?14:3;
-  for(let j=0;j<n;j++)partial(t+.047*j,1177+random()*1850,.42,.009,random()-.51,null,1.17)
- }else if(kind==='flutter'){
-  for(let j=0;j<15;j++)air(t+.077*j,.106,.04,1544,694,.89,.018,.5-j*.061)
- }
+ if(kind==='unroll'){ // fffft: the roll runs down the wall, the paper cracks, the bar hits the ground
+  air(t,.56,1.15,900,4200,.7,.12,-.1);air(t+.05,.5,.6,300,900,.7,.1,.1);for(let j=0;j<11;j++)air(t+.03+j*.042,.05,.24+.026*j,2600+j*190,1200,1.1,.002,.25*sin(j));
+  partial(t+unroll.time,92,.34,.3,0,null,.5);air(t+unroll.time,.2,.9,520,130,.7,.004);air(t+unroll.time+.05,.5,.36,2400,700,.6,.02,.2);air(t+unroll.time+.34,.36,.08,1900,600,.6,.03,-.2)
+ }else if(kind==='gather'){ // the spell gathers: glass notes that climb round and round
+  [523,659,784,988,1175,1319,1568,1976,2349,2637].forEach((n,i)=>partial(t+i*.2,n,1.5-.06*i,.014+.0026*i,.5*sin(i*1.9),null,1.004));air(t,2.3,.13,420,3600,.9,1.7,0);
+  for(let j=0;j<26;j++)partial(t+.3+j*.075,1700+random()*2400,.4,.0035+.0002*j,random()*1.6-.8,null,1.1)
+ }else if(kind==='liftoff'){
+  partial(t+.1,58,1.5,.28,0,null,1.5);air(t,1.9,.95,180,1500,.6,.16,0);air(t+.35,1.9,.42,2600,520,.6,.2,.2);[784,1175,1568,1976,2349].forEach((n,i)=>partial(t+.1+i*.06,n,2.2,.032,.3*(i%3-1),null,1));
+  for(let j=0;j<34;j++)partial(t+.12+.045*j,1500+random()*2600,.5,.0075,random()*1.7-.85,null,.92)
+ }else if(kind==='settle'){
+  [2349,1976,1568,1319,1175,988,784].forEach((n,i)=>partial(t+i*.17,n,1.2,.011,.4*sin(i*2),null,.996));air(t+.2,1.3,.14,2400,360,.7,.4,0)
+ }else if(kind==='touch'){
+  partial(t,122,.31,.072,.05,null,.46);air(t,.24,.17,890,170);air(t+.08,.73,.13,1550,525,.73,.034,.22);for(let j=0;j<14;j++)partial(t+.047*j,1177+random()*1850,.42,.009,random()-.51,null,1.17)
+ }else if(kind==='perch')for(let j=0;j<5;j++)partial(t+.07*j,1400+random()*2100,.6,.0065,random()-.51,null,1.1);
  event('effect',{effect:kind,atAudio:t})
 }
 cues.sort((a,b)=>a[0]-b[0]);
@@ -285,8 +273,7 @@ export function monitoring(){return ctx&&{ctx,master:paper.chain.master}}
 // the next pass, so there is no seam; a third of a second more at either end for the decoder.
 const reels=[];
 /** Fetch the recordings that are only heard on the way. */
-let taped=false;
-export const fetchTapes=()=>{taped=true;reels.forEach(r=>r());if(ctx)cry()};
+export const fetchTapes=()=>{reels.forEach(r=>r())};
 function ring(file,length,gain,curve,glide){
  let tape=null,live=null,owner=null;const reel=()=>tape??=fetch(new URL(file,import.meta.url)).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);reels.push(reel);
  function begin(){

@@ -1,6 +1,6 @@
 import {roosts} from './roost.js';
-import {carrier} from './carrier.js';
-import {hearth} from './hearth.js';
+import {spell} from './spell.js';
+import {wanted} from './poster.js';
 import {load,breath,upload} from './plush.js';
 import {neighbourhood} from './neighbourhood.js';
 import {fetchPaper,warmGift,showGift,clearGift,drawGift,launchAt,openTime,liftAt,untieAt} from './gift.js';
@@ -12,7 +12,6 @@ import {train} from './express.js';
 import {landscape,meadows,field} from './winter.js';
 import {parade,lampLife} from './lamps.js';
 import {hamlet} from './cottages.js';
-import {coyote,howls,paws,regard} from './coyote.js';
 import {gate} from './gate.js';
 import {landmarks as stations,works} from './town.js';
 import {landmarks} from './landmarks/landmarks.js';
@@ -32,7 +31,7 @@ const ink=$('#ink'),nav=$('nav'),time=$('#time'),again=$('#again'),banner=$('#ba
 const inspect=query.has('export'),reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const BEGUN=.1,STEPS=[.104,.151,.286,.373,.432,.458,.547,.61,.674,.719,.75,.778,.815,.835,.849,.87,.888,.899,.907,.918,.933,.937,.939,.941,.943,.945,.954,.981,1];
 let t=0,clock=0,state='opening',paused=false,leg=0,age=0,last=0,played=-1,done=false,drag=false,started=false;
-let portal,magic,wild,friends,flight,match,onRoof,pen,engine,cross,span,sky,fire,hideTimer=0,braking=false,armed=false;
+let portal,magic,friends,flight,match,banner1,pen,engine,cross,span,sky,fire,hideTimer=0,braking=false,armed=false;
 const shapes={pause:'M8 5v14M16 5v14',play:'M7 4L20 12L7 20Z',mute:'M3 9v6h4l5 4V5L7 9H3 M16 9q3 3 0 6 M19 5q6 7 0 14',silent:'M3 9v6h4l5 4V5L7 9H3 M16 9l6 6m-6 0l6-6',replay:'M4 11A8 8 0 1 1 6 18M4 4v7h7',close:'M5 5l14 14M19 5L5 19',reset:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5M9 12h6'};
 function icon(id,which,label){
  const el=$(id);el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+shapes[which]+'"/></svg>';
@@ -66,8 +65,8 @@ function mode(next){state=next;age=0;audio.event(next,{leg,t,speed:speed(t)})}
 function depart(first=false){
  mode('running');braking=false;if(!first)audio.steam();if(leg<3)visits[leg].photos.forEach(prepare)
 }
-// The replay button comes when the last picture is whole again, after the coyote has had its say.
-const whole=howls.station+6;
+// The replay button comes when the display is over, the words stand and all their lamps burn.
+const whole=10;
 let pressed=-9999;
 function begin(){
  if(started)return;
@@ -96,6 +95,15 @@ function letter(){
  if(showGift(leg))mode('gift');
  else{mode('unfold');audio.sheet(leg*5,true)}
 }
+// Behind the photographs of the first stop the train goes on to the gate of the campus (route.js). The picture behind the
+// cards sinks into the dark for a moment and comes back there.
+let gone=false;
+const leap=()=>leg<2&&legs[leg+1].from!==legs[leg].to&&t===legs[leg].end;
+function slip(after){
+ if(!leap()||state!=='reading'&&state!=='collect')return;
+ if(!gone){gone=true;stage.classList.add('away')}
+ if(age>=after){t=legs[leg].end+.001;gone=false;draw(0,false);stage.classList.remove('away')}
+}
 function closeCard(){
  if(!['reading','unfold','gift'].includes(state)||magnified())return;
  if(state!=='reading'){clearGift();pose(1)}
@@ -110,7 +118,7 @@ function setPause(v){
  controls();wake();audio.event(paused?'pause':'resume',{state,age,t})
 }
 function seek(q,resume=false){
- audio.clearAudio();hide();banner.hidden=true;ink.hidden=true;
+ gone=false;stage.classList.remove('away'); audio.clearAudio();hide();banner.hidden=true;ink.hidden=true;
  t=Math.max(0,Math.min(end,q));leg=legs.findIndex(s=>s.end>=t);if(leg<0)leg=3;
  if(resume&&paused)setPause(false);
  if(t===end){played=2;finish()}
@@ -126,7 +134,6 @@ function update(dt){
   if(t===run.end){if(leg===3)finish();else arriving()}
   else{
    for(const s of sky.shells)if(t>=s.at&&t-dt<s.at)audio.spark(s);
-   if(t>=howls.bridge&&t-dt<howls.bridge)audio.howl();if(paws(t)>paws(t-dt))audio.paw();
    audio.service(t,run);if(!braking&&run.end-t<=1.67){braking=true;audio.brake()}
    if(leg===1||leg===2)audio.stream(waterMix(position(t)))
   }
@@ -146,19 +153,19 @@ function update(dt){
  }else if(state==='unfold'){
   const f=reduced?1:Math.min(1,age/(openTime(leg)-launchAt(leg)));pose(f);
   if(f>=1){clearGift();mode('reading');nav.classList.add('sleep')}
- }else if(state==='collect'){
-  const f=Math.min(1,age/.49);pose(f,true);
+ }else if(state==='reading')slip(.42);
+ else if(state==='collect'){
+  const f=Math.min(1,age/.49);pose(f,true);slip(.2);
   if(f>=1){hide();leg++;depart()}
  }else if(state==='end'){
   for(const s of fire.shells)if(age+.06>=s.at&&age+.06-dt<s.at)audio.spark(s);
-  if(age>=howls.station&&age-dt<howls.station)audio.howl();if(paws(end+age)>paws(end+age-dt))audio.paw();
   if(age>=whole-1&&!nav.hidden)wake();
   if(age>=whole)again.hidden=false
  }
 }
 function scenery(dt,sound){
- breath.value=clock;look.at=regard(t,state==='end'?age:0);
- render(t,clock,dt,v=>{engine(v,clock,t,state==='running');onRoof(t,clock,engine,v);flight(t,v);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v,t);lampLife(clock,v);wild(t,clock,state==='end'?age:0,v);portal(t,clock);const px=renderer.domElement.height;magic(t,clock,v,px);shine(Math.max(sky(t,px),fire(state==='end'?age+.06:-9,px)))},sound)
+ breath.value=clock;
+ render(t,clock,dt,v=>{engine(v,clock,t,state==='running');banner1(t,clock);flight(t,v,renderer.domElement.height);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v,t);lampLife(clock,v);portal(t,clock);const px=renderer.domElement.height;magic(t,clock,v,px);shine(Math.max(sky(t,px),fire(state==='end'?age+.06:-9,px)))},sound)
 }
 function draw(dt,foley=true){
  let sound=foley&&state==='running'?audio.rustle:null;
@@ -243,16 +250,16 @@ function loading(done=false){
  *  a new stretch, one picture has to go out, or the browser would not hear of it. */
 const rest=()=>new Promise(r=>{const c=new MessageChannel(),go=()=>c.port2.postMessage(0);c.port1.onmessage=()=>r();if(!loading())return go();let once=()=>{once=()=>{};go()};requestAnimationFrame(()=>once());setTimeout(()=>once(),60)});
 async function init(){
- await Promise.all([document.fonts.load('126px Berkshire'),load(['./love.webp','./face.webp','./nap.webp'])]);
- await rest();pen=lettering(ink,inspect?2800:Math.min(2800,Math.ceil(ink.clientWidth*Math.min(3,devicePixelRatio||1))));engine=train();city();await rest();landscape();if(!inspect)early();await rest();stations();works();await rest();{const found=landmarks(),game=arena(found.rogers);// The crowd is loudest beside the arena, sinks to a murmur before the bridge, runs along with the train and stays till the dragon comes.
-match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;audio.crowd(state==='running'?ease(-25,-6,d)*(1-.62*ease(1,13,d))*(1-ease(gaze.to-1.6,gaze.to+1.4,t)):0);for(const f of found.live||[])f(clock,v)}}await rest();span=crossing();cross=river();await rest();magic=quarters();finale();await rest();sky=overRiver();fire=newYear();neighbourhood();await rest();onRoof=hearth();flight=carrier(engine.coach);friends=roosts();wild=coyote();await rest();parade(field);hamlet(field);await rest();meadows(-46,30,52);grove(36,203,lots);await rest();
+ await Promise.all([document.fonts.load('126px Berkshire'),load(['./face.webp','./nap.webp'])]);
+ await rest();pen=lettering(ink,inspect?2800:Math.min(2800,Math.ceil(ink.clientWidth*Math.min(3,devicePixelRatio||1))));engine=train();city();await rest();landscape();if(!inspect)early();await rest();stations();works();await rest();{const found=landmarks(),game=arena(found.rogers);// The crowd is loudest beside the arena and is left behind as the train goes out onto the bridge.
+match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;audio.crowd(state==='running'?ease(-25,-6,d)*(1-ease(2,46,d)):0);for(const f of found.live||[])f(clock,v)}}await rest();span=crossing();cross=river();await rest();magic=quarters();finale();await rest();sky=overRiver();fire=newYear();neighbourhood();await rest();banner1=wanted();flight=spell(engine);friends=roosts();await rest();parade(field);hamlet(field);await rest();meadows(-46,30,52);grove(36,203,lots);await rest();
  for(const [a,b,sets,seed] of [
   [318,404,[[3,8,11,34,50],[8,4.6,7,9,34],[10,3,4.4,7,24],[8,2.6,3.6,-9,-20]],91],
   [446,503,[[3,9,13,16,40],[8,5,8,9,32],[12,3.2,4.8,7,26],[8,2.6,3.6,-9,-19]],92],
   [503,600,[[4,7,9.5,30,48],[10,4.4,6.4,10,34],[14,3,4.4,7.5,22],[10,2.6,3.6,-9,-20]],93],
   [600,664,[[4,9,13,18,44],[9,5,8,9,36],[14,3.2,4.8,7,26],[9,2.6,3.6,-9,-19]],94]])grove(a,b,lots,sets,seed);
  meadows(322,404,34,77);
- portal=gate();
+ portal=gate();banner1.clear();
  stage.tabIndex=0;stage.setAttribute('aria-label','Happy New Year 2027!');controls();
  if(inspect){window.frame=frame;frame(0);window.captureFrame=(q,quality)=>{
   frame(q);const c=document.createElement('canvas'),src=renderer.domElement;

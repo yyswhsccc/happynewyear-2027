@@ -1,7 +1,7 @@
 // Match night at Rogers Place: the outdoor rink on the plaza, a crowd in blue and orange, and
 // over them all, taller than the arena, the Oilers' lynx leading the chant.
 import {T,PI,scene,group,put,tex,Cut,Garland,spill,createPrng,lampLit,small} from './paper.js';
-import {ease,bridge,gaze,railZ} from './route.js';
+import {ease,railZ} from './route.js';
 const {sin,cos,max,min,abs}=Math,HEAD=210.4,DECK=railZ(240),RUN=small?170:310;
 export const RINK={x:-36,z:66,w:92,d:42},NOSE={x:75,z:78,yaw:.4},HUNTER={x:126,z:44,h:84};
 const lift=(m,k)=>{const a=m.geometry.attributes.color;for(let i=0;i<a.array.length;i++)a.array[i]*=k;m.material=lampLit(.5);return m};
@@ -90,31 +90,27 @@ export function arena(found){
  for(let i=0;i<64;i++)add({ring:true,a:R()*6.3,w:(R()<.5?-1:1)*(.13+R()*.16),r:H*(.95+R()*1.05),k:1.05+R()*.4,x:hx,z:hz,o:R()*6});
  for(let i=0;i<72;i++){const y=R()<.5;add({walk:true,u:R(),w:(R()<.5?-1:1)*(.018+R()*.03),k:1.05+R()*.4,z:(y?93+R()*7:102+R()*9)*s,o:R()*6})}
  for(const c of crews){const m=new T.InstancedMesh(c.m.geometry,c.m.material,c.list.length);m.castShadow=false;m.receiveShadow=true;m.frustumCulled=false;c.mesh=m;node.add(m)}
- // Where each runner waits, his place behind the train and his way there: over the snow to the bridgehead,
- // then along the deck. All of it follows from where the train is, so the slider finds the same picture.
+ // The crowd before the doors, thickest towards the line.
  const path=(x,z,lane,gap)=>({x,z,lane,gap,d:Math.hypot(HEAD-x,DECK+lane-z)}),runners=kinds.flatMap(([a,b,c])=>[fan(a,b,c,true),fan(a,b,c,true),fan(a,b,c,false)]).map(m=>({m,list:[]}));
  for(let i=0;i<RUN;i++){const u=i/RUN,x=HEAD-.6-15*Math.pow(R(),.8)*(.35+.65*u),z=-12.4-8.6*R();runners[Math.floor(R()*runners.length)].list.push({...path(x,z,-1.28+2.3*R(),11.9+35*Math.pow(u,.92)+R()*.5),k:1.08+R()*.36,o:R()*6.3,late:R(),turn:(R()-.5)*1.1,face:(R()-.5)*1.2})}
  for(const c of runners){const m=new T.InstancedMesh(c.m.geometry,c.m.material,Math.max(1,c.list.length));m.count=c.list.length;m.castShadow=false;m.receiveShadow=true;m.frustumCulled=false;c.mesh=m;scene.add(m)}
- // Seven of them carry the chant, one letter each, wherever the crowd goes.
+ // Seven of them carry the chant, one letter each.
  const cards=[...'OILERS!'].map((l,i)=>{const g=group(scene),c=new Cut(g),w=17*s,h=w*1.24;c.block('#c98f52',0,h*.62,0,.09,h*1.1,.07);c.block(i%2?ORANGE:'#17399a',0,h*1.32,0,w*1.06,h*1.05,.1);lift(c.seal(),1.25);
   const map=tex(220,272,(q,a,b)=>{q.fillStyle=i%2?'#ff5a14':'#17399a';q.fillRect(0,0,a,b);q.strokeStyle='#ffffff';q.lineWidth=12;q.strokeRect(10,10,a-20,b-20);q.fillStyle='#ffffff';q.textAlign='center';q.textBaseline='middle';q.font='900 226px "Arial Narrow",Impact,Arial,sans-serif';q.fillText(l,a/2,b*.54)});put(g,new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,color:new T.Color(1.12,1.12,1.12)})),0,h*1.32,.07);
   const f=fan(...kinds[i%3],true);f.scale.setScalar(1.5);f.position.set(0,0,-.16);g.add(f);g.scale.setScalar(1.15);const [x,z]=world((24+i*20.5)*s,112*s);return Object.assign({g},path(x,z,1.12,12.9+(6-i)*2.2))});
  const M=new T.Object3D(),front=u=>(-104+u*268)*s;
- const at={x:0,z:0,dir:0,go:0,deck:false};
- function place(o,q){const a=q-o.gap,u=(a-HEAD)/o.d+1;at.deck=a>=HEAD;if(at.deck){at.x=a;at.z=DECK+o.lane;at.dir=PI/2;at.go=1}else if(u<=0){at.x=o.x;at.z=o.z;at.dir=o.face||0;at.go=0}else{at.x=o.x+(HEAD-o.x)*u;at.z=o.z+(DECK+o.lane-o.z)*u;at.dir=Math.atan2(HEAD-o.x,DECK+o.lane-o.z);at.go=min(1,u*o.d/1.2)}return a}
- /** t: travel time. The run is over where the train rests in the middle of the bridge. */
- function chase(clock,far,t,shout){
-  const on=t>up&&far<430;for(const c of runners)c.mesh.visible=on;for(const {g} of cards)g.visible=on;if(!on)return;
-  const q=min(far,bridge.mid),still=ease(bridge.mid-1.6,bridge.mid-.02,q),bye=ease(gaze.to-1.6,gaze.to-.4,t);M.rotation.order='YXZ';
+ /** They stand before the doors, jump and shout; nobody runs after the train. */
+ function cheer(clock,far,t,shout){
+  const on=t>up&&far<330;for(const c of runners)c.mesh.visible=on;for(const {g} of cards)g.visible=on;if(!on)return;
+  M.rotation.order='YXZ';
   for(const {mesh,list} of runners){list.forEach((o,i)=>{
-   const a=place(o,q),p=ease(up+.25+.6*o.late,up+.85+.6*o.late,t),run=at.go*(1-still),step=a*1.5+o.o,jump=(1-run)*(max(0,sin(clock*(2*PI/.75)+o.o*.35))*(.13+.1*shout+.1*bye));
-   M.scale.setScalar(o.k);M.position.set(at.x,(at.deck?-.13:-.19)+.2*run*abs(sin(step))+jump,at.z);
-   M.rotation.set(-(1-p)*PI/2+.2*run-.12*still*at.go,at.dir+(at.deck?still*(PI/2+o.turn):0),.11*run*sin(step)+(1-run)*(.07+.08*bye)*sin(clock*3.1+o.o));M.updateMatrix();mesh.setMatrixAt(i,M.matrix)});mesh.instanceMatrix.needsUpdate=true}
+   const p=ease(up+.25+.6*o.late,up+.85+.6*o.late,t),jump=max(0,sin(clock*(2*PI/.75)+o.o*.35))*(.13+.12*shout);
+   M.scale.setScalar(o.k);M.position.set(o.x,-.19+jump,o.z);M.rotation.set(-(1-p)*PI/2,o.face||0,.07*sin(clock*3.1+o.o));M.updateMatrix();mesh.setMatrixAt(i,M.matrix)});mesh.instanceMatrix.needsUpdate=true}
   M.rotation.order='XYZ';
-  cards.forEach((o,i)=>{const a=place(o,q),p=ease(up+.5+.07*i,up+1.1+.07*i,t),run=at.go*(1-still),w=max(0,sin(clock*2*PI/1.5-i*.42));o.g.position.set(at.x,(at.deck?-.13:-.19)+.17*run*abs(sin(a*1.5+i))+(.5-.25*run)*w*w,at.z);o.g.rotation.set(-(1-p)*PI/2,.05*sin(clock+i),.07*sin(clock*2.1+i)+.05*run*sin(a*1.5+i))})
+  cards.forEach((o,i)=>{const p=ease(up+.5+.07*i,up+1.1+.07*i,t),w=max(0,sin(clock*2*PI/1.5-i*.42));o.g.position.set(o.x,-.19+.5*w*w,o.z);o.g.rotation.set(-(1-p)*PI/2,.05*sin(clock+i),.07*sin(clock*2.1+i))})
  }
  return (clock,view,trip=0)=>{
-  const beat=clock%1.5;chase(clock,view.far,trip,beat<.42||beat>.44&&beat<1?1:0);
+  const beat=clock%1.5;cheer(clock,view.far,trip,beat<.42||beat>.44&&beat<1?1:0);
   const seen=abs(view.far-X)<80;for(const c of crews)c.mesh.visible=seen;if(!seen)return;
   const T0=1.5,n=Math.floor(clock/T0),t=clock-n*T0,on=(a,b)=>ease(a,b,t),shout=on(.02,.14)-on(.3,.42)+(on(.44,.56)-on(.86,1.02)),dip=on(1.12,1.4)*(1-on(1.42,1.5)),pump=on(.02,.16)-.55*(on(.28,.42)-on(.44,.56))-on(1.02,1.36)*.95,{root,body,head,jaw,arms}=him;
   // Crouch, spring, shout with both fists in the air, settle, and again.
