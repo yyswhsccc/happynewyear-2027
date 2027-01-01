@@ -5,7 +5,7 @@
 // Times come from the actual rail and the actual camera, never from an x offset:
 // the line doubles back, so world x says little about what the train is passing.
 import {FlapSpring} from '../lib/paper-motion.js';
-import {WIDEST,CARD,view,onLine,railZ,legs,total,end,lastX,ease,ride,street,streetLength} from './route.js';
+import {WIDEST,CARD,view,onLine,railZ,wayZ,moved,legs,total,end,lastX,ease,ride,street,streetLength} from './route.js';
 const {hypot,sin,cos,min,max,abs,PI}=Math;
 const FAR=24,HZ=20,N=Math.ceil(end*HZ)+1,NOSE=5.7,TAIL=5.3;
 // Screen places are measured on the 4:3 picture the journey was composed in: its edges are at 1. EDGE is where the
@@ -50,9 +50,13 @@ function nearest(x,z){
  for(let i=0;i<LX.length;i++){const a=LX[i]-x,b=LZ[i]-z,d=a*a+b*b;if(d<best){best=d;at=i}}
  return [hypot(LX[at]-x,LZ[at]-z),line[at][0],line[at][1].y]
 }
+// Almost everything is laid out on the map, before its west is moved up (moved() in route.js). on.page: what is built
+// now is given where it will stand.
+export const on={page:false};
+const OUT={up:Infinity,down:Infinity,near:99,seen:false};
 // Distance from a point to the rail, only as far as it matters for a lying card.
 function gap(x,z){
- let d=9;for(let k=-8;k<=8;k++){const X=x+k,p=X>-60&&X<lastX+20?railZ(X):1e4;d=min(d,hypot(k,p-z))}
+ const line=on.page?wayZ:railZ;let d=9;for(let k=-8;k<=8;k++){const X=x+k,p=X>-60&&X<lastX+20?line(X):1e4;d=min(d,hypot(k,p-z))}
  return d
 }
 /**
@@ -61,6 +65,7 @@ function gap(x,z){
  * Returns {up, down} in travel seconds. Infinity: never.
  */
 export function passing(x,z,e=1.5,o={}){
+ if(!on.page){const m=moved(x,z);if(!m)return {...OUT};const a=m[0]-x,b=m[1]-z;if(a||b){x+=a;z+=b;if(o.pts)o={...o,pts:o.pts.map(([u,v])=>[u+a,v+b])}}}
  const place=nearest(x,z),r=due(x,z,e,o,place);if(r.up>0&&r.up<end)r.up=max(-9,min(r.up,arrival(x,z,e,place[1])-READY));return r
 }
 // Everything stands before the train is there, never after it: READY seconds before the nose comes to the near edge
@@ -119,8 +124,6 @@ function due(x,z,e,{pts=null,h=0,stage=false},[D,S,above]){
   const j=clampIndex(stop-.06),[sx,d,w]=at(j);
   if(up>stop-1.6&&up<stop+14&&d>6&&sx-w<EDGE+.02&&sx+w>-EDGE-.02)up=stop-3.5+1.5*max(0,min(1,(sx-trip[j].nose+.2)/1.1))+(stage?0:.25)
  }
- // The gate of the campus, where the second leg begins behind the photographs: its first picture is whole from the start.
- {const T1=legs[0].end,j=clampIndex(T1)+1,[sx,,d]=at(j),w=at(j)[2];if(up>T1-1&&up<T1+12&&d>6&&sx-w<EDGE+.02&&sx+w>-EDGE-.02)up=T1-1.4}
  const last=at(N-1);
  // What the train never reaches opens with the terminus, from the engine outwards.
  if(up>end-1.2){
@@ -128,7 +131,7 @@ function due(x,z,e,{pts=null,h=0,stage=false},[D,S,above]){
   return {up:end-2.5+1.55*max(0,min(1,(last[0]-trip[N-1].nose)/(1-trip[N-1].nose))),down:Infinity,near:D,seen:true}
  }
  // Round the New Year gate everything is seen from above before the train is there: it stands from the beginning.
- const open=x>572&&x<607&&up>100&&up<end;if(open&&!pts)return {up:-9,down:Infinity,near:D,seen:true};
+ const open=x>572&&x<607&&up>legs[3].start+8.95&&up<end;if(open&&!pts)return {up:-9,down:Infinity,near:D,seen:true};
  // The first stretch in the picture ends when it has been out of it for a while.
  let out=N;
  for(let j=clampIndex(max(0,up)),run=0;j<N;j++){
@@ -188,6 +191,7 @@ export function liesToward(x,z,h,e,options){
  return best
 }
 export const awayFromRail=(x,z)=>{
+ if(!on.page)[x,z]=moved(x,z)||[x,z];
  let d=1/0,p;for(const q of ways){const e=hypot(q.x-x,q.z-z);if(e<d){d=e;p=q}}const a=(x-p.x)/(d||1),b=(z-p.z)/(d||1),q=Math.SQRT1_2;
  return [[a,b],[(a-b)*q,(a+b)*q],[(a+b)*q,(b-a)*q],[-b,a],[b,-a]]
 };

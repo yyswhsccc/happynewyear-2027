@@ -1,13 +1,13 @@
 import {hill,palette} from './lanterns.js';
 import {inGarden,shores} from './neighbourhood.js';
-import {T,PI,pieces,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,P2,fold,zone,createPrng,dice} from './paper.js';
+import {T,PI,pieces,group,put,print,rect,Cut,Garland,spill,snow,blue,dark,gold,red,fir,rand,tex,scene,paper,P2,fold,zone,onPage,createPrng,dice} from './paper.js';
 import {crossCard} from '../lib/paperkit-3d.js';
 import {standard} from './lamps.js';
 import {bank,wreath,plume} from './express.js';
 import {taken} from './landmarks/landmarks.js';
 import {clearOf,poseAt} from './ride.js';
 import {rideIn,chosen,tieColour,railColour,BLEND} from './coaster.js';
-import {bridge,ride,passTimeForX,ease,rail,railZ,mileage,onLine,ua,sq,gb,lastX,cut,fallX,fallZ} from './route.js';
+import {bridge,ride,passTimeForX,ease,rail,railZ,mileage,onLine,ua,sq,gb,lastX,cut,fallX,fallZ,HOP} from './route.js';
 const {sin,cos}=Math;
 // Open snow in front of the campus gate and of the bridge: no tree stands between the eye and the train there.
 const den=(x,z)=>x>153&&x<200&&z>1.5&&z<34&&z<x-140,course=(x,z)=>x>197&&x<213&&z>-3.5&&z<7.4;
@@ -29,7 +29,7 @@ function track(c,w,bridge){
 const brass='#986135';
 // Independent rail strips through the bends, with constant gauge and tie spacing.
 function ground(){
- for(const [from,to] of [[-30,218],[314.2,ride.x0],[ride.x1,lastX+6.34]]){
+ for(const [from,to] of [[HOP[0]-30,218],[314.2,ride.x0],[ride.x1,lastX+6.34]]){
   for(let x=from;x<to;x+=13){
    const g=zone(group(scene),x+6,41),c=new Cut(g),a=mileage(x),b=mileage(Math.min(to,x+13)),n=Math.ceil((b-a)/.42);
    for(let j=0;j<n;j++){
@@ -166,6 +166,8 @@ function treeLine(){
  for(const [left,right,z0] of [[-68,48,-43],[19,222,-82],[164,367,-122],[326,587-cut,-104],[587-cut,732-cut,-133],[713-cut,858-cut,-101]]){
   for(let x=left;x<right;x+=29){
    const g=zone(group(scene,x,-.24,z0),x,119),c=new Cut(g);
+   // The range behind the first station comes along with it, and meets the one behind the arena a hand's breadth further back.
+   if(left<20)g.userData.by=left<0?HOP:x<110?[HOP[0],-.3]:x<190?false:[0,0];else if(left===164)g.userData.by=[0,0];
    for(let j=0;j<3;j++){
     const z=-j*6.4,points=[[-.08,0]],shade=['#244d69','#605397','#bb82b1'][j];
     // The nearer range comes up out of the snow, it does not begin with a cut edge.
@@ -188,7 +190,7 @@ function treeLine(){
  }
 }
 export function landscape(){
- ground();valley();treeLine();
+ onPage(ground);valley();treeLine();
  for(let i=-19;i<20;i+=rand.range(1.4,3.3))pine(i,-rand.range(12,17),rand.range(3.7,7.7),rand()>.64,-.17);
  for(let [x,z,h] of [[-9.7,-6,7.5],[-8.04,-5.33,5.61],[-6.97,-3.95,3.29],[-3.8,-11.5,4.6],[2.5,-9.4,3.7],[5.9,-7.7,4.7],[7.66,-5,5.24],[9.44,-7.53,6.8],[13.8,-4,4.2],[19.2,-6,6.2]])pine(x,z,h,true,-.16);
  for(const [e,n] of [[199,350],[227,351],[368,359],[431,393],[478,482],[496,530],[518,569],[412,681],[437,677],[473,623],[608,564],[637,570],[648,620],[643,699],[679,789],[686,810],[738,791],[818,856],[857,872]])pine(...ua(e,n),rand.range(2.6,5.4),true);

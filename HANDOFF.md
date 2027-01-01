@@ -212,3 +212,15 @@ This section overrides anything above it. Every request here is the owner's.
 
 - No snow on the curved gable of the last station (`src/magic/terminal.js`): it was made of level boards that stuck out on both sides, and the owner wants the bare stone edge.
 - The roll of the poster is let go 0.3 s before the engine is level with it (`unroll` in `src/poster.js`); its lamps and its sound go by the same moment.
+
+## University, City Centre, Rogers Place without a jump (1 January)
+This section overrides what is said above about `GATE`, `slip()`, `.away` and `passed()`: they are gone.
+
+- The train drives on from the very place where it stood. The campus beyond the first stop is out; in its place come Edmonton City Centre (`src/downtown.js`), a garden of lights (`src/garden.js`) and then Rogers Place and the bridge, which have not moved.
+- There are two frames. **The map** is what everything was laid out on: `rail()`, `railZ()`, `ua()`, lots, dress, meadows and so on, unchanged. **The page** is where things stand: what lies west of `SEAM` on the map is carried over by `HOP`, what lies from `GATE` on stays, what lies between is taken out (`moved()` in `src/route.js`, `joinUp()` in `src/paper.js`, once, after everything is built). The train, the camera, the track and all sounds use the page: `way()`, `wayZ()`, `onLine()`, `mileage()`. At both joints the new line has the very place and heading of the old one.
+- `passing()`, `liesToward()` and `awayFromRail()` take map coordinates and translate by themselves. New things on the new stretch are built inside `onPage(...)` and are given in page coordinates.
+- The pieces that are taken out are still built, because the scenery shares its dice: without them everything after would look different. They are removed before anything is sent to the graphics card.
+- Leg 1 (`legs[1]`) is longer by 6.8 s (`bridge.arrive` 18 instead of 11.2); every cue behind it hangs on the legs and has moved along. Do not write travel seconds as plain numbers.
+- City Centre after photographs of 2014 and 2026: sand-coloured western half with the corner tower, the glass footbridge over 101 Street with white lattice and the name, white corner and TD Tower, the sand-coloured block with the gem. The name is drawn stroke by stroke (`PEN`). Behind it its real neighbours from the city's own model: Edmonton Tower, Stantec Tower, JW Marriott, ATB Place.
+- The garden folds up from left to right as the train passes the footbridge (`T0`, `soon()`), its lamps run from the foot to the tip, and it moves in twelve poses a second (`gardenLife`).
+- Checked: no step of the train or the camera anywhere on the way, the stop with present and photographs on phone and computer size, every other scene against the version before, loading time and pace with a processor four times slower.

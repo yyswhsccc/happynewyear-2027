@@ -1,5 +1,5 @@
 import {T,scene,Cut,Garland,group,block,snow,createPrng} from './paper.js';
-import {ua,gb,sq,rail,railZ,closer,cut} from './route.js';
+import {ua,gb,sq,rail,railZ,closer,cut,moved,SEAM,GATE} from './route.js';
 import {roads} from './streets.js';
 import blocks from './blocks.js';
 import {goldbarHas} from './goldbar.js';
@@ -84,6 +84,14 @@ function cutBlock(k,metres,ring){
  const o=block(p,x,z,height,poly);
  c.seal();lights.seal(o.up+.45*o.pace)
 }
+/** What is left of a street where the map has its gap: the parts on either side of it, at their places on the page. */
+function beyond(x,z,X,Z,lane){
+ // The lanes of the campus that would only lead to where it has been taken out.
+ if(lane&&(Math.max(x,X)>=GATE&&Math.min(x,X)<GATE+22||Math.max(x,X)>84&&Math.min(x,X)<GATE&&z>8))return [];
+ const at=u=>x+(X-x)*u,cuts=[0,...[SEAM,GATE].map(q=>(q-x)/(X-x||1e-9)).filter(u=>u>0&&u<1).sort((a,b)=>a-b),1],out=[];
+ for(let i=1;i<cuts.length;i++){const a=cuts[i-1],b=cuts[i],m=at((a+b)/2),d=m<SEAM?moved(m):m>=GATE?[m,0]:null;if(d)out.push([at(a)+d[0]-m,z+(Z-z)*a+d[1],at(b)+d[0]-m,z+(Z-z)*b+d[1]])}
+ return out
+}
 function walkways(){
  const c=new Cut(scene);
  // Print the mapped street network on the same sheet as the buildings.
@@ -98,9 +106,10 @@ function walkways(){
     let [x,z]=plan(a,b);
     for(let k=1;k<=n;k++){
      const [X,Z]=plan(a+(u-a)*k/n,b+(v-b)*k/n),yaw=Math.atan2(z-Z,X-x),len=Math.hypot(X-x,Z-z);
-     if(len>.04&&clear(key,[[x,z],[X,Z]])&&!(x>215&&x<317)){
-      c.block(['#b1c7eb','#819ac7','#758fbd','#617da9'][rank],(x+X)/2,-.19+rank*.005,(z+Z)/2,len+w*.19,.012,w,0,yaw);
-      if(!urban&&rank>1)for(let i=.62;i<len;i+=1.4)c.block('#dbd8bb',x+i*Math.cos(yaw),-.163,z-i*Math.sin(yaw),.59,.015,.055,0,yaw)
+     if(len>.04&&clear(key,[[x,z],[X,Z]])&&!(x>215&&x<317))for(const [x0,z0,x1,z1] of beyond(x,z,X,Z,key==='ua'&&rank===1)){
+      const len=Math.hypot(x1-x0,z1-z0);if(len<.04)continue;
+      c.block(['#b1c7eb','#819ac7','#758fbd','#617da9'][rank],(x0+x1)/2,-.19+rank*.005,(z0+z1)/2,len+w*.19,.012,w,0,yaw);
+      if(!urban&&rank>1)for(let i=.62;i<len;i+=1.4)c.block('#dbd8bb',x0+i*Math.cos(yaw),-.163,z0-i*Math.sin(yaw),.59,.015,.055,0,yaw)
      }
      x=X;z=Z
     }

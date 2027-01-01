@@ -3,7 +3,7 @@
 // paper cracks like a sail and comes to rest. It hides nothing (the owner): see clear(). The picture is the owner's own file, photos/wanted.png, all of it.
 import {T,PI,group,put,scene,pieces,Cut,spill,createPrng,small,lampLit} from './paper.js';
 import {masts} from './masts.js';
-import {ua,poster,timeAt,ease,legs} from './route.js';
+import {ua,poster,timeAt,ease,legs,moved} from './route.js';
 const {max,min,sqrt}=Math;
 export const WIDE=14,HIGH=WIDE*4/3,FOOT=.55,TOP=FOOT+HIGH;
 /** When the roll is let go, and how long it falls. */
@@ -14,7 +14,7 @@ const rollAt=l=>sqrt(CORE*CORE+max(0,HIGH-l)*THICK/PI);
 const hung=a=>a<=0?0:HIGH*min(1,(a/unroll.time)**1.75);
 export function wanted(){
  // Measured from the middle of the Butterdome's front: along it, and out from it.
- const [X0,Z0]=ua(301,342),c0=Math.cos(ua.yaw),s0=Math.sin(ua.yaw),spot=(a,q)=>[X0+a*c0+q*s0,Z0-a*s0+q*c0],[x,z]=spot(-19.4,-1.4),g=group(scene,x,-.19,z);g.rotation.y=ua.yaw;
+ const [X0,Z0]=ua(301,342),c0=Math.cos(ua.yaw),s0=Math.sin(ua.yaw),spot=(a,q)=>[X0+a*c0+q*s0,Z0-a*s0+q*c0],[x,z]=moved(...spot(-19.4,-1.4)),g=group(scene,x,-.19,z);g.rotation.y=ua.yaw;
  const uniforms={map:{value:null},hang:{value:0},since:{value:-1},clock:{value:0},lit:{value:1}};
  const geo=new T.PlaneGeometry(WIDE,HIGH,small?10:18,small?110:200);
  const sheet=put(g,new T.Mesh(geo,new T.ShaderMaterial({uniforms,side:T.DoubleSide,
@@ -56,7 +56,7 @@ export function wanted(){
  const away=[];
  const run=(t,clock)=>{
   while(away.length)away.pop().follow?.follow?.(0);                       // and the light of their lamps goes off the snow
-  g.visible=t<=legs[0].end;if(!g.visible)return;
+  g.visible=t<legs[1].start+5;if(!g.visible)return;
   const a=t-unroll.from,L=hung(a),R=rollAt(L),down=a-unroll.time;
   uniforms.hang.value=L;uniforms.since.value=down>=0?down:-1;uniforms.clock.value=clock;uniforms.lit.value=1.06;
   const bounce=down>0?.3*Math.exp(-down*4.5)*Math.abs(Math.sin(down*11)):0;

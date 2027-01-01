@@ -3,8 +3,8 @@
 // Between them stand the big ones: snowmen who wave as the train goes by, presents piled up and lit from
 // within, a snow globe, a candle, bells. They move like models under a stop-motion camera: twelve poses a
 // second, a small movement the other way first, a little too far, and then they settle.
-import {T,PI,group,put,scene,Cut,Garland,spill,fold,createPrng,lampLit,snow,gold,jewels} from './paper.js';
-import {railZ,ease} from './route.js';
+import {T,PI,group,put,scene,Cut,Garland,spill,pool as light,fold,createPrng,lampLit,snow,gold,jewels} from './paper.js';
+import {railZ,ease,moved} from './route.js';
 import {wreath} from './express.js';
 import {ornaments} from './xmas.js';
 const {sin,cos,max,abs,floor,round}=Math,cream='#fff3d6',holly='#17693f',warm='#ffbc4a';
@@ -111,11 +111,11 @@ const TALL={classic:3.56,candy:3.3,pair:3.6,globes:3.4,crook:3.3,star:3.9,stocki
 /** Builds one and folds it into the page; its lights come on once it stands. */
 export function raise(kind,x,z,{n=0,yaw=0,k=1,stage=false}={}){
  const p=group(),node=group(p),c=new Cut(node),l=new Garland(node),sprites=[],more=[];node.scale.setScalar(k);
- const tool={c,l,node,x,n,p:POSTS[(n*3+round(abs(x)))%5],look:0,extra:(...g)=>more.push(...g),live:fn=>lively.push([x,fn,p]),top:(m,...at)=>put(node,m,...at),
+ const tool={c,l,node,x,n,p:POSTS[(n*3+round(abs(x)))%5],look:0,extra:(...g)=>more.push(...g),live:fn=>lively.push([(moved(x,z)||[-999])[0],fn,p]),top:(m,...at)=>put(node,m,...at),
   glow(a,b,d,w,o=.79,col='#ff963c',at=node){const s=spill(at,a,b,d,w*.95,w*1.06,o,col);sprites.push([s,o]);return s}};
  (small[kind]||big[kind])(tool);const m=c.seal();if(m)lift(m,small[kind]?1.08:1.1,small[kind]?.1:.24);
  const h=TALL[kind]*k,at=fold(p,x,z,h,{y:-.166,yaw,kind:'lamp',stage,pace:small[kind]?1.5:1.7});for(const g of [l,...more])g.seal(at);
- const w=small[kind]?4.1:6.4*k,pool=spill(scene,x,-.162,z+(small[kind]?0:.4),w,w*.95,.32,'#ff9049',true);
+ const w=small[kind]?4.1:6.4*k,pool=light(x,-.162,z+(small[kind]?0:.4),w,w*.95,.32,'#ff9049',true);
  p.userData.follow=u=>{pool.material.opacity=.5*ease(.86,1,u);for(const [s,o] of sprites)s.material.opacity=o*.92*ease(.72,1,u)};
  return p
 }

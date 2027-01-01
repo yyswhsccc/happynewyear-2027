@@ -326,7 +326,7 @@ export function train(){
   scroll.offset.x=(clock/17)%1;
 
   const burst=t>=0&&running?Math.max(...legs.map(o=>Math.exp(-(((t-o.start-.56)/.48)**2)))):0;
-  shine.material.opacity=.69+.055*sin(clock*3);smoke(clock,speed(t)*(1-v.air),burst+1.6*Math.exp(-(((t-78.57)/.29)**2)),4.811*v.quad)
+  shine.material.opacity=.69+.055*sin(clock*3);smoke(clock,speed(t)*(1-v.air),burst+1.6*Math.exp(-(((t-legs[2].start-24.52)/.29)**2)))
  }
  return Object.assign(run,{coach,loco})
 }

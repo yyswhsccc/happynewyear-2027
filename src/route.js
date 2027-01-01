@@ -39,32 +39,47 @@ const align=[
  ...[[704,-26,.79],[721,1,1.08],[730,4,-.38],[738,-.86,-.52],[744,-3.2,-.1],[748,-3.24,.04],
  [752,-2.49,.44],[760,4,.46],[772,7,0],[795,0,0],[845,0,0]].map(([x,z,m])=>[x-closer,z,m])
 ];
+// The campus beyond the first stop is out. What lies west of SEAM on this map (the campus from the beginning to the two
+// bears) moves up as one sheet, by HOP; what lies from GATE on stays where it is; and the train drives from the one to the
+// other on a stretch of its own, past City Centre (downtown.js). Everything is still laid out on the old map, with rail()
+// and railZ() for the line on it. Where a thing really stands says moved(); paper.js carries it there (joinUp).
+export const SEAM=97,GATE=183,HOP=[42,-14.3];
+/** From the map to the page: [x, z], or nothing for what is out. Far behind, the town goes on without a gap. */
+export const moved=(x,z=0)=>x<SEAM?[x+HOP[0],z+HOP[1]]:x>=GATE||z<-42&&x>SEAM+HOP[0]?[x,z]:null;
 /** The picture fills the window. Up to this shape it only shows more to the left and right; a longer one is cropped above and below. */
 export const WIDEST=2.4,CARD=4/3;
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
-const bends=align.slice(1).map(([bx,bz,n],i)=>{const [ax,az,m]=align[i],w=bx-ax,a=m*w;return {ax,az,bx,w,a,b:3*(bz-az)-2*a-n*w,c:2*(az-bz)+a+n*w}});
-const WEST=align[0][0],firstBend=Array.from({length:Math.ceil(align[align.length-1][0]-WEST)+1},(_,k)=>{let j=0;while(j<bends.length-1&&bends[j].bx<WEST+k)j++;return j});
-function bendAt(x){let j=x<=WEST?0:firstBend[Math.min(firstBend.length-1,Math.floor(x-WEST))]??0;while(j<bends.length-1&&bends[j].bx<x)j++;return bends[j]}
-export function rail(x){
- const {ax,az,w,a,b,c}=bendAt(x),u=clamp((x-ax)/w,0,1);
- return {x,z:az+u*(a+u*(b+c*u)),yaw:-Math.atan((a+u*(2*b+3*u*c))/w)}
+/** One line through such points: depth and heading at every x. */
+function lay(align){
+ const bends=align.slice(1).map(([bx,bz,n],i)=>{const [ax,az,m]=align[i],w=bx-ax,a=m*w;return {ax,az,bx,w,a,b:3*(bz-az)-2*a-n*w,c:2*(az-bz)+a+n*w}});
+ const west=align[0][0],first=Array.from({length:Math.ceil(align[align.length-1][0]-west)+1},(_,k)=>{let j=0;while(j<bends.length-1&&bends[j].bx<west+k)j++;return j});
+ const at=x=>{let j=x<=west?0:first[Math.min(first.length-1,Math.floor(x-west))]??0;while(j<bends.length-1&&bends[j].bx<x)j++;return bends[j]};
+ return {
+  rail(x){const {ax,az,w,a,b,c}=at(x),u=clamp((x-ax)/w,0,1);return {x,z:az+u*(a+u*(b+c*u)),yaw:-Math.atan((a+u*(2*b+3*u*c))/w)}},
+  /** Only the depth of the line at x, for the many places that ask nothing else. */
+  railZ(x){const {ax,az,w,a,b,c}=at(x),u=clamp((x-ax)/w,0,1);return az+u*(a+u*(b+c*u))}
+ }
 }
-/** Only the depth of the line at x, for the many places that ask nothing else. */
-export function railZ(x){const {ax,az,w,a,b,c}=bendAt(x),u=clamp((x-ax)/w,0,1);return az+u*(a+u*(b+c*u))}
+/** The line on the map, for everything that is laid out beside it. */
+export const {rail,railZ}=lay(align);
+// And the line the train drives. At both joints it has the very place and heading of the map.
+const START=HOP[0],LEFT=95,RIGHT=186,joint=(x,[a,b]=[0,0])=>[x+a,railZ(x)+b,-Math.tan(rail(x).yaw)];
+export const {rail:way,railZ:wayZ}=lay([...align.filter(p=>p[0]<LEFT).map(([x,z,m])=>[x+HOP[0],z+HOP[1],m]),joint(LEFT,HOP),
+ [148,-5.3,-.2],[160,-6.2,0],[177,-6.3,-.12],joint(RIGHT),...align.filter(p=>p[0]>RIGHT)]);
 // Distance, not world X, turns both axles and drives the sound scheduler.
 const steps=64,plain=[0];
-for(let i=1,z=0;i<=(lastX+32)*steps;i++){
- let p=rail(i/steps);plain.push(plain[i-1]+Math.hypot(1/steps,p.z-z));z=p.z
+for(let i=1,z=wayZ(START);i<=(lastX-START+32)*steps;i++){
+ let p=way(START+i/steps);plain.push(plain[i-1]+Math.hypot(1/steps,p.z-z));z=p.z
 }
-const plainMile=x=>{if(x<=0)return x;const v=x*steps,k=Math.floor(v);return plain[k]+(plain[k+1]-plain[k])*(v-k)};
+const plainMile=x=>{if(x<=START)return x-START;const v=(x-START)*steps,k=Math.floor(v);return plain[k]+(plain[k+1]-plain[k])*(v-k)};
 const plainX=s=>{
- if(s<=0)return s;
+ if(s<=0)return s+START;
  let a=0,b=plain.length-1;
  while(b-a>1){const m=(a+b)>>1;if(plain[m]<s)a=m;else b=m}
- return (a+(s-plain[a])/(plain[b]-plain[a]))/steps
+ return START+(a+(s-plain[a])/(plain[b]-plain[a]))/steps
 };
 // The line over the floating islands, see ride.js.
-export const ride=skyRide(rail,plainMile);
+export const ride=skyRide(way,plainMile);
 const rideEnd=ride.from+ride.length,ridePace=paceOf(ride);
 const onRide=s=>poseAt(ride,s-ride.from);
 export const riding=s=>s>ride.from&&s<rideEnd;
@@ -75,23 +90,20 @@ export function mileage(x){
 /** World x along the plain track. On the ride it only says how far along we are. */
 export const abscissa=s=>s<=ride.from?plainX(s):s>=rideEnd?plainX(s-ride.length+ride.skipped):ride.x0+(ride.x1-ride.x0)*(s-ride.from)/ride.length;
 /** The street line as if there were no ride: the town below is laid out along it. */
-export const street=s=>rail(plainX(s)),streetLength=()=>total-ride.length+ride.skipped;
-export const onLine=s=>riding(s)?onRide(s):{y:0,pitch:0,roll:0,...rail(abscissa(s))};
+export const street=s=>way(plainX(s)),streetLength=()=>total-ride.length+ride.skipped;
+export const onLine=s=>riding(s)?onRide(s):{y:0,pitch:0,roll:0,...way(abscissa(s))};
 export const visits=[
  // At the corner with the two bears, three seconds after the great poster on the Butterdome.
- {name:'University of Alberta',x:82.6,photos:['campus','wanted']},
+ {name:'University of Alberta',x:82.6+START,photos:['campus','wanted']},
  {name:'Gold Bar Wastewater Treatment Plant',x:fallX-1.05,photos:['river','ice']},
  {name:'Queen Mary Park',x:748-closer,photos:['street','gables','balcony']},
  {name:'',x:lastX,photos:[]}
 ];
 // Leg 2 has a rest in the middle of the river, for the fireworks.
-export const bridge={from:214,to:318,mid:266,arrive:11.2,wait:6.6};
-/** Leg 1 does not begin where the first one ended: while the photographs are out the train has gone on to the gate of the
- *  campus, so that Rogers Place is the next thing it meets. What lies between is never passed. */
-const GATE=mileage(187);
+export const bridge={from:214,to:318,mid:266,arrive:18,wait:6.6};
 /** The wanted poster, to the left of the Butterdome: the middle of it along the line, and the pace past it. The train
  *  neither stops nor crawls (the owner): it only goes a little slower, and only there. */
-const dome=mileage(ua(301,325)[0]);export const poster={at:dome-19.4,dome,pace:5.8};
+const dome=mileage(ua(301,325)[0]+START);export const poster={at:dome-19.4,dome,pace:5.8};
 // The first leg by pace: off, along the campus, a little slower past the poster, and the moment the engine has left its
 // second mast behind (within half a second) on at the same even pace as before, past the Butterdome and to the stop.
 const first=(()=>{
@@ -104,10 +116,9 @@ const first=(()=>{
  const n=v.length+48,sum=[0];for(let i=0;i<n;i++){let a=0;for(let k=-48;k<=48;k+=4)a+=v[i+k-24]??0;sum.push(sum[i]+a)}
  const seconds=Math.round(n/hz*20)/20;return {seconds,curve:u=>{const x=clamp(u/seconds,0,1)*n,i=Math.min(n-1,Math.floor(x));return (sum[i]+(sum[i+1]-sum[i])*(x-i))/sum[n]}}
 })();
-export const durations=[first.seconds,37.4,37,17];
+export const durations=[first.seconds,19.6+bridge.arrive+bridge.wait,37,17];
 let a=0,s=0;
 export const legs=visits.map(({x},i)=>{
- if(i===1)s=GATE;
  const duration=durations[i],to=mileage(x),run=to-s;
  const glide=(duration,o={})=>glideSchedule({duration,fps:240,holdStart:.65,easeIn:3.4,easeOut:4.8,holdEnd:0,dips:[],...o});
  let curve=i?glide(duration):first.curve;
@@ -134,10 +145,8 @@ export function speed(t){
  const l=legs.find(k=>t<=k.end);if(!l||t===l.end)return 0;
  const at=u=>l.run*l.curve(clamp(u-l.start,0,l.end-l.start));return Math.max(0,(at(t+.018)-at(t-.018))/.036)
 }
-/** Is this place on the line ever passed? Not the piece between the first stop and the gate. */
-export const passed=s=>s<=legs[0].to||s>=legs[1].from;
 export function passTimeForX(v){
- if(v<=0)return -6;
+ if(v<=START)return -6;
  let lo=0,hi=end;for(let i=0;i<20;i++){const mid=(lo+hi)*.5;if(position(mid)<v)lo=mid;else hi=mid}return (hi+lo)*.5
 }
 /** When the middle of the train is s along the line. */
@@ -148,12 +157,10 @@ const at=(e,n)=>ua(e,n)[0];
 // Keep the window line and the wheels in the same shot as the façades.
 // The boom follows the carriage chord through changes of heading.
 const shots=[
- [0,0,2,20.6,3.18,0,0],[16,1,14,38,3.3,-2,0],[33,-18,17,44,3.8,-3,.4],[54,-25,14,43,4,-4,.8],
- [at(416,326),-7,17,47,3.6,-2,0],[at(455,442),40,19,46,3.6,-2,0],
- [at(461,527),32,20,48,3.5,-3,0],[at(540,548),-18,19,49,3.8,-4,0],
- [at(645,550),-4,19,46,3.8,-2,0],[at(670,615),47,18,44,3.8,-2,0],
- [at(676,699),38,17,44,3.6,-2,0],[at(709,752),51,8,42,4.05,-4.7,0],
- [at(756,814),45,19,47,3.7,-2,0],[at(790,894),19,18,47,3.5,-2,0],
+ ...[[0,0,2,20.6,3.18,0,0],[16,1,14,38,3.3,-2,0],[33,-18,17,44,3.8,-3,.4],[54,-25,14,43,4,-4,.8],
+ [at(416,326),-7,17,47,3.6,-2,0],[at(455,442),40,19,46,3.6,-2,0]].map(([x,...k])=>[x+START,...k]),
+ // Past City Centre: a step back and a little lower, until the tower and the glass bridge are in the picture.
+ [144,24,17,50,4.6,-4,1.5],[158,12,14,53,5.6,-6,1],[175,13,15,52,5,-5,1],[at(790,894),19,18,47,3.5,-2,0],
  [213,6,15,50,3.6,-3,.6],[266,-2,11,56,4.4,-2,.6],[336,6,16,49,2.9,-5,1],[357,14,18,53,3,-6,0],[384,4,16,47,3,-3,0],[408,0,18,47,3,-3,0],[425,-6,17,43,2.5,-1,0],
  [fallX-1.05,15,10.2,42.5,2.5,4.2,-.2],...[[562,24,17,41,1.4,2,0],[572,36,20,49,3,-2,0],[584,21,20,48,3,0,0],
  [601,14,22,51,2.9,2,0],[610,4,22,51,3,1,0],[618,-3,20,48,3.1,-1,0]].map(([x,...k])=>[x-cut,...k]),
@@ -196,7 +203,7 @@ function follow(t){
  const up=ease(off,off+4.6,t)-ease(down-4.39,down,t);
  const fly=up*(14.3+.68*Math.sin((t-off+3.6)*1.57)+1.03*Math.cos((t-off+3.6)*.68));
  const wheel=travel-distance(Math.min(down,Math.max(off,t)))+distance(off)+freewheel(t);
- const far1=travel+20,fore=riding(far1)?rail(plainX(far1)):onLine(far1),aft=onLine(travel-20); // it flies along the street, not up the lift
+ const far1=travel+20,fore=riding(far1)?way(plainX(far1)):onLine(far1),aft=onLine(travel-20); // it flies along the street, not up the lift
  const flightYaw=Math.atan2(aft.z-fore.z,fore.x-aft.x);
  const near=ease(rest-2,rest+7,t);pitchDeg+=(6.4-1*near-pitchDeg)*watch;dist+=(94-22*near-dist)*watch;y+=(3+3.8*near-y)*watch;depth*=1-watch;lead+=(1-lead)*watch;
  const [rideYaw,ridePitch,rideDist,rideUp,rideSide]=rideShot(travel-ride.from);
@@ -206,7 +213,7 @@ function follow(t){
  const boom=dist+(40+11*up-dist)*sky;
  let base=angle*rad+(chord-angle*rad)*.63*ease(9,16,pitchDeg);
  // From the poster round the corner to the first stop the camera hardly turns with the train: the bend is short and quick.
- const corner=ease(poster.at-32,poster.at-8,travel)*(travel<=legs[0].to?1:0);base+=(-.3+.52*ease(dome-7,legs[0].to+5,travel)-base)*corner;
+ const corner=ease(poster.at-32,poster.at-8,travel)*(1-ease(legs[0].to+10,legs[0].to+50,travel));base+=(-.3+.52*ease(dome-7,legs[0].to+5,travel)-base)*corner;
  base+=(-.1-base)*watch;
  // On the ride the train turns and the camera drifts from one view to the next.
  base+=(rideYaw*rad-base)*thrill;
@@ -222,19 +229,19 @@ function follow(t){
  const stop=Math.max(...visits.slice(0,3).map(v=>1-ease(0,14,Math.abs(far-v.x))));
  // Nose up as it climbs, down a little before the wheels touch, and a slow lean from side to side in between.
  const tilt=.15*(ease(off+.15,off+1.5,t)-ease(off+2.6,off+5,t))-.075*(ease(down-4.6,down-3.2,t)-ease(down-1.5,down-.3,t)),bank=.06*air*Math.sin((t-off)*.95);
- return {x,z,far,heading,roof,tilt,bank,travel,sky,air,lift,fly,watch,thrill,flightYaw,wheel,target,pos,dist:boom,pitchDeg,yaw,open:ease(.5,5.8,t),stop,quad:ease(135,152,x)-ease(168,182,x),delta:waterMix(far)}
+ return {x,z,far,heading,roof,tilt,bank,travel,sky,air,lift,fly,watch,thrill,flightYaw,wheel,target,pos,dist:boom,pitchDeg,yaw,open:ease(.5,5.8,t),stop,delta:waterMix(far)}
 }
 // What the camera does with it: see steady.js. Turning is held back most, coming closer and rising less, and the
 // middle of the picture may trail the train by a carriage length in a bend.
-const TICKS=20,GAP=Math.round(legs[0].end*TICKS),frames=Array.from({length:Math.ceil(end*TICKS)+1},(_,i)=>follow(Math.min(end,i/TICKS))),calm=(()=>{
+const TICKS=20,frames=Array.from({length:Math.ceil(end*TICKS)+1},(_,i)=>follow(Math.min(end,i/TICKS))),calm=(()=>{
  const still=[[0,2.6],...legs.slice(0,3).map(l=>[l.end-1.3,l.end+1.4]),[gaze.from-.6,gaze.to-1.4],[end-2.2,end]];
  const firm=(k,soft)=>frames.map((_,i)=>{const t=i/TICKS;let w=soft;for(const [a,b] of still)w=Math.max(w,k*ease(a-.9,a,t)*(1-ease(b,b+.9,t)));return w});
- const tight=firm(4000,1),free=firm(4000,.35),S=q=>stiffness(q,TICKS),pick=(f,w,q)=>{const v=frames.map(f),j=GAP+1;return [...ruler(v.slice(0,j),w.slice(0,j),S(q)),...ruler(v.slice(j),w.slice(j),S(q))]};
+ const tight=firm(4000,1),free=firm(4000,.35),S=q=>stiffness(q,TICKS),pick=(f,w,q)=>ruler(frames.map(f),w,S(q));
  return {yaw:pick(v=>v.yaw,free,19),pitch:pick(v=>Math.asin((v.pos[1]-v.target[1])/v.dist),free,11),dist:pick(v=>v.dist,tight,8),
   x:pick(v=>v.target[0],tight,3.4),y:pick(v=>v.target[1],tight,4.6),z:pick(v=>v.target[2],tight,4.2)}
 })();
 export function view(t){
- const v=follow(t),near1=Math.max(0,Math.min(end,t))*TICKS,q=t>legs[0].end?Math.max(GAP+1,near1):Math.min(GAP,near1),at=k=>q<=GAP?between(calm[k].slice(Math.max(0,Math.floor(q)-2),GAP+1),q-Math.max(0,Math.floor(q)-2)):between(calm[k].slice(Math.max(GAP+1,Math.floor(q)-2),Math.floor(q)+4),q-Math.max(GAP+1,Math.floor(q)-2)),yaw=at('yaw'),p=at('pitch'),dist=at('dist'),target=[at('x'),at('y'),at('z')];
+ const v=follow(t),q=Math.max(0,Math.min(end,t))*TICKS,at=k=>between(calm[k],q),yaw=at('yaw'),p=at('pitch'),dist=at('dist'),target=[at('x'),at('y'),at('z')];
  v.pos=[target[0]+dist*Math.cos(p)*Math.sin(yaw),target[1]+dist*Math.sin(p),target[2]+dist*Math.cos(p)*Math.cos(yaw)];
  v.yaw=yaw;v.dist=dist;v.target=target;v.pitchDeg=p/rad;return v
 }

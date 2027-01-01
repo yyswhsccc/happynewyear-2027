@@ -1,7 +1,7 @@
 // Folded roofs and coloured terraces. Reuse one cut per design across the
 // skyline, with separate strings on the near gables and the pots.
-import {T,Cut,Garland,group,piece,zone,scene,createPrng,snow} from './paper.js';
-import {rail,cut} from './route.js';
+import {T,Cut,Garland,group,piece,zone,scene,createPrng,snow,dice} from './paper.js';
+import {rail,cut,moved} from './route.js';
 import {taken} from './landmarks/landmarks.js';
 import {goldbarHas} from './goldbar.js';
 import {passing,liesToward} from './pageturn.js';
@@ -139,11 +139,13 @@ const corners=(x,z,yaw,a,b,k)=>[[a.x,a.z],[b.x,a.z],[b.x,b.z],[a.x,b.z]].map(([u
 export function hillside(){
  const stock=Array.from({length:12},(_,i)=>tenement(i));
  const r=createPrng(7751),matrix=new T.Object3D(),world=new T.Matrix4(),v=new T.Vector3();
- const lots=[],banks=new Map();
+ const lots=[],banks=new Map();let lost=0;
  function add(x,z,scale,yaw,k){
   if(Math.abs(z-rail(x).z)<6.1||taken(x,z,2.2*scale)||goldbarHas(x,z)||x>187&&x<217&&z>-27||x>214&&x<317||x>612-cut&&x<694-cut&&z>-67)return;
-  const id=Math.floor(x/42);
-  if(!banks.has(id))banks.set(id,[]);
+  // A row belongs to one side of the gap in the map or the other, and moves as a whole.
+  const m=moved(x,z);if(!m){lost+=stock[k].bulbs.length;return}
+  const id=Math.floor(x/42)+(m[0]===x?0:-.5);
+  if(!banks.has(id))banks.set(id,Object.assign([],{by:[m[0]-x,m[1]-z]}));
   banks.get(id).push({x,z,scale,yaw,k});lots.push([x,z])
  }
  function avenue(start,end,z0,scale,offset=0){
@@ -163,7 +165,7 @@ export function hillside(){
  // Parallel streets below the flight. Keep both river shorelines open.
  // The bridge has no solid ground between abutments.
  for(const [id,list] of banks){
-  const p=zone(group(scene),id*42+21,89),l=new Garland(p),hinged=[];
+  const p=zone(group(scene),Math.ceil(id)*42+21,89),l=new Garland(p),hinged=[];p.userData.by=list.by;
   for(let k=0;k<12;k++){
    const subset=list.filter(t=>t.k===k);
    if(!subset.length)continue;
@@ -194,5 +196,6 @@ export function hillside(){
   // Stand them once, so the district is measured where its houses really are.
   world.identity();for(const [o] of hinged)o.apply(world.clone());
  }
+ for(let i=0;i<lost;i++)dice.roll();                  // the houses left out take their throws of the dice with them: nothing else changes
  return lots.length
 }

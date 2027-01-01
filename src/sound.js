@@ -1,5 +1,5 @@
 import {PaperSound,hashSeed,createFlapCollector,noiseGen} from '../lib/paper-sound.js';
-import {airborne,flight,position,speed,passTimeForX,ease,rail,total,abscissa,distance,riding,ride,timeAt,legs,passed} from './route.js';
+import {airborne,flight,position,speed,passTimeForX,ease,wayZ,total,abscissa,distance,riding,ride,timeAt,legs} from './route.js';
 import {unroll} from './poster.js';
 import {createPrng} from '../lib/lights.js';
 export const event=(kind,data={})=>dispatchEvent(new CustomEvent('journey',{detail:{kind,at:performance.now(),...data}}));
@@ -231,8 +231,8 @@ const cues=[];
 // softly; downhill there is only the air, and the rail joints come half as often.
 {
  const m=ride.marks,at=d=>timeAt(ride.from+d),on=(s,a,b)=>s>ride.from+a&&s<ride.from+b;
- for(let s=.11;s<total;s+=.62*Math.PI/2)if(passed(s)&&!on(s,m.lift,m.street-6)&&!on(s,m.second,m.turn+3)&&!on(s,m.cloud,m.exit+8))cues.push([timeAt(s),'chuff']);
- for(let s=.44;s<total;s+=on(s,m.drop,ride.length)?4.832:2.416)if(passed(s))cues.push([timeAt(s),'joint']);
+ for(let s=.11;s<total;s+=.62*Math.PI/2)if(!on(s,m.lift,m.street-6)&&!on(s,m.second,m.turn+3)&&!on(s,m.cloud,m.exit+8))cues.push([timeAt(s),'chuff']);
+ for(let s=.44;s<total;s+=on(s,m.drop,ride.length)?4.832:2.416)cues.push([timeAt(s),'joint']);
  for(const [a,b] of [[m.lift,m.street-6],[m.second,m.turn+1]])for(let d=a;d<b;d+=1.4)cues.push([at(d),'chain']);
  cues.push([at(m.drop)-.3,'swoop'],[at(m.dive)-.1,'plunge'],[at(ride.gate-3.5),'portal'])
 }
@@ -287,7 +287,7 @@ export function brake(){
 export function stop(){roll(0);steam(true)}
 export function rustle(o){
  if(!ctx||ctx.state!=='running')return;
- const dist=Math.hypot(o.z-rail(o.x).z,6),thick=['bridge','town','arch','civic','tank'].includes(o.kind);
+ const dist=Math.hypot(o.z-wayZ(o.x),6),thick=['bridge','town','arch','civic','tank'].includes(o.kind);
  collector.add({key:o.kind+o.x,size:thick?.93:Math.min(.74,o.f.size*1.19),up:true,pan:.52,distance:dist*o.pace*.57,seed:hashSeed(o.kind,o.x)})
 }
 export function flush(t){collector.flush(t)}

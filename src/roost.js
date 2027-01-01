@@ -3,7 +3,7 @@
 import {scene,group,zone,spill} from './paper.js';
 import {rooftops} from './neighbourhood.js';
 import {plush,sheet} from './plush.js';
-import {ease,cut} from './route.js';
+import {ease,cut,moved} from './route.js';
 const {sin,cos}=Math;
 export function roosts(){
  const cast=[];
@@ -19,7 +19,7 @@ export function roosts(){
   actor.scale.x*=j%3?-1:1;
   const spark=spill(root,j%3?-1.65:1.65,1.67,.17,1.53,1.53,.5,['#48fffa','#ffae28','#ed559c'][j%3]);
   root.rotation.y=yaw;
-  cast.push({root,actor,x,peek,j,spark,land:piece.up,leave:Math.min(9999,piece.down)})
+  cast.push({root,actor,x:moved(x,z)?.[0]??x,peek,j,spark,land:piece.up,leave:Math.min(9999,piece.down)})
  }
  return (v,t,clock)=>{
   for(const {root,actor,x,peek,j,spark,land,leave} of cast){

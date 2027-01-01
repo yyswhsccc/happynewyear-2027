@@ -6,7 +6,9 @@ import {load,breath,upload} from './plush.js';
 import {neighbourhood} from './neighbourhood.js';
 import {fetchPaper,warmGift,showGift,clearGift,drawGift,launchAt,openTime,liftAt,untieAt} from './gift.js';
 import {city} from './city.js';
-import {stage,render,look,warm,compile,early,query,resize,renderer,shine} from './paper.js';
+import {downtown} from './downtown.js';
+import {gardenLife} from './garden.js';
+import {stage,render,look,warm,compile,early,query,resize,renderer,shine,joinUp} from './paper.js';
 import {position,speed,legs,visits,end,ease,waterMix,gaze} from './route.js';
 import {lettering} from './pen.js';
 import {train} from './express.js';
@@ -98,15 +100,6 @@ function letter(){
  if(showGift(leg))mode('gift');
  else{mode('unfold');audio.sheet(leg*5,true)}
 }
-// Behind the photographs of the first stop the train goes on to the gate of the campus (route.js). The picture behind the
-// cards sinks into the dark for a moment and comes back there.
-let gone=false;
-const leap=()=>leg<2&&legs[leg+1].from!==legs[leg].to&&t===legs[leg].end;
-function slip(after){
- if(!leap()||state!=='reading'&&state!=='collect')return;
- if(!gone){gone=true;stage.classList.add('away')}
- if(age>=after){t=legs[leg].end+.001;gone=false;draw(0,false);stage.classList.remove('away')}
-}
 function closeCard(){
  if(!['reading','unfold','gift'].includes(state)||magnified())return;
  if(state!=='reading'){clearGift();pose(1)}
@@ -121,7 +114,7 @@ function setPause(v){
  controls();wake();audio.event(paused?'pause':'resume',{state,age,t})
 }
 function seek(q,resume=false){
- gone=false;stage.classList.remove('away'); audio.clearAudio();hide();banner.hidden=true;ink.hidden=true;
+ audio.clearAudio();hide();banner.hidden=true;ink.hidden=true;
  t=Math.max(0,Math.min(end,q));leg=legs.findIndex(s=>s.end>=t);if(leg<0)leg=3;
  if(resume&&paused)setPause(false);
  if(t===end){played=2;finish()}
@@ -156,9 +149,8 @@ function update(dt){
  }else if(state==='unfold'){
   const f=reduced?1:Math.min(1,age/(openTime(leg)-launchAt(leg)));pose(f);
   if(f>=1){clearGift();mode('reading');nav.classList.add('sleep')}
- }else if(state==='reading')slip(.42);
- else if(state==='collect'){
-  const f=Math.min(1,age/.49);pose(f,true);slip(.2);
+ }else if(state==='collect'){
+  const f=Math.min(1,age/.49);pose(f,true);
   if(f>=1){hide();leg++;depart()}
  }else if(state==='end'){
   if(age>=whole-1&&!nav.hidden)wake();
@@ -173,7 +165,7 @@ const party=()=>state==='end'?age+ahead:t>end-ahead?t-end+ahead:-9;
 function bangs(){const now=party();if(now>heard&&now-heard<.5)for(const s of fire.shells)if(s.at>heard&&s.at<=now)audio.spark(s);heard=now}
 function scenery(dt,sound){
  breath.value=clock;
- render(t,clock,dt,v=>{engine(v,clock,t,state==='running');banner1(t,clock);flight(t,v,renderer.domElement.height);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v,t);lampLife(clock,v);portal(t,clock);const px=renderer.domElement.height;magic(t,clock,v,px);
+ render(t,clock,dt,v=>{engine(v,clock,t,state==='running');banner1(t,clock);flight(t,v,renderer.domElement.height);friends(v,t,clock);cross(t,clock,dt,sound);span(t,clock);goldbarSteam(clock,v);match(clock,v,t);lampLife(clock,v);gardenLife(clock,v);portal(t,clock);const px=renderer.domElement.height;magic(t,clock,v,px);
   const finaleTime=party();
   shine(Math.max(sky(t,px),fire(finaleTime,px)));
   return flyBy(t,finaleTime-fire.words,px);
@@ -274,7 +266,7 @@ match=(clock,v,t)=>{game(clock,v,t);const d=v.far-found.rogers.x;audio.crowd(sta
   [600,664,[[4,9,13,18,44],[9,5,8,9,36],[14,3.2,4.8,7,26],[9,2.6,3.6,-9,-19]],94]])grove(a,b,lots,sets,seed);
  meadows(322,404,34,77);
  await rest();if(!query.has('nodress'))dress();
- portal=gate();banner1.clear();
+ portal=gate();banner1.clear();downtown();joinUp();
  await readyOnions;flyBy=visitors();ahead=HALT+fire.shells[0].at;whole=Math.max(whole,fire.words+4.08)-ahead;
  stage.tabIndex=0;stage.setAttribute('aria-label','Happy New Year 2027!');controls();
  if(inspect){window.frame=frame;frame(0);window.captureFrame=(q,quality)=>{

@@ -5,8 +5,8 @@ import {createHarness} from '../lib/harness.js';
 import {makeCard,setPrintScale,printScale,paperLights,paperMaterial,enableSoftShadows,fitShadow,PAPER_LIGHT,PaperPost} from '../lib/paperkit-3d.js';
 import {addSnow} from '../lib/snow.mjs';
 import {createPrng,createGlowTexture,smoothstep,bump} from '../lib/lights.js';
-import {view,ease,lastX,WIDEST,CARD} from './route.js';
-import {passing,liesToward,awayFromRail,standing,crease,stack} from './pageturn.js';
+import {view,ease,lastX,WIDEST,CARD,moved} from './route.js';
+import {on,passing,liesToward,awayFromRail,standing,crease,stack} from './pageturn.js';
 export {T,createPrng,bump};
 export const stage=document.querySelector('#stage'), query=new URLSearchParams(location.search), test=query.has('test'),small=matchMedia('(pointer:coarse)').matches;
 export const H=createHarness({aspect:'4:3',stock:'#fffffe',ground:'#0e1f47',roam:true,autoOpen:false,mood:'night',bounds:{x0:-60,x1:230,z0:-65,z1:39}});
@@ -191,7 +191,30 @@ export function inDistrict(dx,dz,build){
 }
 // Things that never fold. They are drawn whenever they are in the picture, so
 // nothing appears or vanishes in view. fixed: keep the plain distance rule.
-export function zone(node,x,r=30,fixed=false){zones.push({node,x:x+offset,r,fixed});return node}
+export function zone(node,x,r=30,fixed=false){zones.push({node,x:x+offset,r,fixed,page:on.page});return node}
+/** What is built inside is given where it will stand on the page, not on the map: see moved() in route.js. */
+export function onPage(build){const was=on.page;on.page=true;try{return build()}finally{on.page=was}}
+// Light on the snow under a lamp: neither a piece nor a zone, but it has to come along.
+const pools=[];
+export function pool(...a){const m=spill(scene,...a);pools.push({node:m,page:on.page});return m}
+/** Once everything is built: what was laid out west of the gap is carried to its place, what lay in the gap is taken out. */
+export function joinUp(){
+ const shift=(v,[a,b])=>{v.x+=a;v.z+=b},by=(x,z)=>{const m=moved(x,z);return m&&[m[0]-x,m[1]-z]};
+ for(let i=pieces.length-1;i>=0;i--){
+  const o=pieces[i];if(o.page)continue;
+  const d=!o.out&&by(o.x,o.z);if(!d){o.root?.removeFromParent();pieces.splice(i,1);continue}
+  if(!d[0]&&!d[1])continue;
+  shift(o,d);shift(o.sphere.center,d);o.box=o.box.map((q,k)=>q+d[k>>1]);
+  if(o.base){shift(o.base,d);if(o.up===Infinity){o.root.matrix.elements[12]+=d[0];o.root.matrix.elements[14]+=d[1]}}else if(o.root)shift(o.root.position,d)
+ }
+ for(let i=zones.length-1;i>=0;i--){
+  // userData.by: a piece of the background that knows better.
+  const o=zones[i],{node}=o;if(o.page||node.parent!==scene)continue;
+  const d='by' in node.userData?node.userData.by:by(o.x,node.position.z);if(!d){node.removeFromParent();zones.splice(i,1);continue}
+  shift(node.position,d);o.x+=d[0]
+ }
+ for(const {node,page} of pools){if(page)continue;const d=by(node.position.x,node.position.z);if(d)shift(node.position,d);else node.removeFromParent()}
+}
 const box=new T.Box3(),inverse=new T.Matrix4(),turn=new T.Matrix4(),part=new T.Box3();
 // Solid extent of a piece in its own frame. Lights and glows do not count.
 function extent(node){
@@ -208,7 +231,7 @@ export function piece(o){
  o.size=Math.min(1,o.h/12);o.pace??=1.5;o.level=0;o.last=-1;
  const c=Math.max(o.h,o.reach||0);
  o.sphere=new T.Sphere(new T.Vector3(o.x,(o.y||0)+o.h*.4,o.z),Math.hypot(c,o.e)+1);
- pieces.push(o);return o
+ o.page=on.page;pieces.push(o);return o
 }
 const spots=[[0,-1],[0,1]];
 // A hinged card or a small house. The crease runs through the origin of the node.
@@ -236,13 +259,13 @@ export function block(node,x,z,h,poly,{pace=1.9}={}){
  const ends=[near,near+h].flatMap(q=>[[x+n[0]*q-n[1]*a,z+n[1]*q+n[0]*a],[x+n[0]*q+n[1]*a,z+n[1]*q-n[0]*a]]);
  const o=piece({node,root:node,kind:when.near<17?'town':'city',pace,h,e:a,reach:h+a,x,z,y:base.y,n,near,far,hinge:near,up:when.up,down:when.down,close:when.near,
   box:[Math.min(...ends.map(p=>p[0])),Math.max(...ends.map(p=>p[0])),Math.min(...ends.map(p=>p[1])),Math.max(...ends.map(p=>p[1]))]});
- node.matrixAutoUpdate=false;node.userData.piece=o;
+ node.matrixAutoUpdate=false;node.userData.piece=o;o.base=base;
  // One that would hide the train for as long as it is in view stays a snowy plan.
  if(o.up===Infinity){node.matrix.makeScale(1,.055/h,1).setPosition(base.x,base.y+.02,base.z);o.apply=()=>{};return o}
  o.apply=m=>{node.matrix.copy(m).setPosition(base.x+m.elements[12],base.y+m.elements[13],base.z+m.elements[14]);node.matrixWorldNeedsUpdate=true};
  return o
 }
-// Runs once, after every module has finished adding to its pieces.
+// Runs once, after every module has finished adding to its pieces and joinUp() has carried them to their places.
 function settle(){
  // Districts are moved as a whole after they are built. Without this, everything in
  // them would be measured at the wrong end of the map and never drawn.
